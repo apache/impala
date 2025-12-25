@@ -629,34 +629,82 @@ def cluster_properties():
 
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(items, config, session):
-  """Hook to handle --shard_tests command line option.
+  """Hook to handle --shard_tests command line option and IMPALA_SKIP_TESTS env var.
 
-  If set, this "deselects" a subset of tests, by hashing (using crc32())
-  their id into buckets.
+  Order of operations:
+  1. First, remove tests matching IMPALA_SKIP_TESTS patterns (affects all containers)
+  2. Then, shard remaining tests by hash (distributes across containers)
+
+  IMPALA_SKIP_TESTS: Comma-separated list of test patterns to skip globally.
+  --shard_tests: N/M format to distribute tests across M containers, running Nth shard.
   """
-  if not config.option.shard_tests:
-    return
+  import os
 
-  num_items = len(items)
-  this_shard, num_shards = list(map(int, config.option.shard_tests.split("/")))
-  assert 0 <= this_shard <= num_shards
-  if this_shard == num_shards:
-    this_shard = 0
+  items_to_keep = list(items)
+  items_deselected = []
 
-  items_selected, items_deselected = [], []
-  for i in items:
-    if crc32(i.nodeid.encode('utf-8')) % num_shards == this_shard:
-      items_selected.append(i)
-    else:
-      items_deselected.append(i)
-  config.hook.pytest_deselected(items=items_deselected)
+  # STEP 1: Apply IMPALA_SKIP_TESTS environment variable (global exclusion)
+  skip_tests_env = os.environ.get('IMPALA_SKIP_TESTS', '')
+  if skip_tests_env:
+    skip_patterns = [t.strip() for t in skip_tests_env.split(',') if t.strip()]
+    if skip_patterns:
+      items_after_skip = []
+      skipped_tests = []
+
+      for item in items_to_keep:
+        # Check if test nodeid contains any skip pattern
+        # Handle pytest parametrization markers like ::() by normalizing both
+        normalized_nodeid = item.nodeid.replace('::()::', '::')
+        should_skip = False
+        for pattern in skip_patterns:
+          if pattern in normalized_nodeid:
+            should_skip = True
+            break
+
+        if should_skip:
+          items_deselected.append(item)
+          skipped_tests.append(item.nodeid)
+        else:
+          items_after_skip.append(item)
+
+      items_to_keep = items_after_skip
+
+      if skipped_tests:
+        logging.info("IMPALA_SKIP_TESTS: Skipped %d tests, %d tests remain.",
+                     len(skipped_tests), len(items_to_keep))
+        for nodeid in skipped_tests:
+          logging.info("  Skipped: %s", nodeid)
+      else:
+        logging.info(
+            "IMPALA_SKIP_TESTS: Skipped 0 tests matching %d patterns, "
+            "%d tests remain.", len(skip_patterns), len(items_to_keep))
+
+  # STEP 2: Apply --shard_tests command line option (distribution across containers)
+  if config.option.shard_tests:
+    num_items_before_shard = len(items_to_keep)
+    this_shard, num_shards = list(map(int, config.option.shard_tests.split("/")))
+    assert 0 <= this_shard <= num_shards
+    if this_shard == num_shards:
+      this_shard = 0
+
+    items_after_shard = []
+    for i in items_to_keep:
+      if crc32(i.nodeid.encode('utf-8')) % num_shards == this_shard:
+        items_after_shard.append(i)
+      else:
+        items_deselected.append(i)
+
+    items_to_keep = items_after_shard
+    logging.info(
+      "pytest shard selection enabled %s. Of %d items, selected %d items by hash.",
+      config.option.shard_tests, num_items_before_shard, len(items_to_keep))
+
+  # Notify pytest about all deselected items
+  if items_deselected:
+    config.hook.pytest_deselected(items=items_deselected)
 
   # We must modify the items list in place for it to take effect.
-  items[:] = items_selected
-
-  logging.info(
-    "pytest shard selection enabled %s. Of %d items, selected %d items by hash.",
-    config.option.shard_tests, num_items, len(items))
+  items[:] = items_to_keep
 
 
 @pytest.hookimpl(trylast=True)

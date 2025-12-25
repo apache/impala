@@ -284,6 +284,13 @@ do
       # filesystem (see IMPALA-1850).
       export SKIP_BE_TEST_PATTERN="session*"
     fi
+
+    # Apply test exclusions from skip-tests.txt using GTEST_FILTER
+    if [[ -n "${IMPALA_BE_TEST_EXCLUDES:-}" ]]; then
+      export GTEST_FILTER="${IMPALA_BE_TEST_EXCLUDES}"
+      echo "Applying BE test exclusions: ${GTEST_FILTER}"
+    fi
+
     # Run backend tests.
     if ! "${IMPALA_HOME}/bin/run-backend-tests.sh"; then
       TEST_RET_CODE=1
@@ -315,7 +322,13 @@ do
     # Run the FE tests first. We run the FE custom cluster tests below since they
     # restart Impala.
     MVN_ARGS_TEMP=$MVN_ARGS
-    MVN_ARGS+=" -Dtest=!org.apache.impala.custom*.*Test"
+    # Apply test exclusions from skip-tests.txt if provided via Docker environment
+    if [[ -n "${IMPALA_MAVEN_TEST_EXCLUDES:-}" ]]; then
+      MVN_ARGS+=" -Dtest=!org.apache.impala.custom*.*Test,${IMPALA_MAVEN_TEST_EXCLUDES}"
+      echo "Applying Maven test exclusions: ${IMPALA_MAVEN_TEST_EXCLUDES}"
+    else
+      MVN_ARGS+=" -Dtest=!org.apache.impala.custom*.*Test"
+    fi
     if ! "${IMPALA_HOME}/bin/mvn-quiet.sh" -fae test ${MVN_ARGS}; then
       TEST_RET_CODE=1
     fi
@@ -334,7 +347,14 @@ do
     # Run the FE custom cluster tests only if not running against S3
     if [[ "${TARGET_FILESYSTEM}" != "s3" ]]; then
       MVN_ARGS=$MVN_ARGS_TEMP
-      MVN_ARGS+=" -Dtest=org.apache.impala.custom*.*Test"
+      # Apply test exclusions to custom cluster tests as well
+      if [[ -n "${IMPALA_MAVEN_TEST_EXCLUDES:-}" ]]; then
+        MVN_ARGS+=" -Dtest=org.apache.impala.custom*.*Test,${IMPALA_MAVEN_TEST_EXCLUDES}"
+        echo "Applying Maven test exclusions to custom cluster tests: " \
+             "${IMPALA_MAVEN_TEST_EXCLUDES}"
+      else
+        MVN_ARGS+=" -Dtest=org.apache.impala.custom*.*Test"
+      fi
       if ! "${IMPALA_HOME}/bin/mvn-quiet.sh" -fae test ${MVN_ARGS}; then
         TEST_RET_CODE=1
       fi

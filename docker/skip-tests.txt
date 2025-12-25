@@ -1,0 +1,64 @@
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+# Skip list for test-with-docker.py
+# Each line should contain a test identifier in pytest format
+# Lines starting with # are comments
+# Empty lines are ignored
+#
+# Format examples:
+#   module/file.py::TestClass::test_method
+#   module/file.py::test_function
+#
+# This file contains tests that are known to fail in test-with-docker.py
+# and should be temporarily skipped until fixed.
+#
+
+# Each entry should have a ticket. Causes in the test containers:
+
+# FE_TEST
+# Depends on the environment variables of the container (IMPALA-16016).
+org.apache.impala.service.catalogmanager.ConfigLoaderTest#testMultipleValidEnvVars
+
+# CLUSTER_TEST
+# 'ss' (iproute2) is not installed in the containers (IMPALA-16012).
+custom_cluster/test_client_keepalive.py::TestClientKeepalive::test_ssl_keepalive
+custom_cluster/test_client_keepalive.py::TestClientKeepalive::test_nonssl_keepalive
+custom_cluster/test_internal_keepalive.py::TestInternalKeepalive
+# These start Docker containers (Valkey, Trino), and there is no Docker in the
+# containers (IMPALA-16013).
+custom_cluster/test_hbo_redis.py
+custom_cluster/test_trino_interop.py
+custom_cluster/test_iceberg_trino_interop.py
+# Needs an earlier test of its class to start a cluster; with sharding it may run
+# first (IMPALA-16023).
+custom_cluster/test_breakpad.py::TestBreakpadExhaustive::test_minidump_relative_path
+# Expects one ALTER TABLE in the catalogd log; if it runs before the other workload
+# management tests, the table upgrade at catalogd startup adds two (IMPALA-16031).
+# Entries match as substrings; this is test_invalid_schema_version_log_table_prop.
+test_workload_mgmt_init.py::TestWorkloadManagementInitWait::test_invalid_schema_version_lo
+
+# EE_TEST_PARALLEL
+# GBK-encoded output comes back as '?' in the containers (IMPALA-16015).
+query_test/test_charcodec.py::TestCharCodecGen::test_enc_dec_gen_compress
+# be/build/latest/exec/kudu/kudu-array-inserter is not built (-notests,
+# IMPALA-16014).
+query_test/test_kudu.py::TestKuduArray::test_supported_types
+
+# BE_TEST
+# Fails when the machine is busy with the other suites (IMPALA-16030).
+DataCacheTestTypes/DataCacheTest.SetReadOnly/*

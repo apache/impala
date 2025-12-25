@@ -52,6 +52,8 @@ install_manifest.txt
 # Docker generated files
 docker/build_context
 docker/docker-images.txt
+# Registry credentials for docker/test-with-docker.py; must never be committed
+docker/registry-config.json
 
 Testing/
 llvm-ir/

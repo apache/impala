@@ -26,8 +26,10 @@
 # the container:
 #   /etc/localtime                      -> /mnt/localtime
 #     Helps timestamps be in the time zone of the host
-#   $IMPALA_HOME [a git repo of Impala] -> /repo
-#     Used to check out Impala afresh
+#   the shared .git of $IMPALA_HOME     -> /git_common_dir
+#     Used to check out Impala afresh, at commit $GIT_HEAD_REV
+#   $IMPALA_HOME/docker                 -> /mnt/base
+#     Provides this script and its helpers
 #   $IMPALA_HOME/logs/docker/<n1>/<n2> -> /logs
 #     Used to save logs out to host.
 #     <n1> represents the --name passed into
@@ -39,7 +41,7 @@
 # Usage:
 #   entrypoint.sh build <uid>
 #   entrypoint.sh test_suite <suite>
-#      where <suite> is one of: BE_TEST JDBC_TEST CLUSTER_TEST
+#      where <suite> is one of: BE_TEST FE_TEST JDBC_TEST CLUSTER_TEST
 #                               EE_TEST_SERIAL EE_TEST_PARALLEL
 
 # Starts or stops postgres
@@ -60,10 +62,11 @@ function _pg_ctl() {
 function build() {
   # Handy for testing.
   if [[ $TEST_TEST_WITH_DOCKER ]]; then
-    # We sleep busily so that CPU metrics will show usage, to
-    # better exercise the timeline code.
-    echo sleeping busily for 4 seconds
-    bash -c 'while [[ $SECONDS -lt 4 ]]; do :; done'
+    # Self-test of test-with-docker.py itself (--test): instead of a real build,
+    # generate a short burst of CPU load so that the monitoring and the timeline
+    # charts have real metrics to show.
+    source "$(dirname "$0")/cpu_workloads.sh"
+    cpu_workload_build 8
     return
   fi
 
@@ -72,6 +75,10 @@ function build() {
 
   # Assert we're superuser.
   [ "$(id -u)" = 0 ]
+  # Ubuntu 24.04 and later images have a default 'ubuntu' user with uid 1000.
+  if [[ "$(id -nu $1 2> /dev/null)" = ubuntu ]]; then
+    userdel -r ubuntu
+  fi
   if id $1 2> /dev/null; then
     echo "User with id $1 already exists. Please run this as a user id missing from " \
       "the base Ubuntu container."
@@ -86,6 +93,13 @@ function build() {
     # TODO: It might not be necessary to install python here, as the container
     # will invoke bootstrap_system.sh.
     apt-get install -y sudo git python3
+    # Since Ubuntu 24.04, the old time zone names that some tests use (e.g.
+    # US/Hawaii, Iceland) are in a separate package.
+    if apt-cache show tzdata-legacy > /dev/null 2>&1; then
+      DEBIAN_FRONTEND=noninteractive apt-get install -y tzdata-legacy
+    fi
+  # TODO: the CentOS/RedHat branches here and below (postgres, sshd, ulimit) have not
+  # been tested for years; only Ubuntu base images are. Test or remove them.
   elif grep 'release 8\.' /etc/redhat-release; then
     # WARNING: Install the following packages one by one!
     # Installing them in a common transaction breaks something inside yum/dnf.
@@ -213,13 +227,14 @@ function build_impdev() {
   # Link in ccache from host.
   ln -s /ccache /home/impdev/.ccache
 
-  # Instead of doing a full "git clone" of /repo, which is the host's checkout,
-  # we only fetch one branch, without tags. This keeps the checkout
-  # considerably lighter.
+  # Instead of doing a full "git clone" of the host's checkout, we only fetch the
+  # commit under test, without tags. This keeps the checkout considerably lighter.
+  # GIT_HEAD_REV is a commit hash, which may not be on any branch (a detached
+  # HEAD), and only protocol v2 allows fetching such a commit.
   mkdir /home/impdev/Impala
   pushd /home/impdev/Impala
   git init
-  git fetch /git_common_dir --no-tags "$GIT_HEAD_REV"
+  git -c protocol.version=2 fetch /git_common_dir --no-tags "$GIT_HEAD_REV"
   git checkout -b test-with-docker FETCH_HEAD
 
   # Link in logs. Logs are on the host since that's the most important thing to
@@ -242,12 +257,17 @@ function build_impdev() {
     return 1
   fi
 
+  # Print ccache statistics after build
+  echo ">>> CCache statistics after buildall.sh:"
+  ccache -s || echo "ccache not available"
+
   # We make one exception to "-notests":
   # test_insert_parquet.py, which is used in all the end-to-end test
   # shards, depends on this binary. We build it here once,
   # instead of building it during the startup of each container running
   # a subset of E2E tests. Building it here is also a lot faster.
-  if ! make -j$(nproc) --load-average=$(nproc) parquet-reader impala-profile-tool; then
+  if ! cmake --build . --parallel $(nproc) --target parquet-reader impala-profile-tool \
+      -- -l $(nproc); then
     echo "Impala profile tool build failed!"
     copy_cluster_logs
     return 1
@@ -355,8 +375,10 @@ function test_suite() {
 
   # These test suites are for testing.
   if [[ $1 == NOOP ]]; then
-    # Sleep busily for 10 seconds.
-    bash -c 'while [[ $SECONDS -lt 10 ]]; do :; done'
+    # Instead of real tests, generate CPU load for 12 seconds, so that the
+    # monitoring and the timeline charts have real metrics to show.
+    source "$(dirname "$0")/cpu_workloads.sh"
+    cpu_workload_test 12
     return 0
   fi
   if [[ $1 == NOOP_FAIL ]]; then
@@ -381,9 +403,14 @@ function test_suite() {
     SKIP_TOOLCHAIN_BOOTSTRAP=true ./buildall.sh -noclean -notests -asan
   fi
 
-  # Build the BE test binaries if needed.
+  # Build the BE test binaries if needed. Other suites run next to this one, so
+  # don't start new compile jobs while the load average is above the CPU count.
   if [[ $1 = BE_TEST* ]]; then
-    make -j$(nproc) --load-average=$(nproc) be-test be-benchmarks
+    cmake --build . --parallel $(nproc) --target be-test be-benchmarks -- -l $(nproc)
+
+    # Print ccache statistics after building BE tests
+    echo ">>> CCache statistics after BE test build:"
+    ccache -s || echo "ccache not available"
   fi
 
   if [[ $1 == RAT_CHECK ]]; then
@@ -516,6 +543,11 @@ function main() {
     exit 1
   fi
 
+  sleep 0.1
+  # Small delay to ensure Docker attach is ready in test mode
+  if [[ $TEST_TEST_WITH_DOCKER ]]; then
+    sleep 0.2
+  fi
   echo ">>> ${CMD} $@ (begin)"
   # Dump environment, for debugging
   env | grep -vE "AWS_(SECRET_)?ACCESS_KEY"

@@ -135,9 +135,113 @@ function drawChart() {
   };
   chart.draw(dataTable, options);
 
+  // ========================================
+  // HOST MACHINE INFORMATION BANNER
+  // ========================================
+
+  if (data.host_info && data.host_info.hostname) {
+    var hostInfoBanner = document.createElement('div');
+    hostInfoBanner.style.cssText = 'margin: 20px 0; padding: 15px 20px; ' +
+        'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); ' +
+        'border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); ' +
+        'color: white; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;';
+
+    var title = document.createElement('div');
+    title.style.cssText = 'font-size: 14px; opacity: 0.9; margin-bottom: 8px; ' +
+        'font-weight: 500; letter-spacing: 0.5px;';
+    title.textContent = '🖥️ HOST MACHINE INFORMATION';
+    hostInfoBanner.appendChild(title);
+
+    var hostname = document.createElement('div');
+    hostname.style.cssText = 'font-size: 18px; font-weight: bold; margin-bottom: 10px;';
+    hostname.textContent = data.host_info.hostname;
+    hostInfoBanner.appendChild(hostname);
+
+    var specs = document.createElement('div');
+    specs.style.cssText = 'font-size: 14px; display: flex; gap: 30px; flex-wrap: wrap;';
+
+    var cpuInfo = document.createElement('span');
+    cpuInfo.innerHTML = '<strong>CPU Cores:</strong> ' + data.host_info.cpu_count;
+    specs.appendChild(cpuInfo);
+
+    var memInfo = document.createElement('span');
+    memInfo.innerHTML = '<strong>Total Memory:</strong> ' +
+        data.host_info.total_memory_gb.toFixed(1) + ' GB';
+    specs.appendChild(memInfo);
+
+    var diskInfo = document.createElement('span');
+    diskInfo.innerHTML = '<strong>Total Disk:</strong> ' +
+        data.host_info.total_disk_gb.toFixed(1) + ' GB';
+    specs.appendChild(diskInfo);
+
+    hostInfoBanner.appendChild(specs);
+
+    // Insert banner after timeline container
+    var timelineContainer = document.getElementById('timelineContainer');
+    timelineContainer.parentNode.insertBefore(hostInfoBanner,
+        timelineContainer.nextSibling);
+  }
+
+  // ========================================
+  // CPU USAGE SECTION
+  // ========================================
+
+  // Create collapsible wrapper
+  var cpuWrapper = document.createElement('div');
+  cpuWrapper.style.marginTop = '30px';
+
+  // Create clickable header
+  var cpuHeader = document.createElement('div');
+  cpuHeader.style.cursor = 'pointer';
+  cpuHeader.style.padding = '10px';
+  cpuHeader.style.backgroundColor = '#f5f5f5';
+  cpuHeader.style.border = '1px solid #ddd';
+  cpuHeader.style.borderRadius = '5px';
+  cpuHeader.style.userSelect = 'none';
+  cpuHeader.onclick = toggleCpuUsage;
+
+  var cpuTitle = document.createElement('h2');
+  cpuTitle.textContent = 'CPU Usage';
+  cpuTitle.style.margin = '0';
+  cpuTitle.style.display = 'inline-block';
+  cpuTitle.style.color = '#333';
+
+  var cpuToggle = document.createElement('span');
+  cpuToggle.id = 'cpuToggle';
+  cpuToggle.textContent = '▲';
+  cpuToggle.style.float = 'right';
+  cpuToggle.style.fontWeight = 'bold';
+
+  cpuHeader.appendChild(cpuTitle);
+  cpuHeader.appendChild(cpuToggle);
+  cpuWrapper.appendChild(cpuHeader);
+
+  // Create collapsible content
+  var cpuContent = document.createElement('div');
+  cpuContent.id = 'cpuContent';
+  cpuContent.style.display = 'block';
+  cpuContent.style.border = '1px solid #ddd';
+  cpuContent.style.borderTop = 'none';
+  cpuContent.style.padding = '20px';
+  cpuContent.style.backgroundColor = '#fafafa';
+  cpuContent.style.width = '100%';
+  cpuContent.style.boxSizing = 'border-box';
+  cpuWrapper.appendChild(cpuContent);
+
+  lineChartContainer.appendChild(cpuWrapper);
+
+  // Container CPU charts
+  var containerCpuHeader = document.createElement('h3');
+  containerCpuHeader.textContent = 'Containers';
+  containerCpuHeader.style.color = '#555';
+  containerCpuHeader.style.marginTop = '20px';
+  containerCpuHeader.style.marginBottom = '10px';
+  cpuContent.appendChild(containerCpuHeader);
+
   for (const k of Object.keys(data.metrics)) {
     var lineChart = document.createElement("div");
-    lineChartContainer.appendChild(lineChart);
+    lineChart.style.width = '100%';
+    cpuContent.appendChild(lineChart);
 
     var dataTable = new google.visualization.DataTable();
     dataTable.addColumn({ type: 'timeofday', label: 'Time', id: 'Time' });
@@ -147,6 +251,7 @@ function drawChart() {
     for (const row of data.metrics[k]) {
       dataTable.addRow([ ts_to_hms(row[0]), row[1], row[2] ]);
     }
+
     // De-clutter the timeline labels: Slice off the common prefix of the build name
     var title = k.slice(commonPrefix);
     if (title == "") title = ' -- ';
@@ -157,16 +262,415 @@ function drawChart() {
         minValue: [0, 0, 0],
         maxValue: ts_to_hms(data.max_ts)
       },
-      // Stretch the CPU graph a bit wider than the default
-      chartArea: {width: '95%'},
+      vAxis: {
+        title: 'CPU Usage (%)'
+      },
+      chartArea: {width: '85%', height: '70%', left: 80, right: 20},
+      backgroundColor: '#f8f9fa'
     };
 
     var chart = new google.visualization.LineChart(lineChart);
     chart.draw(dataTable, options);
+  }
+
+  // Host CPU chart
+  var hostCpuHeader = document.createElement('h3');
+  hostCpuHeader.textContent = 'Host';
+  hostCpuHeader.style.color = '#555';
+  hostCpuHeader.style.marginTop = '0';
+  hostCpuHeader.style.marginBottom = '10px';
+  cpuContent.insertBefore(hostCpuHeader, containerCpuHeader);
+
+  if (data.host_cpu && data.host_cpu.length > 0) {
+    var hostCpuChart = document.createElement('div');
+    hostCpuChart.id = 'hostCpuChart';
+    hostCpuChart.style.width = '100%';
+    cpuContent.insertBefore(hostCpuChart, containerCpuHeader);
+
+    var hostCpuDataTable = new google.visualization.DataTable();
+    hostCpuDataTable.addColumn({ type: 'timeofday', label: 'Time', id: 'Time' });
+    hostCpuDataTable.addColumn({ type: 'number', label: 'User (%)', id: 'HostCpuUser' });
+    hostCpuDataTable.addColumn({ type: 'number', label: 'System (%)', id: 'HostCpuSystem' });
+
+    for (const row of data.host_cpu) {
+      hostCpuDataTable.addRow([ ts_to_hms(row[0]), row[1], row[2] ]);
+    }
+
+    var hostCpuOptions = {
+      title: 'Host CPU Usage',
+      legend: { position: 'bottom' },
+      hAxis: {
+        minValue: [0, 0, 0],
+        maxValue: ts_to_hms(data.max_ts),
+        title: 'Time'
+      },
+      vAxis: {
+        title: 'CPU Usage (%)',
+        format: '#.## %'
+      },
+      chartArea: {width: '85%', height: '70%', left: 80, right: 20},
+      colors: ['#1f77b4', '#ff7f0e'],  // Blue for user, orange for system
+      backgroundColor: '#f8f9fa'
+    };
+
+    var hostCpuChartObj = new google.visualization.LineChart(hostCpuChart);
+    hostCpuChartObj.draw(hostCpuDataTable, hostCpuOptions);
+  }
+
+  // ========================================
+  // MEMORY USAGE SECTION
+  // ========================================
+
+  // Create collapsible wrapper
+  var memoryWrapper = document.createElement('div');
+  memoryWrapper.style.marginTop = '30px';
+
+  // Create clickable header
+  var memoryHeader = document.createElement('div');
+  memoryHeader.style.cursor = 'pointer';
+  memoryHeader.style.padding = '10px';
+  memoryHeader.style.backgroundColor = '#f5f5f5';
+  memoryHeader.style.border = '1px solid #ddd';
+  memoryHeader.style.borderRadius = '5px';
+  memoryHeader.style.userSelect = 'none';
+  memoryHeader.onclick = toggleMemoryUsage;
+
+  var memoryTitle = document.createElement('h2');
+  memoryTitle.textContent = 'Memory Usage';
+  memoryTitle.style.margin = '0';
+  memoryTitle.style.display = 'inline-block';
+  memoryTitle.style.color = '#333';
+
+  var memoryToggle = document.createElement('span');
+  memoryToggle.id = 'memoryToggle';
+  memoryToggle.textContent = '▲';
+  memoryToggle.style.float = 'right';
+  memoryToggle.style.fontWeight = 'bold';
+
+  memoryHeader.appendChild(memoryTitle);
+  memoryHeader.appendChild(memoryToggle);
+  memoryWrapper.appendChild(memoryHeader);
+
+  // Create collapsible content
+  var memoryContent = document.createElement('div');
+  memoryContent.id = 'memoryContent';
+  memoryContent.style.display = 'block';
+  memoryContent.style.border = '1px solid #ddd';
+  memoryContent.style.borderTop = 'none';
+  memoryContent.style.padding = '20px';
+  memoryContent.style.backgroundColor = '#fafafa';
+  memoryContent.style.width = '100%';
+  memoryContent.style.boxSizing = 'border-box';
+  memoryWrapper.appendChild(memoryContent);
+
+  lineChartContainer.appendChild(memoryWrapper);
+
+  // Container Memory charts
+  var containerMemoryHeader = document.createElement('h3');
+  containerMemoryHeader.textContent = 'Containers';
+  containerMemoryHeader.style.color = '#555';
+  containerMemoryHeader.style.marginTop = '20px';
+  containerMemoryHeader.style.marginBottom = '10px';
+  memoryContent.appendChild(containerMemoryHeader);
+
+  for (const k of Object.keys(data.metrics)) {
+    // Create memory chart data table
+    var memoryDataTable = new google.visualization.DataTable();
+    memoryDataTable.addColumn({ type: 'timeofday', label: 'Time', id: 'Time' });
+    memoryDataTable.addColumn({ type: 'number', label: 'Memory (MB)', id: 'Memory' });
+
+    for (const row of data.metrics[k]) {
+      if (row.length > 3) {  // Check if memory data is available
+        memoryDataTable.addRow([ ts_to_hms(row[0]), row[3] ]);
+      }
+    }
+
+    // Create memory chart if memory data is available
+    if (memoryDataTable.getNumberOfRows() > 0) {
+      var memoryChart = document.createElement('div');
+      memoryChart.id = 'memoryChart' + k;
+      memoryChart.style.width = '100%';
+      memoryContent.appendChild(memoryChart);
+
+      // De-clutter the timeline labels: Slice off the common prefix of the build name
+      var title = k.slice(commonPrefix);
+      if (title == "") title = ' -- ';
+
+      var memoryOptions = {
+        title: 'Memory: ' + title,
+        legend: { position: 'bottom' },
+        hAxis: {
+          minValue: [0, 0, 0],
+          maxValue: ts_to_hms(data.max_ts)
+        },
+        vAxis: {
+          title: 'Memory (MB)'
+        },
+        chartArea: {width: '85%', height: '70%', left: 80, right: 20},
+        colors: ['#ff6600'],
+        backgroundColor: '#f8f9fa'
+      };
+
+      var memoryChartObj = new google.visualization.LineChart(memoryChart);
+      memoryChartObj.draw(memoryDataTable, memoryOptions);
+    }
+  }
+
+  // Host Memory chart
+  var hostMemoryHeader = document.createElement('h3');
+  hostMemoryHeader.textContent = 'Host';
+  hostMemoryHeader.style.color = '#555';
+  hostMemoryHeader.style.marginTop = '0';
+  hostMemoryHeader.style.marginBottom = '10px';
+  memoryContent.insertBefore(hostMemoryHeader, containerMemoryHeader);
+
+  if (data.host_memory && data.host_memory.length > 0) {
+    var hostMemoryChart = document.createElement('div');
+    hostMemoryChart.id = 'hostMemoryChart';
+    hostMemoryChart.style.width = '100%';
+    memoryContent.insertBefore(hostMemoryChart, containerMemoryHeader);
+
+    var hostMemoryDataTable = new google.visualization.DataTable();
+    hostMemoryDataTable.addColumn({ type: 'timeofday', label: 'Time', id: 'Time' });
+    hostMemoryDataTable.addColumn({ type: 'number', label: 'Host Memory (GB)', id: 'HostMemory' });
+
+    for (const row of data.host_memory) {
+      hostMemoryDataTable.addRow([ ts_to_hms(row[0]), row[1] ]);
+    }
+
+    var hostMemoryOptions = {
+      title: 'Host Memory Usage',
+      legend: { position: 'bottom' },
+      hAxis: {
+        minValue: [0, 0, 0],
+        maxValue: ts_to_hms(data.max_ts),
+        title: 'Time'
+      },
+      vAxis: {
+        title: 'Memory (GB)',
+        format: '#.## GB'
+      },
+      chartArea: {width: '85%', height: '70%', left: 80, right: 20},
+      colors: ['#9932cc'],  // Purple color to distinguish from other charts
+      backgroundColor: '#f8f9fa'
+    };
+
+    var hostMemoryChartObj = new google.visualization.LineChart(hostMemoryChart);
+    hostMemoryChartObj.draw(hostMemoryDataTable, hostMemoryOptions);
+  }
+
+  // ========================================
+  // DISK USAGE SECTION
+  // ========================================
+
+  // Create collapsible wrapper
+  var diskWrapper = document.createElement('div');
+  diskWrapper.style.marginTop = '30px';
+
+  // Create clickable header
+  var diskHeader = document.createElement('div');
+  diskHeader.style.cursor = 'pointer';
+  diskHeader.style.padding = '10px';
+  diskHeader.style.backgroundColor = '#f5f5f5';
+  diskHeader.style.border = '1px solid #ddd';
+  diskHeader.style.borderRadius = '5px';
+  diskHeader.style.userSelect = 'none';
+  diskHeader.onclick = toggleDiskUsage;
+
+  var diskTitle = document.createElement('h2');
+  diskTitle.textContent = 'Disk Usage';
+  diskTitle.style.margin = '0';
+  diskTitle.style.display = 'inline-block';
+  diskTitle.style.color = '#333';
+
+  var diskToggle = document.createElement('span');
+  diskToggle.id = 'diskToggle';
+  diskToggle.textContent = '▲';
+  diskToggle.style.float = 'right';
+  diskToggle.style.fontWeight = 'bold';
+
+  diskHeader.appendChild(diskTitle);
+  diskHeader.appendChild(diskToggle);
+  diskWrapper.appendChild(diskHeader);
+
+  // Create collapsible content
+  var diskContent = document.createElement('div');
+  diskContent.id = 'diskContent';
+  diskContent.style.display = 'block';
+  diskContent.style.border = '1px solid #ddd';
+  diskContent.style.borderTop = 'none';
+  diskContent.style.padding = '20px';
+  diskContent.style.backgroundColor = '#fafafa';
+  diskContent.style.width = '100%';
+  diskContent.style.boxSizing = 'border-box';
+  diskWrapper.appendChild(diskContent);
+
+  lineChartContainer.appendChild(diskWrapper);
+
+  // Container Disk charts
+  var containerDiskHeader = document.createElement('h3');
+  containerDiskHeader.textContent = 'Containers';
+  containerDiskHeader.style.color = '#555';
+  containerDiskHeader.style.marginTop = '20px';
+  containerDiskHeader.style.marginBottom = '10px';
+  diskContent.appendChild(containerDiskHeader);
+
+  // Create container disk usage charts
+  for (const containerName in data.metrics) {
+    const containerMetrics = data.metrics[containerName];
+    if (containerMetrics.length === 0) continue;
+
+    // Check if we have disk data (5th element in metrics array)
+    const hasDiskData = containerMetrics.some(row => row.length > 4 && row[4] !== undefined && row[4] > 0);
+
+    if (hasDiskData) {
+      var containerDiskChart = document.createElement('div');
+      containerDiskChart.id = containerName + 'DiskChart';
+      containerDiskChart.style.width = '100%';
+      diskContent.appendChild(containerDiskChart);
+
+      var containerDiskDataTable = new google.visualization.DataTable();
+      containerDiskDataTable.addColumn({ type: 'timeofday', label: 'Time', id: 'Time' });
+      containerDiskDataTable.addColumn({ type: 'number', label: containerName + ' Disk (MB)', id: 'ContainerDisk' });
+
+      for (const row of containerMetrics) {
+        if (row.length > 4 && row[4] !== undefined) {
+          containerDiskDataTable.addRow([ ts_to_hms(row[0]), row[4] ]);
+        }
+      }
+
+      // De-clutter the timeline labels: Slice off the common prefix of the build name
+      var title = containerName.slice(commonPrefix);
+      if (title == "") title = ' -- ';
+
+      var containerDiskOptions = {
+        title: 'Disk: ' + title,
+        legend: { position: 'bottom' },
+        hAxis: {
+          minValue: [0, 0, 0],
+          maxValue: ts_to_hms(data.max_ts),
+          title: 'Time'
+        },
+        vAxis: {
+          title: 'Disk (MB)',
+          format: '#.## MB'
+        },
+        chartArea: {width: '85%', height: '70%', left: 80, right: 20},
+        colors: ['#20b2aa'],  // Light sea green color for container disk charts
+        backgroundColor: '#f8f9fa'
+      };
+
+      var containerDiskChartObj = new google.visualization.LineChart(containerDiskChart);
+      containerDiskChartObj.draw(containerDiskDataTable, containerDiskOptions);
+    }
+  }
+
+  // Host Disk chart
+  var hostDiskHeader = document.createElement('h3');
+  hostDiskHeader.textContent = 'Host';
+  hostDiskHeader.style.color = '#555';
+  hostDiskHeader.style.marginTop = '0';
+  hostDiskHeader.style.marginBottom = '10px';
+  diskContent.insertBefore(hostDiskHeader, containerDiskHeader);
+
+  if (data.host_disk && data.host_disk.length > 0) {
+    var hostDiskChart = document.createElement('div');
+    hostDiskChart.id = 'hostDiskChart';
+    hostDiskChart.style.width = '100%';
+    diskContent.insertBefore(hostDiskChart, containerDiskHeader);
+
+    var hostDiskDataTable = new google.visualization.DataTable();
+    hostDiskDataTable.addColumn({ type: 'timeofday', label: 'Time', id: 'Time' });
+    hostDiskDataTable.addColumn({ type: 'number', label: 'Host Disk (GB)', id: 'HostDisk' });
+
+    for (const row of data.host_disk) {
+      hostDiskDataTable.addRow([ ts_to_hms(row[0]), row[1] ]);
+    }
+
+    var hostDiskOptions = {
+      title: 'Host Disk Usage',
+      legend: { position: 'bottom' },
+      hAxis: {
+        minValue: [0, 0, 0],
+        maxValue: ts_to_hms(data.max_ts),
+        title: 'Time'
+      },
+      vAxis: {
+        title: 'Disk (GB)',
+        format: '#.## GB'
+      },
+      chartArea: {width: '85%', height: '70%', left: 80, right: 20},
+      colors: ['#ff6347'],  // Tomato color to distinguish from other charts
+      backgroundColor: '#f8f9fa'
+    };
+
+    var hostDiskChartObj = new google.visualization.LineChart(hostDiskChart);
+    hostDiskChartObj.draw(hostDiskDataTable, hostDiskOptions);
   }
 }
 </script>
 <!-- Set width here, but leave height unset,
      it is computed above in the JavaScript code. -->
 <div id="timelineContainer" style="width: 99%;"></div>
-<div id="lineChartContainer" style="height: 200px;"></div>
+<div id="lineChartContainer"></div>
+
+<!-- Test Results Section -->
+<div style="margin-top: 30px;">
+  <div style="cursor: pointer; padding: 10px; background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 5px; user-select: none;"
+       onclick="toggleTestResults()">
+    <h3 style="margin: 0; display: inline-block;">Test Results</h3>
+    <span id="testToggle" style="float: right; font-weight: bold;">▼</span>
+  </div>
+  <div id="testResultsContent" style="display: none; border: 1px solid #ddd; border-top: none; padding: 20px; background-color: #fafafa;">
+    <div id="testReportsContainer">
+      <!-- Test reports will be inserted here by JavaScript -->
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleTestResults() {
+  const content = document.getElementById('testResultsContent');
+  const toggle = document.getElementById('testToggle');
+
+  if (content.style.display === 'none') {
+    content.style.display = 'block';
+    toggle.textContent = '▲';
+    // Load test reports when first opened
+    if (!content.hasAttribute('data-loaded')) {
+      loadTestReports();
+      content.setAttribute('data-loaded', 'true');
+    }
+  } else {
+    content.style.display = 'none';
+    toggle.textContent = '▼';
+  }
+}
+
+function loadTestReports() {
+  // This will be populated by monitor.py with actual test report data
+  const container = document.getElementById('testReportsContainer');
+  if (typeof testReportData !== 'undefined' && testReportData) {
+    container.innerHTML = testReportData;
+  } else {
+    container.innerHTML = '<p>No test reports available.</p>';
+  }
+}
+
+function toggleSection(contentId, toggleId) {
+  const content = document.getElementById(contentId);
+  const toggle = document.getElementById(toggleId);
+
+  if (content.style.display === 'none') {
+    content.style.display = 'block';
+    toggle.textContent = '▲';
+  } else {
+    content.style.display = 'none';
+    toggle.textContent = '▼';
+  }
+}
+
+function toggleCpuUsage() { toggleSection('cpuContent', 'cpuToggle'); }
+function toggleMemoryUsage() { toggleSection('memoryContent', 'memoryToggle'); }
+function toggleDiskUsage() { toggleSection('diskContent', 'diskToggle'); }
+</script>
