@@ -54,6 +54,11 @@ class TestGeospatialFuctions(ImpalaTestSuite):
   def test_relations_table(self, vector):
     self.run_test_case('QueryTest/geospatial-relations-table', vector)
 
+  def test_wkb_planner(self, vector):
+    # Rewrites of geospatial expressions in the default WKB_EXPERIMENTAL mode, see
+    # geospatial-esri-planner.test for HIVE_ESRI.
+    self.run_test_case('QueryTest/geospatial-wkb-planner', vector)
+
   def test_geometry_type(self, vector, unique_database):
     # tests for GEOMETRY type specific behavior
     self.run_test_case('QueryTest/geometry-type', vector, use_db=unique_database)
@@ -62,12 +67,10 @@ class TestGeospatialFuctions(ImpalaTestSuite):
     # Iceberg table with GEOMETRY column: create, insert, select, alter.
     self.run_test_case('QueryTest/iceberg-geometry', vector, use_db=unique_database)
 
-  def test_iceberg_geometry_parquet_no_stats(self, unique_database, tmpdir):
-    # Impala does not write value statistics for a GEOMETRY column: byte-wise WKB min/max
-    # are meaningless, and geospatial bounding-box stats are not implemented yet
-    # (TODO IMPALA-15163). Reading a single data file's footer, verify on the same file:
-    #  1) the GEOMETRY column has no min/max Statistics and no geospatial_statistics
-    #     (only null_count is recorded); and
+  def test_iceberg_geometry_parquet_stats(self, unique_database, tmpdir):
+    # Reading a single data file's footer, verify on the same file:
+    #  1) the GEOMETRY column's statistics hold the spatial bounding box of the row group
+    #     (IMPALA-15163) rather than byte-wise WKB min/max; and
     #  2) no per-page column index is written for the GEOMETRY column, while its offset
     #     index still is, and a non-geometry column has both.
     tbl_name = "geom_pq_stats"
@@ -91,8 +94,17 @@ class TestGeospatialFuctions(ImpalaTestSuite):
     geom_col = columns['geom']
     id_col = columns['id']
 
-    # (1) No value statistics for GEOMETRY: no min/max, no geospatial bbox.
-    assert geom_col.meta_data.geospatial_statistics is None
+    # (1) The GEOMETRY column's geospatial statistics hold the bounding box of all
+    # non-null geometries in the row group (the values below span (0,0)..(10,10); NULL is
+    # ignored). The generic Statistics min/max stay unset -- parquet-format leaves them
+    # undefined for geometry -- but the null count is still recorded there.
+    geo_stats = geom_col.meta_data.geospatial_statistics
+    assert geo_stats is not None and geo_stats.bbox is not None
+    bbox = geo_stats.bbox
+    assert (bbox.xmin, bbox.ymin) == (0.0, 0.0), (bbox.xmin, bbox.ymin)
+    assert (bbox.xmax, bbox.ymax) == (10.0, 10.0), (bbox.xmax, bbox.ymax)
+    # The WKB type codes of the values, unique and ascending: POINT (1), LINESTRING (2).
+    assert geo_stats.geospatial_types == [1, 2], geo_stats.geospatial_types
     geom_stats = geom_col.meta_data.statistics
     assert geom_stats is not None
     assert geom_stats.min_value is None and geom_stats.max_value is None
@@ -115,6 +127,61 @@ class TestGeospatialFuctions(ImpalaTestSuite):
     assert has_offset_index(geom_col)
     assert has_column_index(id_col)
     assert has_offset_index(id_col)
+
+  def test_iceberg_geometry_parquet_no_bbox_for_empty(self, unique_database, tmpdir):
+    # An empty geometry has no extent (its coordinates are NaN), so a row group that
+    # holds only empty and NULL geometries must not get a bounding box at all - writing
+    # one would produce an inverted, invalid box. Its type is still recorded.
+    tbl_name = "geom_empty_bbox"
+    fq_tbl = "{0}.{1}".format(unique_database, tbl_name)
+    self.execute_query(
+        "CREATE TABLE {0} (id INT, geom GEOMETRY) STORED AS ICEBERG "
+        "TBLPROPERTIES('format-version'='3')".format(fq_tbl))
+    self.execute_query(
+        "INSERT INTO {0} VALUES (1, ST_GeomFromText('POINT EMPTY')), (2, NULL)".format(
+            fq_tbl))
+
+    hdfs_dir = get_fs_path(
+        "/test-warehouse/{0}.db/{1}/data".format(unique_database, tbl_name))
+    file_metadatas = get_parquet_metadata_from_hdfs_folder(hdfs_dir, str(tmpdir))
+    assert len(file_metadatas) == 1
+    columns = {col.meta_data.path_in_schema[-1]: col
+               for col in file_metadatas[0].row_groups[0].columns}
+    geom_col = columns['geom']
+    geo_stats = geom_col.meta_data.geospatial_statistics
+    assert geo_stats is not None
+    assert geo_stats.bbox is None, geo_stats.bbox
+    assert geo_stats.geospatial_types == [1], geo_stats.geospatial_types
+    # The null count is still recorded.
+    assert geom_col.meta_data.statistics.null_count == 1
+
+  def test_iceberg_geometry_parquet_no_bbox_when_unboundable(self, unique_database,
+                                                             tmpdir):
+    # The bounding box collector understands only the six 2D WKB types. A value it cannot
+    # bound - here a Z point, which ST_PointZ() writes as WKB type 1001 - has to suppress
+    # the bounding box for the whole row group: a box covering only the remaining values
+    # would not cover the column chunk, and a reader pruning on it would drop matching
+    # rows. The same applies to GEOMETRYCOLLECTION and the M/ZM variants.
+    tbl_name = "geom_unboundable_bbox"
+    fq_tbl = "{0}.{1}".format(unique_database, tbl_name)
+    self.execute_query(
+        "CREATE TABLE {0} (id INT, geom GEOMETRY) STORED AS ICEBERG "
+        "TBLPROPERTIES('format-version'='3')".format(fq_tbl))
+    self.execute_query(
+        "INSERT INTO {0} VALUES (1, ST_Point(0.0, 0.0)), "
+        "(2, ST_PointZ(500.0, 500.0, 1.0))".format(fq_tbl))
+
+    hdfs_dir = get_fs_path(
+        "/test-warehouse/{0}.db/{1}/data".format(unique_database, tbl_name))
+    file_metadatas = get_parquet_metadata_from_hdfs_folder(hdfs_dir, str(tmpdir))
+    assert len(file_metadatas) == 1
+    columns = {col.meta_data.path_in_schema[-1]: col
+               for col in file_metadatas[0].row_groups[0].columns}
+    geom_col = columns['geom']
+    assert geom_col.meta_data.geospatial_statistics is None, \
+        geom_col.meta_data.geospatial_statistics
+    # The row group holds no NULLs, but null_count is still written.
+    assert geom_col.meta_data.statistics.null_count == 0
 
   def _create_geometry_table_with_crs(self, unique_database, tmpdir, tbl, crs_type):
     """Creates an Iceberg table with a GEOMETRY column using Impala, then rewrites the
@@ -156,6 +223,11 @@ class TestGeospatialFuctions(ImpalaTestSuite):
       result = self.execute_query("DESCRIBE {0}".format(fq_tbl))
       assert "geom\tgeometry" in "\n".join(result.data), result.data
       self.execute_query("SELECT id, ST_AsText(geom) FROM {0}".format(fq_tbl))
+
+  def test_iceberg_geometry_bbox(self, vector, unique_database):
+    # Bounding box predicate pushdown: Parquet row group skipping via GEOMETRY stats.
+    self.run_test_case('QueryTest/iceberg-geometry-bbox', vector,
+        use_db=unique_database)
 
   @SkipIfFS.hive
   def test_iceberg_geometry_hive_interop(self, unique_database):

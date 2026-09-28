@@ -613,6 +613,11 @@ class HdfsParquetScanner : public HdfsColumnarScanner {
   /// to be OK as well.
   Status NextRowGroup() WARN_UNUSED_RESULT;
 
+  /// Evaluates geometry bounding box predicates against row group statistics.
+  /// Returns true if the row group can be skipped (no bbox overlap). Does nothing if
+  /// the PARQUET_READ_STATISTICS query option is false.
+  bool EvaluateGeoBBoxPredicates(const parquet::RowGroup& row_group);
+
   /// Evaluates the overlap predicates of the 'scan_node_' using the parquet::Statistics
   /// of 'row_group'. Sets 'skip_row_group' to true if the row group can be skipped,
   /// 'false' otherwise.

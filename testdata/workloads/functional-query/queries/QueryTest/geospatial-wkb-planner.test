@@ -1,0 +1,176 @@
+====
+---- QUERY
+# In WKB mode st_envintersects() is a Java function like the relations, so
+# AddEnvIntersectsRule is not applied: st_disjoint() and other relations on non-const
+# arguments stay as they are.
+select count(*) from functional_parquet.alltypessmall
+where st_intersects(st_point(sqrt(double_col), sqrt(float_col)),
+                    st_geomfromtext("polygon ((-1 0, 20 0, 20 20.5, -1 20.5, -1 0))"))
+      and month = 1;
+---- TYPES
+BIGINT
+---- RESULTS
+25
+---- RUNTIME_PROFILE
+row_regex: predicates: st_intersects\('unhex\(".*"\)', st_point\(sqrt\(double_col\),
+!row_regex: .*st_envintersects.*
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+# IMPALA-14812: need to implement rewrites for Calcite planner
+row_regex: predicates: st_intersects\(.*
+====
+---- QUERY
+# st_disjoint() is true for non-intersecting geometries, so it is not rewritten.
+select id from functional_parquet.alltypessmall
+where st_disjoint(st_point(double_col, float_col),
+                  st_geomfromtext("polygon ((-1 0, 20 0, 20 20.5, -1 20.5, -1 0))"))
+      and month = 1 and id < 12;
+---- TYPES
+INT
+---- RESULTS
+2
+3
+4
+5
+6
+7
+8
+9
+---- RUNTIME_PROFILE
+row_regex: predicates: .*st_disjoint\(
+!row_regex: .*double_col <= .*
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+# IMPALA-14812: need to implement rewrites for Calcite planner
+row_regex: predicates: .*st_disjoint\(
+====
+---- QUERY
+# PointEnvIntersectsRule is applied directly on a relation, without st_envintersects().
+# The relation is kept, as the envelope check is only a necessary condition.
+select id, double_col, float_col from functional_parquet.alltypessmall
+where st_intersects(st_point(double_col, float_col),
+                    st_geomfromtext("polygon ((-1 0, 20 0, 20 20.5, -1 20.5, -1 0))"))
+      and month = 1;
+---- TYPES
+INT,DOUBLE,FLOAT
+---- RESULTS
+0,0.0,0.0
+1,10.1,1.100000023841858
+10,0.0,0.0
+11,10.1,1.100000023841858
+20,0.0,0.0
+21,10.1,1.100000023841858
+---- RUNTIME_PROFILE
+row_regex: predicates: double_col <= .*20.*, double_col >= .*-1.*, .*float_col.* <= .*20.5.*, .*float_col.* >= .*0.*, st_intersects\(
+parquet statistics predicates: double_col <= CAST(20 AS DOUBLE), double_col >= CAST(-1 AS DOUBLE), CAST(float_col AS DOUBLE) <= CAST(20.5 AS DOUBLE), CAST(float_col AS DOUBLE) >= CAST(0 AS DOUBLE)
+!row_regex: .*st_envintersects.*
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+# IMPALA-14812: need to implement rewrites for Calcite planner
+row_regex: predicates: st_intersects\(.*
+====
+---- QUERY
+# The constant is the second argument of st_within(), so NormalizeGeospatialRelationsRule
+# changes it to st_contains(CONST, ...). Points on the boundary of the polygon (id 0, 10,
+# 20) pass the envelope check, but are not within it.
+select id, double_col, float_col from functional_parquet.alltypessmall
+where st_within(st_point(double_col, float_col),
+                st_geomfromtext("polygon ((-1 0, 20 0, 20 20.5, -1 20.5, -1 0))"))
+      and month = 1;
+---- TYPES
+INT,DOUBLE,FLOAT
+---- RESULTS
+1,10.1,1.100000023841858
+11,10.1,1.100000023841858
+21,10.1,1.100000023841858
+---- RUNTIME_PROFILE
+row_regex: predicates: double_col <= .*20.*, double_col >= .*-1.*, .*float_col.* <= .*20.5.*, .*float_col.* >= .*0.*, st_contains\(
+!row_regex: .*st_envintersects.*
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+# IMPALA-14812: need to implement rewrites for Calcite planner
+row_regex: predicates: st_within\(.*
+====
+---- QUERY
+# The constant is the first argument of st_contains(). Points on the boundary of the
+# polygon (id 0, 10, 20) pass the envelope check, but are not contained by it.
+select id, double_col, float_col from functional_parquet.alltypessmall
+where st_contains(st_geomfromtext("polygon ((-1 0, 20 0, 20 20.5, -1 20.5, -1 0))"),
+                  st_point(double_col, float_col))
+      and month = 1;
+---- TYPES
+INT,DOUBLE,FLOAT
+---- RESULTS
+1,10.1,1.100000023841858
+11,10.1,1.100000023841858
+21,10.1,1.100000023841858
+---- RUNTIME_PROFILE
+row_regex: predicates: double_col <= .*20.*, double_col >= .*-1.*, .*float_col.* <= .*20.5.*, .*float_col.* >= .*0.*, st_contains\(
+!row_regex: .*st_envintersects.*
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+# IMPALA-14812: need to implement rewrites for Calcite planner
+row_regex: predicates: st_contains\(.*
+====
+---- QUERY
+# The constant is the second argument of st_contains(), so
+# NormalizeGeospatialRelationsRule changes it to st_within(CONST, ...).
+select id from functional_parquet.alltypessmall
+where st_contains(st_point(double_col, double_col), st_geomfromtext("point (10.1 10.1)"))
+      and month = 1;
+---- TYPES
+INT
+---- RESULTS
+1
+11
+21
+---- RUNTIME_PROFILE
+row_regex: predicates: double_col <= .*10.0999.*, double_col >= .*10.0999.*, st_within\('.*', st_point\(double_col, double_col\)\)
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+# IMPALA-14812: need to implement rewrites for Calcite planner
+row_regex: predicates: st_contains\(.*
+====
+---- QUERY
+# st_within() is not changed if neither argument is constant.
+select count(*) from functional_parquet.alltypessmall
+where st_within(st_point(double_col, float_col), st_point(double_col, float_col))
+      and month = 1;
+---- TYPES
+BIGINT
+---- RESULTS
+25
+---- RUNTIME_PROFILE
+predicates: st_within(st_point(double_col, CAST(float_col AS DOUBLE)), st_point(double_col, CAST(float_col AS DOUBLE)))
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+row_regex: predicates: st_within\(.*
+====
+---- QUERY
+# st_contains() is not changed if neither argument is constant.
+select count(*) from functional_parquet.alltypessmall
+where st_contains(st_point(double_col, float_col), st_point(double_col, float_col))
+      and month = 1;
+---- TYPES
+BIGINT
+---- RESULTS
+25
+---- RUNTIME_PROFILE
+predicates: st_contains(st_point(double_col, CAST(float_col AS DOUBLE)), st_point(double_col, CAST(float_col AS DOUBLE)))
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+row_regex: predicates: st_contains\(.*
+====
+---- QUERY
+# A user written st_envintersects() is still rewritten on points.
+select id, double_col, float_col from functional_parquet.alltypessmall
+where st_envintersects(st_geomfromtext("polygon ((-1 0, 20 0, 20 20.5, -1 20.5, -1 0))"),
+                       st_point(double_col, float_col))
+      and month = 1;
+---- TYPES
+INT,DOUBLE,FLOAT
+---- RESULTS
+0,0.0,0.0
+1,10.1,1.100000023841858
+10,0.0,0.0
+11,10.1,1.100000023841858
+20,0.0,0.0
+21,10.1,1.100000023841858
+---- RUNTIME_PROFILE
+row_regex: predicates: double_col <= .*20.*, double_col >= .*-1.*, .*float_col.* <= .*20.5.*, .*float_col.* >= .*0.*$
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+# IMPALA-14812: need to implement rewrites for Calcite planner
+row_regex: predicates: st_envintersects\(.*
+====

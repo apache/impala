@@ -28,8 +28,6 @@ import org.apache.impala.analysis.FunctionCallExpr;
 import org.apache.impala.analysis.FunctionName;
 import org.apache.impala.common.AnalysisException;
 
-import com.google.common.base.Preconditions;
-
 /**
  * Turns st_envintersects() on points from x/y pairs to applying bounding rect
  * intersection directly on the input coordinates.
@@ -47,9 +45,33 @@ import com.google.common.base.Preconditions;
  *  Warning:
  *    this rule is only valid in planar geometry, in the spherical case
  *    shapes that intersect the antimeridian would need special handling
+ *
+ * Other relations that can be true only if the envelopes intersect (see
+ * AddEnvIntersectsRule.impliesEnvIntersects()) get the same treatment, but the relation
+ * is kept, as the envelope check is only a necessary condition:
+ *  st_intersects(CONST_GEOM, st_point(x, y))
+ *    ->
+ *  x >= st_minx(CONST_GEOM) AND ... AND st_intersects(CONST_GEOM, st_point(x, y))
+ * This is done only in WKB_EXPERIMENTAL mode. In HIVE_ESRI mode AddEnvIntersectsRule adds
+ * st_envintersects() to the relations, so only st_envintersects() needs to be rewritten.
  */
 public class PointEnvIntersectsRule implements ExprRewriteRule {
-  public static ExprRewriteRule INSTANCE = new PointEnvIntersectsRule();
+  // Rewrites st_envintersects(). Idempotent.
+  public static final ExprRewriteRule HIVE_ESRI_INSTANCE =
+      new PointEnvIntersectsRule(false);
+
+  // Rewrites st_envintersects() and the relations. As a relation stays in the result and
+  // would match again, this rule is not idempotent and must be a non-idempotent rule of
+  // ExprRewriter.
+  public static final ExprRewriteRule WKB_EXPERIMENTAL_INSTANCE =
+      new PointEnvIntersectsRule(true);
+
+  // True to rewrite the relations too.
+  private final boolean relations_;
+
+  private PointEnvIntersectsRule(boolean relations) {
+    relations_ = relations;
+  }
 
   // Common subexpressions are computed multiple times (IMPALA-7737), so this rule is only
   // beneficial if children are very cheap.
@@ -61,14 +83,20 @@ public class PointEnvIntersectsRule implements ExprRewriteRule {
     FunctionCallExpr fn = (FunctionCallExpr) expr;
     FunctionName fnName = fn.getFnName();
     if (!fnName.isBuiltin()) return expr;
-    if (!fnName.getFunction().equals("st_envintersects")) return expr;
+    String name = fnName.getFunction();
+    boolean isEnvIntersects = name.equals("st_envintersects");
+    if (!isEnvIntersects
+        && !(relations_ && AddEnvIntersectsRule.impliesEnvIntersects(name))) {
+      return expr;
+    }
 
     // first args must be const due to NormalizeGeospatialRelationsRule
     Expr constChild = expr.getChild(0);
     if (!constChild.isConstant()) return expr;
     Expr pointChild = expr.getChild(1);
-
-    Preconditions.checkState(constChild.getType().isBinary());
+    if (!constChild.getType().isBinary() && !constChild.getType().isGeometry()) {
+      return expr;
+    }
     if (!(pointChild instanceof FunctionCallExpr)) return expr;
     FunctionCallExpr pointFn = (FunctionCallExpr) pointChild;
     if (!pointFn.getFnName().getFunction().equalsIgnoreCase("st_point")) return expr;
@@ -93,7 +121,10 @@ public class PointEnvIntersectsRule implements ExprRewriteRule {
       new BinaryPredicate(BinaryPredicate.Operator.GE, maxx, x),
       new BinaryPredicate(BinaryPredicate.Operator.GE, maxy, y)
     );
-    return CompoundPredicate.createConjunctivePredicate(predicates);
+    Expr envPredicate = CompoundPredicate.createConjunctivePredicate(predicates);
+    if (isEnvIntersects) return envPredicate;
+    return new CompoundPredicate(
+        CompoundPredicate.Operator.AND, envPredicate, expr.clone());
   }
 
 }

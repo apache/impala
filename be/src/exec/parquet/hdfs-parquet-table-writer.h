@@ -124,6 +124,8 @@ class HdfsParquetTableWriter : public HdfsTableWriter {
   template<typename T> friend class ColumnWriter;
   class BoolColumnWriter;
   friend class BoolColumnWriter;
+  class GeometryColumnWriter;
+  friend class GeometryColumnWriter;
   class Int64TimestampColumnWriterBase;
   friend class Int64TimestampColumnWriterBase;
   class Int64MicroTimestampColumnWriter;

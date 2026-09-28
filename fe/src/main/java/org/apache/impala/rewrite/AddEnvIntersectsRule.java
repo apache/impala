@@ -33,7 +33,10 @@ import org.apache.impala.common.AnalysisException;
  * if the bounding rects (envelopes) intersect.
  *
  * This is mainly beneficial because st_envintersects has a native implementation
- * (IMPALA-14573) but other relations are not yet implemented in c++.
+ * (IMPALA-14573) but other relations are not yet implemented in c++. The native
+ * implementation exists only in HIVE_ESRI mode, so the rule is only applied there. In
+ * WKB_EXPERIMENTAL mode the scan node and PointEnvIntersectsRule recognize the relations
+ * directly, see impliesEnvIntersects().
  *
  * Examples:
  *  st_intersects(geom1, geom2)
@@ -47,6 +50,17 @@ public class AddEnvIntersectsRule implements ExprRewriteRule {
 
   static final List<String> relations = Arrays.asList("st_contains", "st_crosses",
       "st_equals", "st_intersects", "st_overlaps", "st_touches", "st_within");
+
+  /**
+   * Returns true if the geospatial relation 'fnName' can be true only if the envelopes
+   * of its arguments intersect (touching envelopes count), so a bounding box of one of
+   * the arguments can be used to skip data that cannot match. False for
+   * st_envintersects() itself and for st_disjoint(), which is true for non-intersecting
+   * geometries.
+   */
+  public static boolean impliesEnvIntersects(String fnName) {
+    return relations.contains(fnName);
+  }
 
   // Common subexpressions are computed multiple times (IMPALA-7737), so this rule is only
   // beneficial if children are cheap. The limit is above JAVA_FUNCTION_CALL_COST to allow

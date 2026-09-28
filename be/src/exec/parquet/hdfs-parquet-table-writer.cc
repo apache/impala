@@ -23,6 +23,7 @@
 #include "common/version.h"
 #include "exec/hdfs-table-sink.h"
 #include "exec/parquet/parquet-column-stats.inline.h"
+#include "exec/parquet/parquet-geo-stats.h"
 #include "exec/parquet/parquet-metadata-utils.h"
 #include "exec/parquet/parquet-bloom-filter-util.h"
 #include "exprs/scalar-expr-evaluator.h"
@@ -185,17 +186,8 @@ class HdfsParquetTableWriter::BaseColumnWriter {
 
   // Encodes the row group statistics into a parquet::Statistics object and attaches it to
   // 'meta_data'.
-  void EncodeRowGroupStats(parquet::ColumnMetaData* meta_data) {
+  virtual void EncodeRowGroupStats(parquet::ColumnMetaData* meta_data) {
     DCHECK(row_group_stats_base_ != nullptr);
-    // TODO(IMPALA-15163): collect the geospatial bounding box for GEOMETRY columns. Until
-    // then no min/max are written (byte-wise WKB ordering has no spatial meaning); only
-    // null_count is recorded.
-    if (type().IsGeometryType()) {
-      parquet::Statistics stats;
-      stats.__set_null_count(row_group_stats_base_->NullCount());
-      meta_data->__set_statistics(stats);
-      return;
-    }
     if (row_group_stats_base_->BytesNeeded() <= MAX_COLUMN_STATS_SIZE) {
       row_group_stats_base_->EncodeToThrift(&meta_data->statistics);
       meta_data->__isset.statistics = true;
@@ -225,7 +217,6 @@ class HdfsParquetTableWriter::BaseColumnWriter {
     table_sink_mem_tracker_->Release(page_index_memory_consumption_);
     page_index_memory_consumption_ = 0;
     column_index_.null_counts.clear();
-    collect_min_max_ = !type().IsGeometryType();
     // The ColumnIndex stores per-page min/max, so it is only written when min/max are
     // collected. It can still be disabled later (e.g. NaN floats, or on truncation).
     valid_column_index_ = collect_min_max_;
@@ -474,8 +465,7 @@ class HdfsParquetTableWriter::BaseColumnWriter {
   int64_t page_index_memory_consumption_ = 0;
 
   // Whether to collect min/max value statistics for this column. False for GEOMETRY,
-  // whose byte-wise WKB min/max have no spatial meaning.
-  // TODO(IMPALA-15163): collect a geospatial bounding box for GEOMETRY instead.
+  // whose byte-wise WKB min/max have no spatial meaning, see GeometryColumnWriter.
   bool collect_min_max_ = true;
 
   // Only write ColumnIndex when 'valid_column_index_' is true. We always need to write
@@ -822,6 +812,50 @@ inline StringValue* HdfsParquetTableWriter::ColumnWriter<StringValue>::CastValue
   }
   return reinterpret_cast<StringValue*>(value);
 }
+
+// Writer of GEOMETRY columns, which are plain WKB binary columns that also get
+// geospatial statistics (the bounding box and geometry types of the row group) in the
+// column metadata. The generic Statistics min/max are left unset: geometry has no sort
+// order and byte-wise WKB min/max would have no spatial meaning. Only null_count is kept
+// there. For the same reason there is no ColumnIndex, which stores per-page min/max.
+class HdfsParquetTableWriter::GeometryColumnWriter :
+    public HdfsParquetTableWriter::ColumnWriter<StringValue> {
+ public:
+  GeometryColumnWriter(HdfsParquetTableWriter* parent, ScalarExprEvaluator* eval,
+      const Codec::CodecInfo& codec_info, const ColumnDescriptor& col_desc)
+    : ColumnWriter<StringValue>(parent, eval, codec_info, col_desc) {
+    // Reset() derives 'valid_column_index_' from this.
+    collect_min_max_ = false;
+  }
+
+  void Reset() override {
+    ColumnWriter<StringValue>::Reset();
+    geo_stats_.Reset();
+  }
+
+  void EncodeRowGroupStats(parquet::ColumnMetaData* meta_data) override {
+    DCHECK(row_group_stats_base_ != nullptr);
+    parquet::Statistics stats;
+    stats.__set_null_count(row_group_stats_base_->NullCount());
+    meta_data->__set_statistics(stats);
+    parquet::GeospatialStatistics geo_stats;
+    if (geo_stats_.ToThrift(&geo_stats)) {
+      meta_data->__set_geospatial_statistics(geo_stats);
+    }
+  }
+
+ protected:
+  bool ProcessValue(void* value, int64_t* bytes_needed) override {
+    if (!ColumnWriter<StringValue>::ProcessValue(value, bytes_needed)) return false;
+    // The value was added to the page, which can only happen once per value.
+    const StringValue* sv = static_cast<const StringValue*>(value);
+    geo_stats_.Update(reinterpret_cast<const uint8_t*>(sv->Ptr()), sv->Len());
+    return true;
+  }
+
+ private:
+  ParquetGeoStats geo_stats_;
+};
 
 // Bools are encoded a bit differently so subclass it explicitly.
 class HdfsParquetTableWriter::BoolColumnWriter :
@@ -1521,8 +1555,13 @@ Status HdfsParquetTableWriter::Init() {
       case TYPE_VARCHAR:
       case TYPE_STRING:
       case TYPE_CHAR:
-        writer = new ColumnWriter<StringValue>(
-            this, output_expr_evals_[i], codec_info, col_desc);
+        if (type.IsGeometryType()) {
+          writer = new GeometryColumnWriter(
+              this, output_expr_evals_[i], codec_info, col_desc);
+        } else {
+          writer = new ColumnWriter<StringValue>(
+              this, output_expr_evals_[i], codec_info, col_desc);
+        }
         break;
       case TYPE_DECIMAL:
         switch (output_expr_evals_[i]->root().type().GetByteSize()) {

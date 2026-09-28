@@ -308,6 +308,24 @@ public class GeometryUtils {
     return ret;
   }
 
+  /**
+   * Parses a WKB byte array and returns its 2D bounding box as an Envelope,
+   * or null if the WKB is invalid or empty.
+   */
+  public static com.esri.core.geometry.Envelope computeWkbBBox(byte[] wkb) {
+    if (wkb == null || wkb.length < 5) return null;
+    try {
+      OGCGeometry geom = OGCGeometry.fromBinary(ByteBuffer.wrap(wkb));
+      if (geom == null || geom.isEmpty()) return null;
+      com.esri.core.geometry.Envelope env = new com.esri.core.geometry.Envelope();
+      geom.getEsriGeometry().queryEnvelope(env);
+      if (env.isEmpty()) return null;
+      return env;
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
   // --- WKB support methods ---
 
   private static OGCGeometry deserializeWkb(BytesWritable geomref) {

@@ -1,0 +1,326 @@
+====
+---- QUERY
+# Tests for bounding box (bbox) predicate pushdown on GEOMETRY columns.
+#
+# This exercises Parquet row group skipping based on geometry bounding box statistics.
+# Note: this is Parquet-level skipping using the geospatial statistics bounding box of
+# each column chunk, NOT Iceberg predicate pushdown (the Iceberg library does not support
+# geometry predicate pushdown yet).
+#
+# Setup: create a table with 3 spatially separated regions, each in its own row group
+# (separate INSERT = separate Parquet file = separate row group). Between them the regions
+# use every geometry type the bbox collection supports, so each WKB parsing path is
+# exercised; the bounding box of a region is the same regardless of the types used.
+#   Region A: (10, 10) - (11, 11)   - ids 1, 2 - POINT, MULTIPOINT
+#   Region B: (100, 100) - (101, 101) - ids 3, 4 - LINESTRING, MULTILINESTRING
+#   Region C: (200, 200) - (201, 201) - ids 5, 6 - POLYGON, MULTIPOLYGON
+CREATE TABLE geo_bbox_tbl (id INT, geom GEOMETRY)
+STORED AS ICEBERG TBLPROPERTIES('format-version'='3')
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+# Region A: a point and a multipoint, together spanning (10,10) - (11,11).
+INSERT INTO geo_bbox_tbl VALUES
+  (1, ST_Point(10.0, 10.0)),
+  (2, ST_GeomFromText('MULTIPOINT((11 11))'))
+---- RUNTIME_PROFILE
+NumModifiedRows: 2
+====
+---- QUERY
+# Region B: a linestring and a multilinestring, each spanning (100,100) - (101,101).
+INSERT INTO geo_bbox_tbl VALUES
+  (3, ST_GeomFromText('LINESTRING(100 100, 101 101)')),
+  (4, ST_GeomFromText('MULTILINESTRING((100 100, 100 101), (101 100, 101 101))'))
+---- RUNTIME_PROFILE
+NumModifiedRows: 2
+====
+---- QUERY
+# Region C: a polygon spanning (200,200) - (201,201) and a multipolygon inside it.
+INSERT INTO geo_bbox_tbl VALUES
+  (5, ST_GeomFromText('POLYGON((200 200, 201 200, 201 201, 200 201, 200 200))')),
+  (6, ST_GeomFromText('MULTIPOLYGON(((200.2 200.2, 200.4 200.2, 200.4 200.4, 200.2 200.4, 200.2 200.2)), ((200.6 200.6, 200.8 200.6, 200.8 200.8, 200.6 200.8, 200.6 200.6)))'))
+---- RUNTIME_PROFILE
+NumModifiedRows: 2
+====
+---- QUERY
+# st_envintersects overlapping only Region A: should skip 2 row groups.
+SELECT id FROM geo_bbox_tbl WHERE st_envintersects(
+  ST_GeomFromText('POLYGON((9 9, 12 9, 12 12, 9 12, 9 9))'), geom)
+---- TYPES
+INT
+---- RESULTS
+1
+2
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# st_envintersects overlapping only Region B: should skip 2 row groups.
+SELECT id FROM geo_bbox_tbl WHERE st_envintersects(
+  ST_GeomFromText('POLYGON((99 99, 102 99, 102 102, 99 102, 99 99))'), geom)
+---- TYPES
+INT
+---- RESULTS
+3
+4
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# st_envintersects overlapping Regions A and B: should skip 1 row group (Region C).
+SELECT id FROM geo_bbox_tbl WHERE st_envintersects(
+  ST_GeomFromText('POLYGON((9 9, 102 9, 102 102, 9 102, 9 9))'), geom)
+---- TYPES
+INT
+---- RESULTS
+1
+2
+3
+4
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 1
+====
+---- QUERY
+# st_envintersects overlapping all 3 regions: should skip 0 row groups.
+SELECT id FROM geo_bbox_tbl WHERE st_envintersects(
+  ST_GeomFromText('POLYGON((0 0, 210 0, 210 210, 0 210, 0 0))'), geom)
+---- TYPES
+INT
+---- RESULTS
+1
+2
+3
+4
+5
+6
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 0
+====
+---- QUERY
+# st_envintersects missing all regions: should skip all 3 row groups, return empty.
+SELECT id FROM geo_bbox_tbl WHERE st_envintersects(
+  ST_GeomFromText('POLYGON((500 500, 510 500, 510 510, 500 510, 500 500))'), geom)
+---- TYPES
+INT
+---- RESULTS
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 3
+====
+---- QUERY
+# Reversed argument order: st_envintersects(geom, CONST).
+# NormalizeGeospatialRelationsRule swaps args so the constant is first, pushdown still works.
+SELECT id FROM geo_bbox_tbl WHERE st_envintersects(
+  geom, ST_GeomFromText('POLYGON((99 99, 102 99, 102 102, 99 102, 99 99))'))
+---- TYPES
+INT
+---- RESULTS
+3
+4
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# st_intersects with polygon overlapping Region A, should skip 2 row groups.
+# The row groups are skipped because the scan node recognizes the relation, so no
+# st_envintersects() (a Java function too in this mode) is added to it.
+SELECT id FROM geo_bbox_tbl WHERE st_intersects(
+  ST_GeomFromText('POLYGON((9 9, 12 9, 12 12, 9 12, 9 9))'), geom)
+---- TYPES
+INT
+---- RESULTS
+1
+2
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+!row_regex: .*st_envintersects.*
+====
+---- QUERY
+# st_contains: a large polygon covering Region A contains both of its geometries.
+SELECT id FROM geo_bbox_tbl WHERE st_contains(
+  ST_GeomFromText('POLYGON((5 5, 15 5, 15 15, 5 15, 5 5))'), geom)
+---- TYPES
+INT
+---- RESULTS
+1
+2
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# st_within: the geometries of Region A are within a large polygon covering it. The
+# constant is the second argument, NormalizeGeospatialRelationsRule changes this to
+# st_contains(CONST, geom).
+SELECT id FROM geo_bbox_tbl WHERE st_within(
+  geom, ST_GeomFromText('POLYGON((5 5, 15 5, 15 15, 5 15, 5 5))'))
+---- TYPES
+INT
+---- RESULTS
+1
+2
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# st_contains with the constant as the second argument. NormalizeGeospatialRelationsRule
+# moves the constant first by changing it to st_within(CONST, geom), so it is still
+# recognized. The polygon of Region C (id 5) contains the point, the multipolygon (id 6)
+# does not.
+SELECT id FROM geo_bbox_tbl WHERE st_contains(
+  geom, ST_GeomFromText('POINT(200.5 200.5)'))
+---- TYPES
+INT
+---- RESULTS
+5
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# st_within with the constant as the first argument: the point is within the polygon of
+# Region C (id 5), but not within the multipolygon (id 6).
+SELECT id FROM geo_bbox_tbl WHERE st_within(
+  ST_GeomFromText('POINT(200.5 200.5)'), geom)
+---- TYPES
+INT
+---- RESULTS
+5
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# st_disjoint: must NOT get bbox pushdown (it is true for non-intersecting geometries, so
+# it is not in AddEnvIntersectsRule's relation list).
+# NumStatsFilteredRowGroups must be 0. Results: everything NOT in the Region A polygon.
+SELECT id FROM geo_bbox_tbl WHERE st_disjoint(
+  ST_GeomFromText('POLYGON((9 9, 12 9, 12 12, 9 12, 9 9))'), geom)
+---- TYPES
+INT
+---- RESULTS
+3
+4
+5
+6
+---- RUNTIME_PROFILE
+aggregation(SUM, NumStatsFilteredRowGroups): 0
+====
+---- QUERY
+# st_crosses: the anti-diagonal crosses the diagonal linestring of Region B (id 3). It only
+# meets the multilinestring (id 4) at their endpoints, which is a touch and not a cross.
+SELECT id FROM geo_bbox_tbl WHERE st_crosses(
+  ST_GeomFromText('LINESTRING(100 101, 101 100)'), geom)
+---- TYPES
+INT
+---- RESULTS
+3
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# st_equals: the query linestring is exactly the linestring of Region B (id 3).
+SELECT id FROM geo_bbox_tbl WHERE st_equals(
+  ST_GeomFromText('LINESTRING(100 100, 101 101)'), geom)
+---- TYPES
+INT
+---- RESULTS
+3
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# st_touches: the query polygon shares only the x=201 edge of the polygon of Region C
+# (id 5). It does not reach the multipolygon (id 6), which stays inside the region.
+SELECT id FROM geo_bbox_tbl WHERE st_touches(
+  ST_GeomFromText('POLYGON((201 200, 202 200, 202 201, 201 201, 201 200))'), geom)
+---- TYPES
+INT
+---- RESULTS
+5
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# st_overlaps: the query polygon partially overlaps the polygon of Region C (id 5), and
+# does not reach the multipolygon (id 6).
+SELECT id FROM geo_bbox_tbl WHERE st_overlaps(
+  ST_GeomFromText('POLYGON((200.9 200, 202 200, 202 202, 200.9 202, 200.9 200))'), geom)
+---- TYPES
+INT
+---- RESULTS
+5
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# The bounding box pruning reads the Parquet statistics, so it is disabled by
+# PARQUET_READ_STATISTICS=false like the other statistics based filtering.
+set parquet_read_statistics=0;
+SELECT id FROM geo_bbox_tbl WHERE st_intersects(
+  ST_GeomFromText('POLYGON((9 9, 12 9, 12 12, 9 12, 9 9))'), geom)
+---- TYPES
+INT
+---- RESULTS
+1
+2
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 0
+====
+---- QUERY
+# The same query with the option enabled again skips 2 row groups.
+set parquet_read_statistics=1;
+SELECT id FROM geo_bbox_tbl WHERE st_intersects(
+  ST_GeomFromText('POLYGON((9 9, 12 9, 12 12, 9 12, 9 9))'), geom)
+---- TYPES
+INT
+---- RESULTS
+1
+2
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 3
+aggregation(SUM, NumStatsFilteredRowGroups): 2
+====
+---- QUERY
+# --- Values that cannot be bounded ---
+# The bbox collector understands only the six 2D WKB types, so a Z point (ST_PointZ
+# writes WKB type 1001) has no extent it can compute. Such a value must suppress the
+# row group's bounding box entirely: a box built from the 2D values alone would not
+# cover the column chunk, and pruning on it would drop the Z row.
+CREATE TABLE geo_unboundable (id INT, geom GEOMETRY)
+STORED AS ICEBERG TBLPROPERTIES('format-version'='3')
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+INSERT INTO geo_unboundable VALUES
+  (1, ST_Point(0.0, 0.0)),
+  (2, ST_PointZ(500.0, 500.0, 1.0))
+---- RUNTIME_PROFILE
+NumModifiedRows: 2
+====
+---- QUERY
+# No bounding box was written, so no row group can be filtered and the Z point is found.
+SELECT id FROM geo_unboundable WHERE st_intersects(
+  ST_GeomFromText('POLYGON((499 499, 501 499, 501 501, 499 501, 499 499))'), geom)
+---- TYPES
+INT
+---- RESULTS
+2
+---- RUNTIME_PROFILE
+aggregation(SUM, NumRowGroups): 1
+aggregation(SUM, NumStatsFilteredRowGroups): 0
+====

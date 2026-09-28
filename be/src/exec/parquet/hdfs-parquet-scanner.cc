@@ -693,6 +693,50 @@ Status HdfsParquetScanner::EvaluateStatsConjuncts(const parquet::RowGroup& row_g
   return Status::OK();
 }
 
+bool HdfsParquetScanner::EvaluateGeoBBoxPredicates(
+    const parquet::RowGroup& row_group) {
+  if (!state_->query_options().parquet_read_statistics) return false;
+
+  const THdfsScanNode& thrift_node =
+      scan_node_->plan_node().tnode_->hdfs_scan_node;
+  if (!thrift_node.__isset.geo_bbox_predicates) return false;
+
+  for (const TGeoBBoxPredicate& pred : thrift_node.geo_bbox_predicates) {
+    // Find the column in the row group via slot_id -> schema resolution.
+    SlotDescriptor* slot_desc = state_->desc_tbl().GetSlotDescriptor(pred.slot_id);
+    if (slot_desc == nullptr) continue;
+
+    bool missing_field = false;
+    SchemaNode* node = nullptr;
+    Status status = ResolveSchemaForStatFiltering(slot_desc, &missing_field, &node);
+    if (!status.ok() || missing_field || node == nullptr) continue;
+
+    int col_idx = node->col_idx;
+    if (col_idx < 0 || col_idx >= row_group.columns.size()) continue;
+
+    const parquet::ColumnChunk& col_chunk = row_group.columns[col_idx];
+    // A GEOMETRY column's spatial extent is in the geospatial statistics bounding box,
+    // not in the generic Statistics min/max, which parquet-format leaves undefined for
+    // geometry (Geospatial.md). Row groups without it simply cannot be filtered.
+    if (!col_chunk.meta_data.__isset.geospatial_statistics) continue;
+    const parquet::GeospatialStatistics& geo_stats =
+        col_chunk.meta_data.geospatial_statistics;
+    if (!geo_stats.__isset.bbox) continue;
+
+    const double col_xmin = geo_stats.bbox.xmin;
+    const double col_ymin = geo_stats.bbox.ymin;
+    const double col_xmax = geo_stats.bbox.xmax;
+    const double col_ymax = geo_stats.bbox.ymax;
+
+    // Check if bounding boxes do NOT overlap — if so, skip this row group.
+    if (col_xmax < pred.xmin || col_xmin > pred.xmax ||
+        col_ymax < pred.ymin || col_ymin > pred.ymax) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool HdfsParquetScanner::FilterAlreadyDisabledOrOverlapWithColumnStats(
     int filter_id, MinMaxFilter* minmax_filter, int idx, float threshold) {
   const TRuntimeFilterDesc& filter_desc = filter_ctxs_[idx]->filter->filter_desc();
@@ -967,6 +1011,12 @@ Status HdfsParquetScanner::NextRowGroup() {
     bool skip_row_group_on_stats;
     RETURN_IF_ERROR(EvaluateStatsConjuncts(row_group, &skip_row_group_on_stats));
     if (skip_row_group_on_stats) {
+      COUNTER_ADD(num_stats_filtered_row_groups_counter_, 1);
+      continue;
+    }
+
+    // Evaluate geometry bounding box predicates against row group stats.
+    if (EvaluateGeoBBoxPredicates(row_group)) {
       COUNTER_ADD(num_stats_filtered_row_groups_counter_, 1);
       continue;
     }

@@ -20,6 +20,46 @@ predicates: st_disjoint('unhex("000000000101000000000000000000F03F000000000000F0
 predicates: st_disjoint(functional.binary_tbl.binary_col, st_point(CAST(1 AS DOUBLE), CAST(1 AS DOUBLE)))
 ====
 ---- QUERY
+# Check that NormalizeGeospatialRelationsRule changes st_within() to st_contains() to
+# move the const argument to the first position.
+select * from functional.binary_tbl
+where st_within(binary_col, st_point(1, 1))
+---- RUNTIME_PROFILE
+row_regex: predicates: .*st_contains\('unhex\(.*
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+# IMPALA-14812: need to implement rewrites for Calcite planner
+predicates: st_within(functional.binary_tbl.binary_col, st_point(CAST(1 AS DOUBLE), CAST(1 AS DOUBLE)))
+====
+---- QUERY
+# Check that NormalizeGeospatialRelationsRule changes st_contains() to st_within() to
+# move the const argument to the first position.
+select * from functional.binary_tbl
+where st_contains(binary_col, st_point(1, 1))
+---- RUNTIME_PROFILE
+row_regex: predicates: .*st_within\('unhex\(.*
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+# IMPALA-14812: need to implement rewrites for Calcite planner
+predicates: st_contains(functional.binary_tbl.binary_col, st_point(CAST(1 AS DOUBLE), CAST(1 AS DOUBLE)))
+====
+---- QUERY
+# Check that st_within() is not changed if neither argument is constant.
+select * from functional.binary_tbl
+where st_within(binary_col, st_point(id, id))
+---- RUNTIME_PROFILE
+predicates: st_envintersects(binary_col, st_point(CAST(id AS DOUBLE), CAST(id AS DOUBLE))), st_within(binary_col, st_point(CAST(id AS DOUBLE), CAST(id AS DOUBLE)))
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+predicates: st_within(functional.binary_tbl.binary_col, st_point(CAST(functional.binary_tbl.id AS DOUBLE), CAST(functional.binary_tbl.id AS DOUBLE)))
+====
+---- QUERY
+# Check that st_contains() is not changed if neither argument is constant.
+select * from functional.binary_tbl
+where st_contains(binary_col, st_point(id, id))
+---- RUNTIME_PROFILE
+predicates: st_envintersects(binary_col, st_point(CAST(id AS DOUBLE), CAST(id AS DOUBLE))), st_contains(binary_col, st_point(CAST(id AS DOUBLE), CAST(id AS DOUBLE)))
+---- CALCITE_PLANNER_RUNTIME_PROFILE
+predicates: st_contains(functional.binary_tbl.binary_col, st_point(CAST(functional.binary_tbl.id AS DOUBLE), CAST(functional.binary_tbl.id AS DOUBLE)))
+====
+---- QUERY
 # Check that AddEnvIntersectsRule adds st_envintersects() before relations.
 select * from functional.binary_tbl
 where st_touches(binary_col, st_point(id, id))

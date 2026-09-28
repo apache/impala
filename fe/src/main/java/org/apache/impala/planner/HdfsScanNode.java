@@ -39,6 +39,7 @@ import org.apache.impala.analysis.Analyzer;
 import org.apache.impala.analysis.BinaryPredicate;
 import org.apache.impala.analysis.DescriptorTable;
 import org.apache.impala.analysis.Expr;
+import org.apache.impala.analysis.FunctionCallExpr;
 import org.apache.impala.analysis.InPredicate;
 import org.apache.impala.analysis.IsNotEmptyPredicate;
 import org.apache.impala.analysis.IsNullPredicate;
@@ -47,6 +48,7 @@ import org.apache.impala.analysis.MultiAggregateInfo;
 import org.apache.impala.analysis.SlotDescriptor;
 import org.apache.impala.analysis.SlotId;
 import org.apache.impala.analysis.SlotRef;
+import org.apache.impala.analysis.StringLiteral;
 import org.apache.impala.analysis.TableRef;
 import org.apache.impala.analysis.TableSampleClause;
 import org.apache.impala.analysis.TupleDescriptor;
@@ -76,6 +78,7 @@ import org.apache.impala.common.RuntimeEnv;
 import org.apache.impala.common.ThriftSerializationCtx;
 import org.apache.impala.fb.FbFileBlock;
 import org.apache.impala.planner.RuntimeFilterGenerator.RuntimeFilter;
+import org.apache.impala.rewrite.AddEnvIntersectsRule;
 import org.apache.impala.service.BackendConfig;
 import org.apache.impala.thrift.TExplainLevel;
 import org.apache.impala.thrift.TExpr;
@@ -85,6 +88,7 @@ import org.apache.impala.thrift.THboStatsType;
 import org.apache.impala.thrift.THdfsFileSplit;
 import org.apache.impala.thrift.THdfsScanNode;
 import org.apache.impala.thrift.THdfsStorageDescriptor;
+import org.apache.impala.thrift.TGeoBBoxPredicate;
 import org.apache.impala.thrift.TNetworkAddress;
 import org.apache.impala.thrift.TOverlapPredicateDesc;
 import org.apache.impala.thrift.TPlanNode;
@@ -346,6 +350,10 @@ public class HdfsScanNode extends ScanNode {
 
   // The list of overlap predicate descs. See TOverlapPredicateDesc in PlanNodes.thrift.
   private ArrayList<TOverlapPredicateDesc> overlapPredicateDescs_ = new ArrayList<>();
+
+  // Bounding box predicates for GEOMETRY columns. See TGeoBBoxPredicate in
+  // PlanNodes.thrift.
+  private final List<TGeoBBoxPredicate> geoBBoxPredicates_ = new ArrayList<>();
 
   // Index of the first slot in statsTuple_ for overlap predicates.
   private int overlap_first_slot_idx_ = -1;
@@ -928,6 +936,58 @@ public class HdfsScanNode extends ScanNode {
   }
 
   /**
+   * Detects st_envintersects(CONST, geom_slot_ref) where geom_slot_ref is a GEOMETRY
+   * column. The same is done for the geospatial relations that can be true only if the
+   * envelopes intersect (st_intersects(), st_contains(), ..., see
+   * AddEnvIntersectsRule.impliesEnvIntersects()), so these do not need an
+   * st_envintersects() added to them. Computes the constant's bounding box and emits a
+   * TGeoBBoxPredicate for row group skipping.
+   */
+  private void tryComputeGeoBBoxPredicate(Analyzer analyzer, Expr pred) {
+    if (!(pred instanceof FunctionCallExpr)) return;
+    FunctionCallExpr fn = (FunctionCallExpr) pred;
+    if (!fn.getFnName().isBuiltin()) return;
+    String fnName = fn.getFnName().getFunction();
+    if (!fnName.equals("st_envintersects")
+        && !AddEnvIntersectsRule.impliesEnvIntersects(fnName)) {
+      return;
+    }
+    if (fn.getChildCount() != 2) return;
+
+    // Const child is moved the first argument with NormalizeGeospatialRelationsRule.
+    Expr constChild = fn.getChild(0);
+    Expr colChild = fn.getChild(1);
+    if (!constChild.isConstant()) return;
+
+    SlotRef slotRef = colChild.unwrapSlotRef(true);
+    if (slotRef == null) return;
+    if (!slotRef.getDesc().getType().isGeometry()) return;
+
+    // Try to get the constant value as a byte array (WKB).
+    LiteralExpr literal;
+    try {
+      literal = LiteralExpr.createBounded(constChild, analyzer.getQueryCtx(), 0);
+    } catch (Exception e) {
+      return;
+    }
+    if (literal == null || !(literal instanceof StringLiteral)) return;
+    byte[] wkb = ((StringLiteral) literal).getBinValue();
+    if (wkb == null || wkb.length < 5) return;
+
+    com.esri.core.geometry.Envelope env =
+        org.apache.impala.hive.geospatial.esri.GeometryUtils.computeWkbBBox(wkb);
+    if (env == null) return;
+
+    TGeoBBoxPredicate bboxPred = new TGeoBBoxPredicate();
+    bboxPred.setSlot_id(slotRef.getDesc().getId().asInt());
+    bboxPred.setXmin(env.getXMin());
+    bboxPred.setYmin(env.getYMin());
+    bboxPred.setXmax(env.getXMax());
+    bboxPred.setYmax(env.getYMax());
+    geoBBoxPredicates_.add(bboxPred);
+  }
+
+  /**
    * Populates notEmptyCollections_ based on IsNotEmptyPredicates in the given conjuncts.
    */
   private void addNotEmptyCollections(List<Expr> conjuncts) {
@@ -965,6 +1025,13 @@ public class HdfsScanNode extends ScanNode {
         for (Expr pred: entry.getValue()) tryComputeStatsPredicate(analyzer, pred);
       }
     }
+
+    // Detect st_envintersects predicates and relations on GEOMETRY columns for bbox
+    // pushdown. This uses the Parquet statistics, so PARQUET_READ_STATISTICS applies.
+    if (hasParquet(fileFormats_) && analyzer.getQueryOptions().parquet_read_statistics) {
+      for (Expr pred : conjuncts_) tryComputeGeoBBoxPredicate(analyzer, pred);
+    }
+
     statsTuple_.computeMemLayout();
   }
 
@@ -2117,6 +2184,10 @@ public class HdfsScanNode extends ScanNode {
       for (TOverlapPredicateDesc desc: overlapPredicateDescs_) {
         msg.hdfs_scan_node.addToOverlap_predicate_descs(desc);
       }
+    }
+
+    if (!geoBBoxPredicates_.isEmpty()) {
+      msg.hdfs_scan_node.setGeo_bbox_predicates(geoBBoxPredicates_);
     }
   }
 

@@ -788,11 +788,19 @@ public class Analyzer {
         rules.add(CountDistinctToNdvRule.INSTANCE);
         rules.add(DefaultNdvScaleRule.INSTANCE);
         rules.add(SimplifyCastExprRule.INSTANCE);
-        if (BackendConfig.INSTANCE.getGeospatialLibrary().equals(
-                TGeospatialLibrary.HIVE_ESRI)) {
+        TGeospatialLibrary geoLib = BackendConfig.INSTANCE.getGeospatialLibrary();
+        if (!geoLib.equals(TGeospatialLibrary.NONE)) {
           rules.add(NormalizeGeospatialRelationsRule.INSTANCE);
-          rules.add(PointEnvIntersectsRule.INSTANCE);
-          nonIdempotentRules.add(AddEnvIntersectsRule.INSTANCE);
+          if (geoLib.equals(TGeospatialLibrary.HIVE_ESRI)) {
+            // st_envintersects() is a native function only in HIVE_ESRI mode, so adding
+            // it before the relations is a cheap prefilter.
+            rules.add(PointEnvIntersectsRule.HIVE_ESRI_INSTANCE);
+            nonIdempotentRules.add(AddEnvIntersectsRule.INSTANCE);
+          } else {
+            // AddEnvIntersectsRule is not used as st_envintersects() would not improve
+            // speed in WKB mode.
+            nonIdempotentRules.add(PointEnvIntersectsRule.WKB_EXPERIMENTAL_INSTANCE);
+          }
         }
       }
       rules.add(CountStarToConstRule.INSTANCE);

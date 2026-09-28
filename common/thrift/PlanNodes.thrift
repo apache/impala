@@ -321,6 +321,17 @@ struct TOverlapPredicateDesc {
   2: required i32 slot_index
 }
 
+// Bounding box predicate for spatial filtering of GEOMETRY columns.
+// The scanner skips row groups whose geometry bounding box (from Parquet column stats)
+// does not intersect the query bounding box.
+struct TGeoBBoxPredicate {
+  1: required Types.TSlotId slot_id
+  2: required double xmin
+  3: required double ymin
+  4: required double xmax
+  5: required double ymax
+}
+
 struct THdfsScanNode {
   1: required Types.TTupleId tuple_id
 
@@ -391,6 +402,10 @@ struct THdfsScanNode {
   // long) file path string is not propagated/serialized unnecessarily. Mirrors
   // TIcebergDeleteNode.clear_file_path_slot on the with-deletes branch. See IMPALA-15171.
   17: optional bool clear_file_path_slot
+
+  // Bounding box predicates for GEOMETRY columns. Each entry describes a spatial filter
+  // that can skip row groups based on Parquet column statistics.
+  18: optional list<TGeoBBoxPredicate> geo_bbox_predicates
 }
 
 struct TDataSourceScanNode {

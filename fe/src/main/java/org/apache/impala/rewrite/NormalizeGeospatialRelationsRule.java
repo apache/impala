@@ -19,16 +19,19 @@ package org.apache.impala.rewrite;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.impala.analysis.Analyzer;
 import org.apache.impala.analysis.Expr;
 import org.apache.impala.analysis.FunctionCallExpr;
 import org.apache.impala.analysis.FunctionName;
 
+import com.google.common.collect.ImmutableMap;
 
 /**
- * Normalizes symmetric st_ relations by ensuring that if one child is constant then
- * it is always the first child.
+ * Normalizes st_ relations by ensuring that if one child is constant then it is always
+ * the first child. For symmetric relations the arguments are swapped, st_contains() and
+ * st_within() are replaced with each other as st_contains(a, b) is st_within(b, a).
  * This would highly benefit Hive ESRI relations if constness would be propageted to
  * Java UDFs as those are optimized for const 1st argument(see IMPALA-14575 for details).
  *
@@ -36,12 +39,19 @@ import org.apache.impala.analysis.FunctionName;
  * ST_Intersects(geom_col, ST_Polygon(1,1, 1,4, 4,4, 4,1))
  * ->
  * ST_Intersects(ST_Polygon(1,1, 1,4, 4,4, 4,1), geom_col)
+ *
+ * ST_Within(geom_col, ST_Polygon(1,1, 1,4, 4,4, 4,1))
+ * ->
+ * ST_Contains(ST_Polygon(1,1, 1,4, 4,4, 4,1), geom_col)
  */
 public class NormalizeGeospatialRelationsRule implements ExprRewriteRule {
   public static ExprRewriteRule INSTANCE = new NormalizeGeospatialRelationsRule();
   static List<String> symmetric_rels = Arrays.asList(
       "st_crosses", "st_disjoint", "st_equals", "st_envintersects",
       "st_intersects", "st_overlaps", "st_touches");
+  // Pairs of relations that are the same with swapped arguments.
+  static Map<String, String> converse_rels = ImmutableMap.of(
+      "st_contains", "st_within", "st_within", "st_contains");
 
   @Override
   public Expr apply(Expr expr, Analyzer analyzer) {
@@ -50,10 +60,11 @@ public class NormalizeGeospatialRelationsRule implements ExprRewriteRule {
     FunctionName fnName = fn.getFnName();
     if (!fnName.isBuiltin()) return expr;
     String name = fnName.getFunction();
-    if (!symmetric_rels.contains(name)) return expr;
+    String swappedName = symmetric_rels.contains(name) ? name : converse_rels.get(name);
+    if (swappedName == null) return expr;
     Expr arg1 = fn.getChild(0);
     Expr arg2 = fn.getChild(1);
     if (arg1.isConstant() || !arg2.isConstant()) return expr; // no need to swap
-    return new FunctionCallExpr(name,  Arrays.asList(arg2, arg1));
+    return new FunctionCallExpr(swappedName,  Arrays.asList(arg2, arg1));
   }
 }

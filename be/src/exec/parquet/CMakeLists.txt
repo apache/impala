@@ -35,6 +35,7 @@ add_library(ExecParquet
   parquet-delta-decoder.cc
   parquet-delta-encoder.cc
   parquet-delta-length-byte-array-decoder.cc
+  parquet-geo-stats.cc
   parquet-level-decoder.cc
   parquet-metadata-utils.cc
   parquet-column-chunk-reader.cc
@@ -58,6 +59,7 @@ add_library(ExecParquetTests STATIC
   parquet-common-test.cc
   parquet-delta-coder-test.cc
   parquet-delta-length-byte-array-decoder-test.cc
+  parquet-geo-stats-test.cc
   parquet-page-index-test.cc
   parquet-plain-test.cc
   parquet-version-test.cc
@@ -72,6 +74,7 @@ ADD_UNIFIED_BE_LSAN_TEST(parquet-column-stats-test
 ADD_UNIFIED_BE_LSAN_TEST(parquet-common-test ParquetCommon.*)
 ADD_UNIFIED_BE_LSAN_TEST(parquet-delta-coder-test "ParquetDeltaEncoder.*:ParquetDeltaDecoder.*:ParquetDeltaCoder.*")
 ADD_UNIFIED_BE_LSAN_TEST(parquet-delta-length-byte-array-decoder-test "ParquetDeltaLengthByteArrayDecoderTest.*")
+ADD_UNIFIED_BE_LSAN_TEST(parquet-geo-stats-test ParquetGeoStatsTest.*)
 ADD_UNIFIED_BE_LSAN_TEST(parquet-page-index-test ParquetPageIndex.*)
 ADD_UNIFIED_BE_LSAN_TEST(parquet-plain-test PlainEncoding.*)
 ADD_UNIFIED_BE_LSAN_TEST(parquet-version-test ParquetVersionTest.*)
