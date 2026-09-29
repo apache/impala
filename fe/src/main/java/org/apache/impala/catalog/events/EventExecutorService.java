@@ -61,9 +61,6 @@ import org.slf4j.LoggerFactory;
 public class EventExecutorService {
   private static final Logger LOG = LoggerFactory.getLogger(EventExecutorService.class);
 
-  // DbEventExecutor and TableEventExecutor threads task schedule interval
-  private static final int EXECUTOR_SCHEDULE_INTERVAL_MS = 10;
-
   // Possible status of event executor service
   public enum EventExecutorStatus {
     INACTIVE,
@@ -95,6 +92,13 @@ public class EventExecutorService {
   // Processed event log. Maintains event id to HMS event notification time mapping.
   private TreeMap<Long, Long> processedLog_ = new TreeMap<>();
 
+  // Number of times the EventExecutorService is cleared, i.e. clear() or shutdown()
+  // removed the DbProcessors and TableProcessors along with their pending events. A
+  // removed processor makes events on its database or table appear processed. So an HMS
+  // event sync request waits for the greatest synced event id instead if it changes
+  // while the request is being served.
+  private long clearCount_ = 0;
+
   /**
    * Database name to DbEventExecutor map. This map is mutated only by
    * DbEventExecutor through
@@ -113,7 +117,7 @@ public class EventExecutorService {
     dbEventExecutors_ = new ArrayList<>(numDbEventExecutor);
     for (int i = 0; i < numDbEventExecutor; i++) {
       dbEventExecutors_.add(new DbEventExecutor(eventProcessor, String.valueOf(i),
-          EXECUTOR_SCHEDULE_INTERVAL_MS, numTableEventExecutor, dbNameToEventExecutor_));
+          numTableEventExecutor, dbNameToEventExecutor_));
     }
   }
 
@@ -188,12 +192,26 @@ public class EventExecutorService {
 
   /**
    * Clear the EventExecutorService to discard pending events, remove DbProcessors and
-   * TableProcessors if any for all the DbEventExecutor instances. It is invoked from
-   * {@link ExternalEventsProcessor#clear()} only upon catalog reset.
+   * TableProcessors if any for all the DbEventExecutor instances. It is invoked in the
+   * following cases:
+   * <ul>
+   * <li> Upon catalog reset.</li>
+   * <li> When the event processor changes to a status in which events cannot be
+   * processed, i.e. ERROR or NEEDS_INVALIDATE.</li>
+   * </ul>
+   * <p>
+   * The greatest synced event is retained in the processed log so that event processing
+   * can resume from it upon :event_processor('start'). Upon catalog reset, the event
+   * processor start reinitializes the logs anyway.
    */
   synchronized void clear() {
+    clearCount_++;
     dbEventExecutors_.parallelStream().forEach(DbEventExecutor::clear);
+    Map.Entry<Long, Long> greatestSyncedEvent = processedLog_.firstEntry();
     clearLogs();
+    if (greatestSyncedEvent != null) {
+      addToProcessedLog(greatestSyncedEvent.getKey(), greatestSyncedEvent.getValue());
+    }
   }
 
   /**
@@ -207,6 +225,7 @@ public class EventExecutorService {
     if (graceful) {
       eventProcessor_.ensureEventsProcessedInHierarchicalMode(3600000);
     }
+    clearCount_++;
     dbEventExecutors_.parallelStream().forEach(DbEventExecutor::stop);
     clearLogs();
   }
@@ -260,7 +279,7 @@ public class EventExecutorService {
   }
 
   /**
-   * Dispatches the event to appropriate dbEventExecutor for processing. It is invoked
+   * Dispatches the event to appropriate DbEventExecutor for processing. It is invoked
    * from the {@link ExternalEventsProcessor#processEvents()} thread.
    * <p>
    * For the events involving multiple tables(commit and abort transaction),
@@ -273,17 +292,9 @@ public class EventExecutorService {
    * processed before adding a new table.
    * <p>
    * Events that do not have any processing at catalogd(i.e., IgnoredEvent) are simply
-   * ignored without dispatching them to dbEventExecutor.
+   * ignored without dispatching them to DbEventExecutor.
    * <p>
-   * Note:
-   * <ul>
-   * <li> This method can be invoked only when EventExecutorService is active.</li>
-   * <li> Even if, only subset of pseudo-event have completed processing at respective
-   * DbEventExecutor and TableEventExecutor threads when {@link #clear()} is performed,
-   * catalog reset brings the cache to consistent state. So it is not required to wait
-   * for all the pseudo-events to process before clear operation. Clear is only performed
-   * upon catalog reset.</li>
-   * </ul>
+   * Note: This method can be invoked only when EventExecutorService is active.
    * @param event Metastore event
    * @throws MetastoreNotificationException
    */
@@ -506,9 +517,9 @@ public class EventExecutorService {
   synchronized void removeFromInProgressLog(long eventId) {
     long currentTime = System.currentTimeMillis();
     MetastoreEvent event = inProgressLog_.remove(eventId);
-    // event may be null when catalog is being reset. Metastore event processing and
-    // catalog reset happens in different threads. In that case, clearLogs() would
-    // have already cleared both inProgressLog_ and processedLog_.
+    // Event may be null when the EventExecutorService is cleared upon catalog reset or
+    // event processing failure, since clear() runs in a different thread. In that case,
+    // clear() would have already cleared inProgressLog_.
     if (event == null) return;
     // Log time taken to process event. It is the time since the metastore event is
     // dispatched for processing
@@ -578,6 +589,14 @@ public class EventExecutorService {
     Map.Entry<Long, Long> entry = processedLog_.firstEntry();
     if (entry != null) greatestSyncedEventTime = entry.getValue();
     return greatestSyncedEventTime;
+  }
+
+  /**
+   * Gets the number of times the EventExecutorService is cleared.
+   * @return Clear count
+   */
+  synchronized long getClearCount() {
+    return clearCount_;
   }
 
   /**

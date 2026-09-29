@@ -30,9 +30,8 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.impala.catalog.events.MetastoreEvents.DropTableEvent;
@@ -50,8 +49,8 @@ import org.slf4j.LoggerFactory;
 /**
  * An instance of this class has an execution thread, manage events of multiple
  * databases(i.e., with {@link DbProcessor}). An instance of DbProcessor is maintained
- * for each database within the DbEventExecutor. On each scheduled execution,
- * {@link DbProcessor#process()} is invoked for each DbProcessor it manages.
+ * for each database within the DbEventExecutor. On each pass of the executor's process
+ * loop, {@link DbProcessor#process()} is invoked for each DbProcessor it manages.
  * Once a DbEventExecutor is assigned to a database, all the subsequent events of the
  * database and its tables are dispatched to the same DbEventExecutor.
  * <p>
@@ -76,6 +75,10 @@ import org.slf4j.LoggerFactory;
 public class DbEventExecutor {
   private static final Logger LOG = LoggerFactory.getLogger(DbEventExecutor.class);
 
+  // Interval at which an executor having DbProcessors wakes up to remove the eligible
+  // idle TableProcessors
+  private static final long CLEANUP_CHECK_INTERVAL_MS = 1000;
+
   // Database name to DbEventExecutor assignment
   private final Map<String, DbEventExecutor> dbNameToEventExecutor_;
 
@@ -83,9 +86,11 @@ public class DbEventExecutor {
   private final String name_;
   private final MetastoreEventsProcessor eventProcessor_;
 
-  // Task schedule interval
-  private final long interval_;
-  private final ScheduledExecutorService service_;
+  // Executor service for the executor
+  private final ExecutorService service_;
+
+  // Waiter for the executor thread to wake up when it has work and to wait when no work
+  private final EventExecutorWaiter waiter_ = new EventExecutorWaiter();
 
   // Database name to DbProcessor map. DbProcessors managed by the DbEventExecutor
   private final Map<String, DbProcessor> dbProcessors_ = new ConcurrentHashMap<>();
@@ -172,7 +177,7 @@ public class DbEventExecutor {
      * forcibly cleared and removed.
      * <p>
      * There is no lock contention between the {@link DbEventExecutor#stop()} and
-     * {@link DbEventExecutor#process()} flows, since scheduling of process() is halted
+     * {@link DbEventExecutor#process()} flows, since the process loop is stopped
      * by stop(). Also, there is no lock contention between the
      * {@link DbEventExecutor#enqueue(MetastoreEvent)}, {@link DbEventExecutor#cleanup()},
      * {@link DbEventExecutor#clear()} and {@link DbEventExecutor#stop()} because
@@ -255,7 +260,7 @@ public class DbEventExecutor {
       DbBarrierEvent barrierEvent;
       synchronized (processorLock_) {
         if (isTerminating()) return;
-        barrierEvent = new DbBarrierEvent(event);
+        barrierEvent = new DbBarrierEvent(event, dbEventExecutor_);
         tableProcessors_.values().forEach(tableProcessor -> {
           if (!tableProcessor.isEmpty()) tableProcessor.enqueue(barrierEvent);
         });
@@ -276,6 +281,11 @@ public class DbEventExecutor {
       if (event.getEventType() == MetastoreEventType.DROP_DATABASE) {
         eventProcessor.getDeleteEventLog().removeEvent(event.getEventId());
       }
+      // Wake up the executors of the TableProcessors that are waiting on this barrier
+      // event. Only the ones having events queued can be waiting on it.
+      tableProcessors_.values().forEach(tableProcessor -> {
+        if (!tableProcessor.isEmpty()) tableProcessor.getTableEventExecutor().signal();
+      });
     }
 
     /**
@@ -326,12 +336,6 @@ public class DbEventExecutor {
             dbEventExecutor_.decrOutstandingEventCount(1);
           }
         } catch (Exception e) {
-          // Throwing EventProcessException triggers global invalidates metadata without
-          // user intervention iff invalidate_global_metadata_on_event_processing_failure
-          // flag is true. Otherwise, user has to explicitly issue invalidate metadata.
-          // Invalidate metadata resets catalog instance that clears EventExecutorService.
-          // And EventExecutorService inherently clears all DbEventExecutor and
-          // TableEventExecutor thereby removing all DbProcessors and TableProcessors.
           throw new EventProcessException(barrierEvent.getEvent(), e);
         }
       }
@@ -366,10 +370,9 @@ public class DbEventExecutor {
      *              And false to indicate the removal of idle TableProcessor if any.
      */
     private void cleanIfNecessary(boolean force) {
-      Iterator<Map.Entry<String, TableProcessor>> it =
-          tableProcessors_.entrySet().iterator();
+      Iterator<TableProcessor> it = tableProcessors_.values().iterator();
       while (it.hasNext()) {
-        TableProcessor tableProcessor = it.next().getValue();
+        TableProcessor tableProcessor = it.next();
         if (force || tableProcessor.canBeRemoved()) {
           TableEventExecutor tableEventExecutor = tableProcessor.getTableEventExecutor();
           tableEventExecutor.deleteTableProcessor(tableProcessor.getTableName());
@@ -442,9 +445,9 @@ public class DbEventExecutor {
 
     /**
      * Process the events on the DbProcessor. It is invoked from DbEventExecutor's thread
-     * periodically to process events for the DbProcessor. It dispatches table events and
-     * database events to the TableProcessors that needs to process them and also process
-     * the database events that are eligible for processing.
+     * on each pass of its process loop. It dispatches table events and database events to
+     * the TableProcessors that need to process them and also processes the database
+     * events that are eligible for processing.
      * @throws EventProcessException
      */
     private void process() throws EventProcessException {
@@ -459,12 +462,6 @@ public class DbEventExecutor {
             dbEventExecutor_.decrOutstandingEventCount(1);
           }
         } catch (Exception e) {
-          // Throwing EventProcessException triggers global invalidates metadata without
-          // user intervention iff invalidate_global_metadata_on_event_processing_failure
-          // flag is true. Otherwise, user has to explicitly issue invalidate metadata.
-          // Invalidate metadata resets catalog instance that clears EventExecutorService.
-          // And EventExecutorService inherently clears all DbEventExecutor and
-          // TableEventExecutor thereby removing all DbProcessors and TableProcessors.
           throw new EventProcessException(event.getEvent(), e);
         }
       }
@@ -490,20 +487,19 @@ public class DbEventExecutor {
     }
   }
 
-  DbEventExecutor(MetastoreEventsProcessor eventProcessor, String name, long interval,
+  DbEventExecutor(MetastoreEventsProcessor eventProcessor, String name,
       int numTableEventExecutor, Map<String, DbEventExecutor> dbNameToEventExecutor) {
     Preconditions.checkArgument(eventProcessor != null);
     Preconditions.checkArgument(dbNameToEventExecutor != null);
     Preconditions.checkArgument(numTableEventExecutor > 0);
     eventProcessor_ = eventProcessor;
     name_ = "DbEventExecutor-" + name;
-    interval_ = interval;
-    service_ = Executors.newSingleThreadScheduledExecutor(
+    service_ = Executors.newSingleThreadExecutor(
         new ThreadFactoryBuilder().setDaemon(true).setNameFormat(name_).build());
     tableEventExecutors_ = new ArrayList<>(numTableEventExecutor);
     for (int i = 0; i < numTableEventExecutor; i++) {
       tableEventExecutors_.add(
-          new TableEventExecutor(eventProcessor, name_, String.valueOf(i), interval_));
+          new TableEventExecutor(eventProcessor, name_, String.valueOf(i)));
     }
     dbNameToEventExecutor_ = dbNameToEventExecutor;
   }
@@ -566,14 +562,41 @@ public class DbEventExecutor {
   }
 
   /**
+   * Wakes up the DbEventExecutor thread.
+   */
+  void signal() {
+    waiter_.signal();
+  }
+
+  /**
    * Starts the DbEventExecutor.
    */
   void start() {
     Preconditions.checkNotNull(service_);
-    service_.scheduleAtFixedRate(this::process, interval_, interval_,
-        TimeUnit.MILLISECONDS);
+    service_.submit(this::processLoop);
     tableEventExecutors_.forEach(TableEventExecutor::start);
     LOG.debug("Started executor: {}", name_);
+  }
+
+  /**
+   * Process loop of the executor thread.
+   */
+  private void processLoop() {
+    while (!waiter_.isStopped()) {
+      try {
+        process();
+      } catch (Throwable e) {
+        // process() handles the event processing failures by itself. Catch anything else
+        // so that the executor thread does not die silently, leaving its DbProcessors
+        // unserviced for the lifetime of the process.
+        LOG.error("Unexpected error in process of executor: {}", name_, e);
+      }
+      // When there are DbProcessors, wake up on an interval to remove the eligible idle
+      // TableProcessors; otherwise wait indefinitely to be signalled.
+      long timeoutMs = dbProcessors_.isEmpty() ? 0 : CLEANUP_CHECK_INTERVAL_MS;
+      if (!waiter_.await(timeoutMs)) break;
+    }
+    LOG.debug("Process loop exited for executor: {}", name_);
   }
 
   /**
@@ -585,9 +608,9 @@ public class DbEventExecutor {
    *              false to indicate the removal of idle DbProcessor if any.
    */
   private void cleanIfNecessary(boolean force) {
-    Iterator<Map.Entry<String, DbProcessor>> it = dbProcessors_.entrySet().iterator();
+    Iterator<DbProcessor> it = dbProcessors_.values().iterator();
     while (it.hasNext()) {
-      DbProcessor dbProcessor = it.next().getValue();
+      DbProcessor dbProcessor = it.next();
       if (force) dbProcessor.clear();
       if (dbProcessor.canBeRemoved()) {
         unAssignEventExecutor(dbProcessor.dbName_);
@@ -626,6 +649,7 @@ public class DbEventExecutor {
    * Stops the DbEventExecutor.
    */
   void stop() {
+    waiter_.stop();
     MetastoreEventsProcessor.shutdownAndAwaitTermination(service_);
     tableEventExecutors_.parallelStream().forEach(TableEventExecutor::stop);
     clearInternal();
@@ -650,6 +674,7 @@ public class DbEventExecutor {
       assignEventExecutor(dbName, this);
     }
     dbProcessor.enqueue(event);
+    waiter_.signal();
   }
 
   /**
@@ -761,13 +786,12 @@ public class DbEventExecutor {
   }
 
   /**
-   * Process the events of DbProcessors. It is DbEventExecutor's thread task to execute
-   * periodically.
+   * Process the events of DbProcessors. It is one pass of the DbEventExecutor thread's
+   * process loop, i.e. {@link DbEventExecutor#processLoop()}.
    */
   void process() {
     try {
-      for (Map.Entry<String, DbProcessor> entry : dbProcessors_.entrySet()) {
-        DbProcessor dbProcessor = entry.getValue();
+      for (DbProcessor dbProcessor : dbProcessors_.values()) {
         if (!eventProcessor_.canProcessEventInCurrentStatus()) break;
         dbProcessor.process();
       }

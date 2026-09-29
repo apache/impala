@@ -18,6 +18,7 @@ import logging
 import os
 import pytest
 import re
+import threading
 from os import getenv
 from time import sleep
 
@@ -560,13 +561,16 @@ class TestEventProcessingCustomConfigs(TestEventProcessingCustomConfigsBase):
     # make sure that there are no more entries in the delete event log
     assert num_delete_event_entries == 0
 
-  @CustomClusterTestSuite.with_args(catalogd_args="--hms_event_polling_interval_s=1")
+  @CustomClusterTestSuite.with_args(
+    catalogd_args="--hms_event_polling_interval_s=1"
+                  " --enable_hierarchical_event_processing=false")
   def test_self_events_with_hive(self, unique_database):
     """Runs multiple queries which generate events using hive as client"""
     self._run_self_events_test(unique_database, {}, use_impala=False)
 
-  @CustomClusterTestSuite.with_args(catalogd_args="--hms_event_polling_interval_s=0.2"
-                                    " --enable_hierarchical_event_processing=true")
+  @CustomClusterTestSuite.with_args(
+    catalogd_args="--hms_event_polling_interval_s=0.2"
+                  " --enable_hierarchical_event_processing=true")
   def test_self_events_with_hive_hierarchical(self, unique_database):
     self._run_self_events_test(unique_database, {}, use_impala=False)
 
@@ -1985,7 +1989,9 @@ class TestEventProcessingWithImpala(TestEventProcessingCustomConfigsBase):
     cls.ImpalaTestMatrix.add_constraint(lambda v:
         v.get_value('sync_ddl') == 0 or v.get_value('debug_action') is not None)
 
-  @CustomClusterTestSuite.with_args(catalogd_args="--hms_event_polling_interval_s=1")
+  @CustomClusterTestSuite.with_args(
+    catalogd_args="--hms_event_polling_interval_s=1"
+                  " --enable_hierarchical_event_processing=false")
   def test_self_events_with_impala(self, vector, unique_database):
     """Runs multiple queries which generate events using impala as client"""
     # Print trace logs from DebugUtils.
@@ -2089,10 +2095,12 @@ class TestEventSyncFailures(TestEventProcessingCustomConfigsBase):
         "Continuing without syncing Metastore events: "
         "Timeout waiting for HMS events to be synced. Event id to wait for:")
     assert expected_error in client_log
-    assert ". Last synced event id: " in client_log
     if IMPALA_TEST_CLUSTER_PROPERTIES.is_hierarchical_event_processing_enabled():
+      assert ". Greatest synced event id: " in client_log
       assert ". Failed to sync tables: {} database with tables [part].".format(
         unique_database) in client_log
+    else:
+      assert ". Last synced event id: " in client_log
     profile = client.get_runtime_profile(handle)
     assert "Errors: " + expected_error in profile, profile
     self.verify_timeline_item("Query Compilation", label, profile)
@@ -2149,6 +2157,57 @@ class TestEventSyncWaiting(TestEventProcessingCustomConfigsBase):
     # Test if new data is visible
     res = self.execute_query_expect_success(client, query)
     assert len(res.data) == 2
+
+  @CustomClusterTestSuite.with_args(
+    catalogd_args="--enable_hierarchical_event_processing=true "
+                  "--debug_actions=catalogd_event_processing_delay:SLEEP@2000",
+    disable_log_buffering=True)
+  def test_hms_event_sync_upon_catalog_reset(self, vector, unique_database):
+    """Test that a query waiting for HMS events to be synced succeeds with the latest
+    metadata when the events queued on the event executors are discarded by a global
+    INVALIDATE METADATA. The processing of events is delayed, so that the query is still
+    waiting when the catalog is reset. The discarded events make the table appear synced,
+    so the query waits for the greatest synced event id to reach its latest event id,
+    which happens once the event processor restarts after the reset."""
+    protocol = vector.get_value('protocol')
+    client = self.default_impala_client(protocol)
+    tbl = unique_database + ".tbl"
+    self.execute_query_expect_success(client, "create table {} (i int)".format(tbl))
+    self.execute_query_expect_success(client, "describe {}".format(tbl))
+    # Generates an INSERT event whose processing is delayed on the event executors
+    self.run_stmt_in_hive("insert into {} values (0)".format(tbl))
+
+    query = "select * from {}".format(tbl)
+    query_result = []
+
+    def run_query():
+      try:
+        query_result.append(
+            self.execute_query_expect_success(client, query, EVENT_SYNC_QUERY_OPTIONS))
+      except Exception as e:
+        query_result.append(e)
+
+    query_thread = threading.Thread(target=run_query)
+    query_thread.start()
+    # Wait until the HMS event sync request of the query waits for the table to be synced
+    self.assert_catalogd_log_contains("INFO",
+        r"Tables to ensure synchronized: .*" + re.escape(
+            "{} database with tables [tbl]".format(unique_database)),
+        expected_count=-1, timeout_s=30)
+    # Global INVALIDATE METADATA clears the event executors and discards the events.
+    # It runs on another client since the query thread is using 'client'.
+    self.execute_query_expect_success(
+        self.create_impala_client(protocol=protocol), "invalidate metadata")
+    query_thread.join(30)
+    assert not query_thread.is_alive(), "Query is still waiting for HMS events"
+    assert len(query_result) == 1
+    results = query_result[0]
+    assert not isinstance(results, Exception), str(results)
+    # Test if query gets the row
+    assert len(results.data) == 1
+    self.assert_catalogd_log_contains("INFO",
+        r"Event processing failed or catalog was reset while waiting for HMS events to "
+        r"be synced")
 
 
 @SkipIfFS.hive

@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -672,7 +673,8 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
   private long currentEventStartTimeMs_ = 0;
   private int currentEventIndex_ = 0;
 
-  // keeps track of the last event id which we have synced to
+  // Keeps track of the last event id which we have synced to. In hierarchical mode, it is
+  // the last dispatched event id. See getGreatestSyncedEventId() for the synced event id.
   private final AtomicLong lastSyncedEventId_ = new AtomicLong(-1);
   private final AtomicLong lastSyncedEventTimeSecs_ = new AtomicLong(0);
 
@@ -912,16 +914,14 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
    * @return True, if the all events are processed. False, Otherwise
    */
   boolean ensureEventsProcessedInHierarchicalMode(int timeLimit) {
-    // Time limit is to avoid infinite loop if the exception occur in any event processing
-    // and that event’s onFailure() return false and auto global invalidation also cannot
-    // happen.
+    // Time limit is to avoid waiting indefinitely if events take long to process
     int sleepTime = 5;
     int maxLoopTimes = timeLimit / sleepTime;
     // Ensure all the outstanding events are processed
     while (maxLoopTimes-- > 0 && getOutstandingEventCount() > 0) {
       Uninterruptibles.sleepUninterruptibly(sleepTime, TimeUnit.MILLISECONDS);
     }
-    if (maxLoopTimes == 0) {
+    if (getOutstandingEventCount() > 0) {
       LOG.warn("Failed to process all the outstanding events within {}",
           PrintUtils.printTimeMs(timeLimit));
       return false;
@@ -1234,22 +1234,22 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
    * Attempts to cleanly shutdown the scheduler pool. If the pool does not shutdown
    * within timeout, does a force shutdown which might interrupt currently running tasks.
    */
-  public static void shutdownAndAwaitTermination(ScheduledExecutorService ses) {
-    Preconditions.checkNotNull(ses);
-    ses.shutdown(); // disable new tasks from being submitted
+  public static void shutdownAndAwaitTermination(ExecutorService es) {
+    Preconditions.checkNotNull(es);
+    es.shutdown(); // disable new tasks from being submitted
     try {
       // wait for 10 secs for scheduler to complete currently running tasks
-      if (!ses.awaitTermination(SCHEDULER_SHUTDOWN_TIMEOUT, TimeUnit.SECONDS)) {
+      if (!es.awaitTermination(SCHEDULER_SHUTDOWN_TIMEOUT, TimeUnit.SECONDS)) {
         // executor couldn't terminate and timed-out, force the termination
         LOG.info(String.format("Scheduler pool did not terminate within %d seconds. "
             + "Attempting to stop currently running tasks", SCHEDULER_SHUTDOWN_TIMEOUT));
-        ses.shutdownNow();
+        es.shutdownNow();
       }
     } catch (InterruptedException e) {
       // current thread interrupted while pool was waiting for termination
       // issue a shutdownNow before returning to cancel currently running tasks
       LOG.info("Received interruptedException. Terminating currently running tasks.", e);
-      ses.shutdownNow();
+      es.shutdownNow();
     }
   }
 
@@ -1377,8 +1377,9 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
   /**
    * Updates event processor status and invalidates global metadata iff
    * invalidate_global_metadata_on_event_processing_failure flag is true. If the flag
-   * is false, user need to issue invalidate metadata command to clear event processor
-   * (which in turn clears event executor service) and start event processor.
+   * is false, user needs to issue invalidate metadata command or start event processor.
+   * In hierarchical mode, event executor service is cleared along with status update.
+   * See {@link #updateStatusOnFailure(EventProcessorStatus)}.
    * Note: Event processor status is not changed if exception occurred is
    * MetastoreNotificationFetchException, since event processor and event executor
    * service will continue to process events once the HMS is UP again.
@@ -1392,7 +1393,7 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
       LOG.error("Unable to fetch the next batch of metastore events. Hive Metastore " +
         "may be unavailable. Will retry.", ex);
     } else if (ex instanceof MetastoreNotificationNeedsInvalidateException) {
-      updateStatus(EventProcessorStatus.NEEDS_INVALIDATE);
+      updateStatusOnFailure(EventProcessorStatus.NEEDS_INVALIDATE);
       String msg = "Event processing needs an invalidate command to resolve the state";
       LOG.error(msg, ex);
       eventProcessorErrorMsg_ = LocalDateTime.now().toString() + '\n' + msg + '\n' +
@@ -1402,12 +1403,34 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
       // There are lot of Preconditions which can throw RuntimeExceptions when we
       // process events this catch all exception block is needed so that the scheduler
       // thread does not die silently
-      updateStatus(EventProcessorStatus.ERROR);
+      updateStatusOnFailure(EventProcessorStatus.ERROR);
       String msg = "Unexpected exception received while processing event";
       LOG.error(msg, ex);
       dumpEventInfoToLog(event, LocalDateTime.now().toString() + '\n' + msg +
           '\n' + ExceptionUtils.getStackTrace(ex));
       tryAutoGlobalInvalidateOnFailure();
+    }
+  }
+
+  /**
+   * Updates the status to the given one in which events cannot be processed, i.e. ERROR
+   * or NEEDS_INVALIDATE. Event executor service is cleared in hierarchical mode.
+   * @param status Event processor status
+   */
+  private synchronized void updateStatusOnFailure(EventProcessorStatus status) {
+    Preconditions.checkArgument(status == EventProcessorStatus.ERROR ||
+        status == EventProcessorStatus.NEEDS_INVALIDATE,
+        "Unexpected status on failure: %s", status);
+    updateStatus(status);
+    if (isHierarchicalEventProcessingEnabled()) {
+      // Discard the events after the greatest synced event. In hierarchical mode,
+      // lastSyncedEventId_ is the last dispatched event id. Move it back to the greatest
+      // synced event retained by clear(). It is set after clear(), since the processed
+      // log cannot change once the executors are cleared, and no events will be
+      // dispatched while this lock is held. So the event id and time are consistent.
+      eventExecutorService_.clear();
+      lastSyncedEventId_.set(getGreatestSyncedEventId());
+      lastSyncedEventTimeSecs_.set(getGreatestSyncedEventTime());
     }
   }
 
@@ -1613,6 +1636,22 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
   }
 
   /**
+   * Updates the last synced event to the given event if events can be processed in the
+   * current status. In hierarchical mode, the event is also added to the processed log.
+   * @param eventId Event id
+   * @param eventTime Event time
+   */
+  private synchronized void updateLastSyncedEventIfProcessable(long eventId,
+      long eventTime) {
+    if (!canProcessEventInCurrentStatus()) return;
+    lastSyncedEventId_.set(eventId);
+    lastSyncedEventTimeSecs_.set(eventTime);
+    if (isHierarchicalEventProcessingEnabled()) {
+      eventExecutorService_.addToProcessedLog(eventId, eventTime);
+    }
+  }
+
+  /**
    * Process the given list of notification events. Useful for tests which provide a list
    * of events
    * @param currentEventId Current event id on metastore
@@ -1631,11 +1670,7 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
         // Possible to receive empty list due to event skip list in notification event
         // request. Update the last synced event id with current event id on metastore
         long currentEventTime = getEventTimeFromHMS(currentEventId);
-        lastSyncedEventId_.set(currentEventId);
-        lastSyncedEventTimeSecs_.set(currentEventTime);
-        if (isHierarchical) {
-          eventExecutorService_.addToProcessedLog(currentEventId, currentEventTime);
-        }
+        updateLastSyncedEventIfProcessable(currentEventId, currentEventTime);
       }
       return;
     }
@@ -1647,11 +1682,7 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
       populateCurrentFilteredEvents(events);
       if (currentFilteredEvents_.isEmpty()) {
         NotificationEvent e = events.get(events.size() - 1);
-        lastSyncedEventId_.set(e.getEventId());
-        lastSyncedEventTimeSecs_.set(e.getEventTime());
-        if (isHierarchical) {
-          eventExecutorService_.addToProcessedLog(e.getEventId(), e.getEventTime());
-        }
+        updateLastSyncedEventIfProcessable(e.getEventId(), e.getEventTime());
         resetProgressInfo();
         return;
       }
@@ -1932,37 +1963,76 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
           latestEventId, e);
       waitForEventId = latestEventId;
     }
-    long lastSyncedEventId = getLastSyncedEventId();
-    long startMs = System.currentTimeMillis();
+    waitForEventSyncUpTo(waitForEventId, System.currentTimeMillis(), timeoutMs, res);
+    return res;
+  }
+
+  /**
+   * Waits for the greatest synced event id to reach the given event id. When
+   * hierarchical event processing is not enabled, the greatest synced event id is the
+   * same as the last synced event id.
+   * @param waitForEventId Event id up to which events are expected to be synced
+   * @param startMs Start time of the sync request in milliseconds
+   * @param timeoutMs Timeout of the sync request in milliseconds
+   * @param res Response
+   */
+  private void waitForEventSyncUpTo(long waitForEventId, long startMs,
+      long timeoutMs, TStatus res) {
+    String syncedEventIdLabel = isHierarchicalEventProcessingEnabled() ?
+        "Greatest synced event id" : "Last synced event id";
     long sleepIntervalMs = Math.min(timeoutMs, hmsEventSyncSleepIntervalMs_);
     // Avoid too many log entries if the waiting interval is smaller than 500ms.
     int logIntervals = Math.max(1, 1000 / hmsEventSyncSleepIntervalMs_);
     int numIters = 0;
-    while (lastSyncedEventId < waitForEventId
-        && System.currentTimeMillis() - startMs < timeoutMs) {
-      if (numIters++ % logIntervals == 0) {
-        LOG.info("Waiting for last synced event id ({}) to reach {}",
-            lastSyncedEventId, waitForEventId);
-      }
-      Uninterruptibles.sleepUninterruptibly(sleepIntervalMs, TimeUnit.MILLISECONDS);
-      lastSyncedEventId = getLastSyncedEventId();
+    long syncedEventId = getGreatestSyncedEventId();
+    while (syncedEventId < waitForEventId) {
       if (!canProcessEventInCurrentStatus()) {
         res.setStatus_code(TErrorCode.GENERAL);
         res.addToError_msgs(
             "Current state of HMS event processor is " + eventProcessorStatus_);
-        return res;
+        return;
       }
+      if (System.currentTimeMillis() - startMs >= timeoutMs) {
+        res.setStatus_code(TErrorCode.GENERAL);
+        res.addToError_msgs(String.format("Timeout waiting for HMS events to be " +
+            "synced. Event id to wait for: %d. %s: %d",
+            waitForEventId, syncedEventIdLabel, syncedEventId));
+        return;
+      }
+      if (numIters++ % logIntervals == 0) {
+        LOG.info("Waiting for {} ({}) to reach {}", syncedEventIdLabel, syncedEventId,
+            waitForEventId);
+      }
+      Uninterruptibles.sleepUninterruptibly(sleepIntervalMs, TimeUnit.MILLISECONDS);
+      syncedEventId = getGreatestSyncedEventId();
     }
-    if (lastSyncedEventId < waitForEventId) {
-      res.setStatus_code(TErrorCode.GENERAL);
-      res.addToError_msgs(String.format("Timeout waiting for HMS events to be synced. " +
-          "Event id to wait for: %d. Last synced event id: %d",
-          waitForEventId, lastSyncedEventId));
-      return res;
-    }
-    LOG.info("Last synced event id ({}) reached {}", lastSyncedEventId, waitForEventId);
+    LOG.info("{} ({}) reached {}", syncedEventIdLabel, syncedEventId, waitForEventId);
     res.setStatus_code(TErrorCode.OK);
-    return res;
+  }
+
+  /**
+   * Returns true if the isProcessed() checks of an HMS event sync request cannot be
+   * trusted. It is used only when hierarchical event processing is enabled. It happens
+   * when the event processor cannot process events, or the event executor service is
+   * cleared after the request captured its clear count, i.e. upon event processing
+   * failure or catalog reset. Discarded events make their databases and tables appear
+   * processed since their processors are removed, so it must be invoked after the
+   * isProcessed() checks. The request must then wait using {@link #waitForEventSyncUpTo},
+   * since the greatest synced event is retained upon clear, and reaches the latest event
+   * id of the request once catalog reset is done.
+   * @param clearCount Clear count of the event executor service captured before serving
+   *                   the sync request
+   * @return True if the sync request is interrupted. False otherwise
+   */
+  private boolean isSyncInterrupted(long clearCount) {
+    if (canProcessEventInCurrentStatus() &&
+        eventExecutorService_.getClearCount() == clearCount) {
+      return false;
+    }
+    LOG.info("Event processing failed or catalog was reset while waiting for HMS " +
+        "events to be synced. Captured clear count: {}, current clear count: {}",
+        clearCount, eventExecutorService_.getClearCount());
+    return true;
   }
 
   /**
@@ -1981,6 +2051,16 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
       res.setStatus_code(TErrorCode.OK);
       return;
     }
+    // Capture the current clear count of the event executor service before any
+    // isProcessed() check. The sync request waits for the greatest synced event instead
+    // if the event executor service is cleared while serving the request. It is
+    // obtained under this lock so that it is not read in the middle of
+    // updateStatusOnFailure(), i.e. after clear() but before the last dispatched event
+    // is moved back.
+    long clearCount;
+    synchronized (this) {
+      clearCount = eventExecutorService_.getClearCount();
+    }
     Set<String> dbNames = new HashSet<>();
     Map<String, List<String>> db2Tables = new HashMap<>();
     long timeoutMs = req.timeout_s * 1000L;
@@ -1988,7 +2068,7 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
     long startMs = System.currentTimeMillis();
     int numIters = 0;
     int logIntervals = Math.max(1, 1000 / hmsEventSyncSleepIntervalMs_);
-    // Wait for all events up to the latest event are dispatched to DbEventExecutors
+    // Wait for all events up to the latest event to be dispatched to DbEventExecutors
     while (getLastDispatchedEventId() < latestEventId
         && System.currentTimeMillis() - startMs < timeoutMs) {
       if (numIters++ % logIntervals == 0) {
@@ -1996,6 +2076,12 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
             getLastDispatchedEventId(), latestEventId);
       }
       Uninterruptibles.sleepUninterruptibly(sleepIntervalMs, TimeUnit.MILLISECONDS);
+      if (!canProcessEventInCurrentStatus()) {
+        res.setStatus_code(TErrorCode.GENERAL);
+        res.addToError_msgs(
+            "Current state of HMS event processor is " + eventProcessorStatus_);
+        return;
+      }
     }
     if (req.want_db_list) {
       // Get the list of dbs that have recently received/processed metastore events at
@@ -2013,7 +2099,8 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
     }
     if (req.want_table_list) {
       numIters = 0;
-      // Wait for all events up to the latest event are dispatched to TableEventExecutors
+      // Wait for all events up to the latest event to be dispatched to
+      // TableEventExecutors
       while (!dbNames.isEmpty() && System.currentTimeMillis() - startMs < timeoutMs) {
         Iterator<String> it = dbNames.iterator();
         while (it.hasNext()) {
@@ -2026,6 +2113,10 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
             List<String> tableNames = eventExecutorService_.getTableNames(dbName);
             if (!tableNames.isEmpty()) db2Tables.put(dbName, tableNames);
           }
+        }
+        if (isSyncInterrupted(clearCount)) {
+          waitForEventSyncUpTo(latestEventId, startMs, timeoutMs, res);
+          return;
         }
         if (!dbNames.isEmpty()) {
           if (numIters++ % logIntervals == 0) {
@@ -2064,6 +2155,10 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
           it.remove();
         }
       }
+      if (isSyncInterrupted(clearCount)) {
+        waitForEventSyncUpTo(latestEventId, startMs, timeoutMs, res);
+        return;
+      }
       isSyncInProgress = !dbNames.isEmpty() || !db2Tables.isEmpty();
       if (isSyncInProgress) {
         if (numIters++ % logIntervals == 0) {
@@ -2077,7 +2172,7 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
       res.setStatus_code(TErrorCode.GENERAL);
       StringBuilder error = new StringBuilder();
       error.append(String.format("Timeout waiting for HMS events to be synced. " +
-          "Event id to wait for: %d. Last synced event id: %d", latestEventId,
+          "Event id to wait for: %d. Greatest synced event id: %d", latestEventId,
           getGreatestSyncedEventId()));
       if (!dbNames.isEmpty()) {
         error.append(". Failed to sync databases: ").append(Joiner.on(", ")
@@ -2090,6 +2185,13 @@ public class MetastoreEventsProcessor implements ExternalEventsProcessor {
       }
       error.append(".");
       res.addToError_msgs(error.toString());
+      return;
+    }
+    // When db or table list is requested, the db and table names to sync are obtained
+    // from the executors. They are empty if the events are discarded meanwhile, in which
+    // case the loops above do not check anything.
+    if (isSyncInterrupted(clearCount)) {
+      waitForEventSyncUpTo(latestEventId, startMs, timeoutMs, res);
       return;
     }
     LOG.info("All required databases and tables are synced up to event ({})",

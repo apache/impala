@@ -25,9 +25,8 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.impala.catalog.events.MetastoreEvents.DerivedMetastoreTableEvent;
@@ -43,8 +42,9 @@ import org.slf4j.LoggerFactory;
 /**
  * An instance of this class has an execution thread, processes events of multiple
  * tables(i.e., with {@link TableProcessor}). An instance of TableProcessor is
- * maintained for each table within TableEventExecutor. On each scheduled execution,
- * {@link TableProcessor#process()} is invoked for each TableProcessor it manages.
+ * maintained for each table within TableEventExecutor. On each pass of the executor's
+ * process loop, {@link TableProcessor#process()} is invoked for each TableProcessor it
+ * manages.
  * Once a TableEventExecutor is assigned to table, all its subsequent table events are
  * processed by same TableEventExecutor.
  *
@@ -61,9 +61,11 @@ public class TableEventExecutor {
   private final String name_;
   private final MetastoreEventsProcessor eventProcessor_;
 
-  // Task schedule interval
-  private final long interval_;
-  private final ScheduledExecutorService service_;
+  // Executor service for the executor
+  private final ExecutorService service_;
+
+  // Waiter for the executor thread to wake up when it has work and to wait when no work
+  private final EventExecutorWaiter waiter_ = new EventExecutorWaiter();
 
   // Outstanding events to process count
   private AtomicLong outstandingEventCount_ = new AtomicLong();
@@ -187,7 +189,12 @@ public class TableEventExecutor {
         return;
       }
       lastEventQueuedTime_ = System.currentTimeMillis();
-      if (event instanceof DbBarrierEvent) {
+      if (event instanceof RenameTableBarrierEvent &&
+          event.getEventType() == MetastoreEventType.CREATE_TABLE) {
+        // Record this executor so that the pseudo drop table event can wake it up once
+        // processed, since this event becomes processable only then.
+        ((RenameTableBarrierEvent) event).setCreateEventExecutor(tableEventExecutor_);
+      } else if (event instanceof DbBarrierEvent) {
         ((DbBarrierEvent) event).incrExpectedProceedCount();
       } else if (event.getEventType() == MetastoreEventType.DROP_TABLE) {
         skipEventId_.set(event.getEventId());
@@ -206,6 +213,7 @@ public class TableEventExecutor {
       }
       event.debugLog("Enqueued for table: {} on executor: {}", fqTableName_,
           tableEventExecutor_.name_);
+      tableEventExecutor_.signal();
     }
 
     /**
@@ -346,7 +354,7 @@ public class TableEventExecutor {
 
     /**
      * Process the events on the TableProcessor. It is invoked from TableEventExecutor's
-     * thread periodically to process events for the TableProcessor.
+     * thread on each pass of its process loop.
      * @throws EventProcessException
      */
     private void process() throws EventProcessException {
@@ -362,12 +370,6 @@ public class TableEventExecutor {
             tableEventExecutor_.decrOutstandingEventCount(1);
           }
         } catch (Exception e) {
-          // Throwing EventProcessException triggers global invalidates metadata without
-          // user intervention iff invalidate_global_metadata_on_event_processing_failure
-          // flag is true. Otherwise, user has to explicitly issue invalidate metadata.
-          // Invalidate metadata resets catalog instance that clears EventExecutorService.
-          // And EventExecutorService inherently clears all DbEventExecutor and
-          // TableEventExecutor thereby removing all DbProcessors and TableProcessors.
           throw new EventProcessException(event.getEvent(), e);
         }
       }
@@ -375,12 +377,11 @@ public class TableEventExecutor {
   }
 
   TableEventExecutor(MetastoreEventsProcessor eventProcessor, String executorNamePrefix,
-      String name, long interval) {
+      String name) {
     Preconditions.checkArgument(eventProcessor != null);
     eventProcessor_ = eventProcessor;
     name_ = executorNamePrefix + ".TableEventExecutor-" + name;
-    interval_ = interval;
-    service_ = Executors.newSingleThreadScheduledExecutor(
+    service_ = Executors.newSingleThreadExecutor(
         new ThreadFactoryBuilder().setDaemon(true).setNameFormat(name_).build());
   }
 
@@ -433,13 +434,39 @@ public class TableEventExecutor {
   }
 
   /**
+   * Wakes up the TableEventExecutor thread.
+   */
+  void signal() {
+    waiter_.signal();
+  }
+
+  /**
    * Starts the TableEventExecutor.
    */
   void start() {
     Preconditions.checkNotNull(service_);
-    service_.scheduleAtFixedRate(this::process, interval_, interval_,
-        TimeUnit.MILLISECONDS);
+    service_.submit(this::processLoop);
     LOG.debug("Started executor: {}", name_);
+  }
+
+  /**
+   * Process loop of the executor thread.
+   */
+  private void processLoop() {
+    while (!waiter_.isStopped()) {
+      try {
+        process();
+      } catch (Throwable e) {
+        // process() handles the event processing failures by itself. Catch anything else
+        // so that the executor thread does not die silently, leaving its TableProcessors
+        // unserviced for the lifetime of the process.
+        LOG.error("Unexpected error in process of executor: {}", name_, e);
+      }
+      // Every event that cannot be processed yet has a signal to wake this executor up
+      // when it becomes processable, so always wait indefinitely.
+      if (!waiter_.await(0)) break;
+    }
+    LOG.debug("Process loop exited for executor: {}", name_);
   }
 
   /**
@@ -456,6 +483,7 @@ public class TableEventExecutor {
    * Stops the TableEventExecutor.
    */
   void stop() {
+    waiter_.stop();
     MetastoreEventsProcessor.shutdownAndAwaitTermination(service_);
     LOG.debug("Stopped executor: {}", name_);
   }
@@ -497,13 +525,12 @@ public class TableEventExecutor {
   }
 
   /**
-   * Process the events of TableProcessors. It is TableEventExecutor's thread task to
-   * execute periodically.
+   * Process the events of TableProcessors. It is one pass of the TableEventExecutor
+   * thread's process loop, i.e. {@link TableEventExecutor#processLoop()}.
    */
   void process() {
     try {
-      for (Map.Entry<String, TableProcessor> entry : tableProcessors_.entrySet()) {
-        TableProcessor tableProcessor = entry.getValue();
+      for (TableProcessor tableProcessor : tableProcessors_.values()) {
         if (!eventProcessor_.canProcessEventInCurrentStatus()) break;
         tableProcessor.process();
       }

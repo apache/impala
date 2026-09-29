@@ -24,7 +24,13 @@ import org.apache.impala.common.ImpalaException;
 /**
  * Wrapper exception class thrown for errors during event processing in
  * {@link DbEventExecutor.DbProcessor#process()} and
- * {@link TableEventExecutor.TableProcessor#process()}
+ * {@link TableEventExecutor.TableProcessor#process()}.
+ * <p>
+ * Throwing EventProcessException updates the event processor status to ERROR or
+ * NEEDS_INVALIDATE, which clears EventExecutorService and thereby removes all
+ * DbProcessors and TableProcessors. Global invalidate metadata is triggered without user
+ * intervention iff invalidate_global_metadata_on_event_processing_failure flag is true.
+ * Otherwise, user has to issue invalidate metadata or start event processor.
  */
 public class EventProcessException extends ImpalaException {
   // Notification event under processing when exception occurred

@@ -78,7 +78,8 @@ class TestEventProcessingPerf(CustomClusterTestSuite):
     cluster_size=1,
     impalad_args="--use_local_catalog=true",
     catalogd_args="--catalog_topic_mode=minimal --hms_event_polling_interval_s=0.2 "
-                  "--enable_reload_events=true")
+                  "--enable_reload_events=true "
+                  "--enable_hierarchical_event_processing=false")
   def test_perf_hive_external_non_part_table(self):
     self.__run_event_processing_tests("test_perf_hive_external_non_part_table", True,
                                       False, False)
@@ -100,7 +101,8 @@ class TestEventProcessingPerf(CustomClusterTestSuite):
     cluster_size=1,
     impalad_args="--use_local_catalog=true",
     catalogd_args="--catalog_topic_mode=minimal --hms_event_polling_interval_s=0.2 "
-                  "--enable_reload_events=true")
+                  "--enable_reload_events=true "
+                  "--enable_hierarchical_event_processing=false")
   def test_perf_hive_external_part_table(self):
     self.__run_event_processing_tests("test_perf_hive_external_part_table", True,
                                       False, True)
@@ -122,7 +124,8 @@ class TestEventProcessingPerf(CustomClusterTestSuite):
     cluster_size=1,
     impalad_args="--use_local_catalog=true",
     catalogd_args="--catalog_topic_mode=minimal --hms_event_polling_interval_s=0.2 "
-                  "--enable_reload_events=true")
+                  "--enable_reload_events=true "
+                  "--enable_hierarchical_event_processing=false")
   def test_perf_hive_transact_non_part_table(self):
     self.__run_event_processing_tests("test_perf_hive_transact_non_part_table", True,
                                       True, False)
@@ -144,7 +147,8 @@ class TestEventProcessingPerf(CustomClusterTestSuite):
     cluster_size=1,
     impalad_args="--use_local_catalog=true",
     catalogd_args="--catalog_topic_mode=minimal --hms_event_polling_interval_s=0.2 "
-                  "--enable_reload_events=true")
+                  "--enable_reload_events=true "
+                  "--enable_hierarchical_event_processing=false")
   def test_perf_hive_transact_part_table(self):
     self.__run_event_processing_tests("test_perf_hive_transact_part_table", True, True,
                                       True)
@@ -166,7 +170,8 @@ class TestEventProcessingPerf(CustomClusterTestSuite):
     cluster_size=1,
     impalad_args="--use_local_catalog=true",
     catalogd_args="--catalog_topic_mode=minimal --hms_event_polling_interval_s=0.2 "
-                  "--enable_reload_events=true")
+                  "--enable_reload_events=true "
+                  "--enable_hierarchical_event_processing=false")
   def test_perf_impala_external_non_part_table(self):
     self.__run_event_processing_tests("test_perf_impala_external_non_part_table", False,
                                       False, False)
@@ -187,7 +192,8 @@ class TestEventProcessingPerf(CustomClusterTestSuite):
     cluster_size=1,
     impalad_args="--use_local_catalog=true",
     catalogd_args="--catalog_topic_mode=minimal --hms_event_polling_interval_s=0.2 "
-                  "--enable_reload_events=true")
+                  "--enable_reload_events=true "
+                  "--enable_hierarchical_event_processing=false")
   def test_perf_impala_external_part_table(self):
     self.__run_event_processing_tests("test_perf_impala_external_part_table", False,
                                       False, True)
@@ -208,7 +214,8 @@ class TestEventProcessingPerf(CustomClusterTestSuite):
     cluster_size=1,
     impalad_args="--use_local_catalog=true",
     catalogd_args="--catalog_topic_mode=minimal --hms_event_polling_interval_s=0.2 "
-                  "--enable_reload_events=true")
+                  "--enable_reload_events=true "
+                  "--enable_hierarchical_event_processing=false")
   def test_perf_impala_transact_non_part_table(self):
     self.__run_event_processing_tests("test_perf_impala_transact_non_part_table", False,
                                       True, False)
@@ -229,7 +236,8 @@ class TestEventProcessingPerf(CustomClusterTestSuite):
     cluster_size=1,
     impalad_args="--use_local_catalog=true",
     catalogd_args="--catalog_topic_mode=minimal --hms_event_polling_interval_s=0.2 "
-                  "--enable_reload_events=true")
+                  "--enable_reload_events=true "
+                  "--enable_hierarchical_event_processing=false")
   def test_perf_impala_transact_part_table(self):
     self.__run_event_processing_tests("test_perf_impala_transact_part_table", False,
                                       True, True)

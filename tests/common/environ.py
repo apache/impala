@@ -447,7 +447,7 @@ class ImpalaTestClusterProperties(object):
     try:
       key = "enable_hierarchical_event_processing"
       return self.is_event_polling_enabled() and key in self.catalogd_runtime_flags \
-          and self.runtime_flags[key]["current"] == "true"
+          and self.catalogd_runtime_flags[key]["current"] == "true"
     except Exception:
       if self.is_remote_cluster():
         # IMPALA-8553: be more tolerant of failures on remote cluster builds.

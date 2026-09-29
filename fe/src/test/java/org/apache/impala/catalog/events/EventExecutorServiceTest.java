@@ -65,7 +65,7 @@ import org.junit.Test;
 public class EventExecutorServiceTest {
   private static final String DB_NAME1 = "event_executor_service_test_db1";
   private static final String DB_NAME2 = "event_executor_service_test_db2";
-  private static final int TEST_EVENT_PROCESSOR_IDLE_TIME_MS = 200;
+  private static final int TEST_EVENT_PROCESSOR_IDLE_TIME_MS = 1000;
   private static CatalogServiceTestCatalog catalog_;
   private static CatalogOpExecutor catalogOpExecutor_;
   private static MetastoreEventsProcessor eventsProcessor_;
@@ -304,7 +304,7 @@ public class EventExecutorServiceTest {
     assertEquals(1, tableExecutor1.getTableCount());
     assertEquals(1, tableExecutor2.getTableCount());
     assertEquals(1, tableExecutor3.getTableCount());
-    Thread.sleep(5 * TEST_EVENT_PROCESSOR_IDLE_TIME_MS);
+    Thread.sleep(3 * TEST_EVENT_PROCESSOR_IDLE_TIME_MS);
     eventExecutorService.cleanup();
 
     // Check the db and table processor count again
@@ -359,11 +359,13 @@ public class EventExecutorServiceTest {
     assertEquals(5, tableExecutor2.getTableCount());
     assertEquals(5, tableExecutor3.getTableCount());
     assertEquals(5, tableExecutor4.getTableCount());
+    assertEquals(0, eventExecutorService.getClearCount());
     if (isShutDown) {
       eventExecutorService.shutdown(false);
     } else {
       eventExecutorService.clear();
     }
+    assertEquals(1, eventExecutorService.getClearCount());
     assertEquals(0, dbExecutor1.getDbCount());
     assertEquals(0, dbExecutor2.getDbCount());
     assertEquals(0, dbExecutor1.getOutstandingEventCount());
@@ -371,7 +373,10 @@ public class EventExecutorServiceTest {
     assertEquals(0, tableExecutor2.getTableCount());
     assertEquals(0, tableExecutor3.getTableCount());
     assertEquals(0, tableExecutor4.getTableCount());
-    if (!isShutDown) eventExecutorService.shutdown(true);
+    if (!isShutDown) {
+      eventExecutorService.shutdown(true);
+      assertEquals(2, eventExecutorService.getClearCount());
+    }
   }
 
   /**

@@ -49,6 +49,46 @@ class TestEventProcessingError(CustomClusterTestSuite):
           assert EventProcessorUtils.get_event_processor_status() == "ACTIVE"
 
   @CustomClusterTestSuite.with_args(
+    impalad_args="--use_local_catalog=true",
+    catalogd_args="--catalog_topic_mode=minimal "
+                  "--enable_hierarchical_event_processing=true "
+                  "--invalidate_metadata_on_event_processing_failure=false "
+                  "--inject_process_event_failure_event_types=INSERT")
+  def test_event_processor_start_upon_error(self, unique_database):
+    """Test to start event processor upon error"""
+    self.__create_table_and_load__(unique_database, "t1", False, False)
+    assert EventProcessorUtils.get_event_processor_status() == "ACTIVE"
+    # Pause the event processor so that all the INSERT events are fetched in a batch and
+    # the ones after the failed event are queued on the executors. They are expected to be
+    # discarded upon failure.
+    self.execute_query(":event_processor('pause')")
+    for i in range(3):
+      self.run_stmt_in_hive("insert into {}.t1 values ({})".format(unique_database, i))
+    self.execute_query(":event_processor('start')")
+    try:
+      EventProcessorUtils.wait_for_event_processing(self)
+    except Exception:
+      pass
+    # Event processor moves to error state since insert event is expected to fail
+    assert EventProcessorUtils.get_event_processor_status() == "ERROR"
+
+    self.execute_query(":event_processor('start')")
+    try:
+      EventProcessorUtils.wait_for_event_processing(self)
+    except Exception:
+      pass
+    # Event processor moves to error state again after starting from same point
+    # where it failed
+    assert EventProcessorUtils.get_event_processor_status() == "ERROR"
+
+    self.execute_query(":event_processor('start', -1)")
+    self.run_stmt_in_hive("alter table {}.t1 set tblproperties('k'='v')"
+                          .format(unique_database))
+    EventProcessorUtils.wait_for_event_processing(self)
+    # Event processor is active after starting it past failed event
+    assert EventProcessorUtils.get_event_processor_status() == "ACTIVE"
+
+  @CustomClusterTestSuite.with_args(
       impalad_args="--use_local_catalog=true",
       catalogd_args="--catalog_topic_mode=minimal "
                     "--inject_process_event_failure_event_types='ALTER_TABLE' "

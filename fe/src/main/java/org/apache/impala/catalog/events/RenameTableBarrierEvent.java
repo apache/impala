@@ -83,28 +83,49 @@ public class RenameTableBarrierEvent extends DerivedMetastoreTableEvent {
     // Whether pseudo create table event is processed.
     private boolean createProcessed_ = false;
 
+    // Executor of the TableProcessor that has the pseudo create table event queued. It is
+    // signalled when the pseudo drop table event is processed.
+    private TableEventExecutor createEventExecutor_;
+
+    /**
+     * Sets the executor of the TableProcessor that has the pseudo create table event
+     * queued.
+     * @param executor Executor to wake up once the pseudo drop table event is processed
+     */
+    synchronized void setCreateEventExecutor(TableEventExecutor executor) {
+      createEventExecutor_ = executor;
+    }
+
+    /**
+     * Gets the executor of the TableProcessor that has the pseudo create table event
+     * queued.
+     * @return TableEventExecutor if the pseudo create table event is already enqueued.
+     *         Null otherwise
+     */
+    synchronized TableEventExecutor getCreateEventExecutor() {
+      return createEventExecutor_;
+    }
+
     /**
      * Determines whether pseudo drop table event is processed.
-     * @return
+     * @return True if the pseudo drop table event is processed. False otherwise
      */
-
     synchronized boolean isDropProcessed() {
       return dropProcessed_;
     }
 
     /**
      * Determines whether pseudo create table event is processed.
-     * @return
+     * @return True if the pseudo create table event is processed. False otherwise
      */
-
     synchronized boolean isCreateProcessed() {
       return createProcessed_;
     }
 
     /**
      * Sets the pseudo-event process result
-     * @param eventType
-     * @param skipped
+     * @param eventType Metastore event type. It can be either drop or create table event.
+     * @param skipped Indicates whether the pseudo-event processing is skipped
      */
     synchronized void setProcessed(MetastoreEventType eventType, boolean skipped) {
       if (eventType == MetastoreEventType.DROP_TABLE) {
@@ -121,20 +142,12 @@ public class RenameTableBarrierEvent extends DerivedMetastoreTableEvent {
 
     /**
      * Determines whether both pseudo drop and create table events are skipped. This
-     * method return true only when both pseudo drop and create table events are
+     * method returns true only when both pseudo drop and create table events are
      * processed and skipped. Otherwise, false.
      * @return True or False
      */
     private synchronized boolean isSkipped() {
       return dropSkipped_ && createSkipped_;
-    }
-
-    /**
-     * Determines whether both pseudo drop and create table events are processed.
-     * @return True or False
-     */
-    private synchronized boolean isProcessed() {
-      return dropProcessed_ && createProcessed_;
     }
   }
 
@@ -161,20 +174,42 @@ public class RenameTableBarrierEvent extends DerivedMetastoreTableEvent {
 
   private void updateStatus(boolean skip) {
     state_.setProcessed(getEventType(), skip);
+    if (getEventType() == MetastoreEventType.DROP_TABLE) {
+      // The pseudo create table event can be processed now. Wake up its executor. If the
+      // pseudo create table event is not enqueued yet, its enqueue wakes up the executor.
+      TableEventExecutor createEventExecutor = state_.getCreateEventExecutor();
+      if (createEventExecutor != null) createEventExecutor.signal();
+      return;
+    }
+    // The pseudo create table event is always processed after the pseudo drop table
+    // event. So it updates the skipped metric and delete event log once both
+    // pseudo-events are processed.
+    Preconditions.checkState(state_.isDropProcessed(),
+        "Pseudo drop table event should have been processed");
     if (state_.isSkipped()) {
-      // Update the skipped metrics if both events are skipped
+      // Update the skipped metric if both events are skipped
       metrics_.getCounter(MetastoreEventsProcessor.EVENTS_SKIPPED_METRIC).inc();
       getActualEvent().debugLog("Incremented skipped metric to {}",
           metrics_.getCounter(MetastoreEventsProcessor.EVENTS_SKIPPED_METRIC).getCount());
     }
-    if (state_.isProcessed()) {
-      catalog_.getMetastoreEventProcessor().getDeleteEventLog().removeEvent(getEventId());
-    }
+    catalog_.getMetastoreEventProcessor().getDeleteEventLog().removeEvent(getEventId());
   }
 
   @VisibleForTesting
   RenameEventState getState() {
     return state_;
+  }
+
+  /**
+   * Sets the executor of the TableProcessor that has this pseudo create table event
+   * queued, so that it can be signalled when the pseudo drop table event is processed.
+   * It is invoked when this event is enqueued to a TableProcessor.
+   * @param executor Executor to wake up once the pseudo drop table event is processed
+   */
+  void setCreateEventExecutor(TableEventExecutor executor) {
+    Preconditions.checkState(getEventType() == MetastoreEventType.CREATE_TABLE,
+        "Executor can be set only for pseudo create table event");
+    state_.setCreateEventExecutor(executor);
   }
 
   @Override
@@ -184,13 +219,18 @@ public class RenameTableBarrierEvent extends DerivedMetastoreTableEvent {
       updateStatus(true);
       return;
     }
-    if (!state_.isDropProcessed()) {
-      // Execute debug action before processing first pseudo-event
+    if (getEventType() == MetastoreEventType.DROP_TABLE) {
+      // Execute debug action before processing first pseudo-event i.e., before the pseudo
+      // drop table event
       DebugUtils.executeDebugAction(BackendConfig.INSTANCE.debugActions(),
           DebugUtils.EVENT_PROCESSING_DELAY);
     }
     process();
-    if (state_.isProcessed()) getActualEvent().injectErrorIfNeeded();
+    if (getEventType() == MetastoreEventType.CREATE_TABLE) {
+      // Inject error once both pseudo-events are processed i.e., after the pseudo create
+      // table event
+      getActualEvent().injectErrorIfNeeded();
+    }
   }
 
   @Override

@@ -38,9 +38,10 @@ import org.apache.impala.catalog.events.MetastoreEvents.MetastoreDatabaseEvent;
  * <p>
  * When a TableProcessor's event processing reaches the DbBarrierEvent, it
  * indicates that to DbProcessor event processing with {@link DbBarrierEvent#proceed()}
- * and do not process any further events beyond it. On subsequent event processing
- * schedules, TableProcessor's event processing determines whether database event is
- * processed on DbProcessor with {@link DbBarrierEvent#isAllDerivedEventsProcessed()}.
+ * and do not process any further events beyond it. On subsequent passes of the
+ * TableEventExecutor's process loop, TableProcessor's event processing determines
+ * whether database event is processed on DbProcessor with
+ * {@link DbBarrierEvent#isAllDerivedEventsProcessed()}.
  * <p>
  * Once all the TableProcessors indicate DbProcessor event processing, DbProcessor
  * process the DbBarrierEvent and marks it as processed. And the TableProcessors detects
@@ -64,9 +65,13 @@ public class DbBarrierEvent extends MetastoreDatabaseEvent
   // the database event is processed on DbProcessor
   private final AtomicInteger expectedProceedCount_ = new AtomicInteger();
 
-  DbBarrierEvent(MetastoreDatabaseEvent actualEvent) {
+  // Executor of the DbProcessor that owns this event
+  private final DbEventExecutor dbEventExecutor_;
+
+  DbBarrierEvent(MetastoreDatabaseEvent actualEvent, DbEventExecutor dbEventExecutor) {
     super(actualEvent.catalogOpExecutor_, actualEvent.metrics_, actualEvent.event_);
     actualEvent_ = actualEvent;
+    dbEventExecutor_ = dbEventExecutor;
   }
 
   @Override
@@ -88,19 +93,21 @@ public class DbBarrierEvent extends MetastoreDatabaseEvent
   /**
    * To indicate a TableProcessor has reached processing till this event.
    * <p>
-   * TableProcessor invokes it when this event is seen during event processing. And
-   * waits for DbProcessor to process the event. TableProcessor determines whether
-   * the event is processed at DbProcessor using
+   * TableProcessor invokes it when this event is seen during event processing. The last
+   * TableProcessor to reach this event wakes up the DbEventExecutor that owns it, since
+   * the event becomes eligible for processing only then. TableProcessor waits for
+   * DbProcessor to process the event. TableProcessor determines whether the event is
+   * processed at DbProcessor using
    * {@link DbBarrierEvent#isAllDerivedEventsProcessed()} method.
    */
   void proceed() {
-    decrExpectedProceedCount();
+    if (decrExpectedProceedCount() == 0) dbEventExecutor_.signal();
   }
 
   /**
    * Returns the count of TableProcessor that are expected to reach this event during
    * event processing.
-   * @return Number of TableProcessor yet to reach the event
+   * @return Number of TableProcessors yet to reach the event
    */
   int getExpectedProceedCount() {
     return expectedProceedCount_.get();
@@ -118,10 +125,12 @@ public class DbBarrierEvent extends MetastoreDatabaseEvent
   /**
    * Decrements TableProcessor count that are expected to reach this event during
    * event processing.
+   * @return Number of TableProcessors yet to reach the event
    */
-  private void decrExpectedProceedCount() {
+  private int decrExpectedProceedCount() {
     int value = expectedProceedCount_.decrementAndGet();
     debugLog("Number of table processors expected to process the event: {}", value);
+    return value;
   }
 
   /**
