@@ -102,6 +102,11 @@ public class PrunedPartitionHelper {
     return nonPartitionedConjuncts_;
   }
 
+  /** Returns partition and residual conjuncts as separate groups, in scan key order. */
+  public List<List<Expr>> getConjunctGroups() {
+    return List.of(partitionedConjuncts_, nonPartitionedConjuncts_);
+  }
+
   public static PrunedPartitionHelper create(CalciteTable table,
       ExprConjunctsConverter converter, TupleDescriptor tupleDesc,
       RexBuilder rexBuilder,

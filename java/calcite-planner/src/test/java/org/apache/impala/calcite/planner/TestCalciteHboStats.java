@@ -18,19 +18,30 @@
 package org.apache.impala.calcite.planner;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import org.apache.calcite.plan.RelOptUtil;
 import org.apache.calcite.rel.RelNode;
+import org.apache.calcite.rel.core.Filter;
 import org.apache.calcite.rel.core.TableScan;
+import org.apache.calcite.rel.logical.LogicalFilter;
+import org.apache.calcite.rel.logical.LogicalProject;
 import org.apache.calcite.rex.RexBuilder;
+import org.apache.calcite.rex.RexCall;
+import org.apache.calcite.rex.RexNode;
 import org.apache.calcite.sql.fun.SqlStdOperatorTable;
+import org.apache.calcite.sql.type.SqlTypeName;
 import org.apache.calcite.util.ImmutableBitSet;
+import org.apache.impala.calcite.coercenodes.CoerceNodes;
+import org.apache.impala.calcite.operators.ImpalaRexBuilder;
 import org.apache.impala.calcite.schema.CalciteTable;
 import org.apache.impala.calcite.schema.FilterSelectivityEstimator;
 import org.apache.impala.calcite.schema.ImpalaRelMetadataProvider;
 import org.apache.impala.calcite.schema.ImpalaRelMdDistinctRowCount;
 import org.apache.impala.calcite.service.CalciteAnalysisResult;
 import org.apache.impala.calcite.service.CalciteCompilerFactory;
+import org.apache.impala.calcite.service.CalciteOptimizer;
 import org.apache.impala.calcite.service.CalciteRelNodeConverter;
 import org.apache.impala.catalog.ColumnStats;
 import org.apache.impala.common.ImpalaException;
@@ -51,6 +62,7 @@ import org.apache.impala.thrift.TPlannerType;
 import org.apache.impala.thrift.TQueryCtx;
 import org.apache.impala.thrift.TQueryOptions;
 import org.apache.impala.thrift.TUnit;
+import org.apache.impala.util.NoOpEventSequence;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -62,6 +74,9 @@ import static org.junit.Assert.assertTrue;
 /** Tests Calcite metadata against history collected using physical scan-node keys. */
 public class TestCalciteHboStats extends PlannerTestBase {
   private static final String QUERY = "select id from functional.alltypes";
+  private static final String INNER_FILTER_QUERY = QUERY + " where year = 2009";
+  private static final String NESTED_FILTER_QUERY =
+      INNER_FILTER_QUERY + " and bigint_col = 0";
   private static final double CATALOG_ROWS = 7300.0;
 
   @Before
@@ -86,10 +101,15 @@ public class TestCalciteHboStats extends PlannerTestBase {
 
   private TPlanNodeRunWithKeys history(String query, long rows, String scanMarker)
       throws ImpalaException {
+    return history(query, rows, scanMarker, TPlannerType.ORIGINAL);
+  }
+
+  private TPlanNodeRunWithKeys history(String query, long rows, String scanMarker,
+      TPlannerType planner) throws ImpalaException {
     TQueryOptions options = new TQueryOptions();
     // Keep the partition-key scan rather than replacing it with metadata rows.
     options.setOptimize_partition_key_scans(false);
-    options.setPlanner(TPlannerType.ORIGINAL);
+    options.setPlanner(planner);
     options.setFallback_planner(TPlannerType.NONE);
     options.setUse_hbo_stats(false);
     options.setStore_hbo_stats(true);
@@ -131,6 +151,9 @@ public class TestCalciteHboStats extends PlannerTestBase {
     CalciteAnalysisResult result = (CalciteAnalysisResult) parseAndAnalyze(query,
         feFixture_.createAnalysisCtx(options), new CalciteCompilerFactory());
     RelNode plan = new CalciteRelNodeConverter(result).convert(result.getValidatedNode());
+    // Join optimization asks for row counts after the production coercion stage.
+    ((ImpalaRexBuilder) plan.getCluster().getRexBuilder()).setPostAnalysis();
+    plan = CoerceNodes.coerceNodes(plan, plan.getCluster().getRexBuilder());
     plan.getCluster().setMetadataProvider(ImpalaRelMetadataProvider.DEFAULT);
     plan.getCluster().invalidateMetadataQuery();
     return plan;
@@ -292,6 +315,8 @@ public class TestCalciteHboStats extends PlannerTestBase {
   public void testMissingHistorySnapshotDuringOptimization() throws ImpalaException {
     TableScan plan = tableScan(QUERY, true);
     CalciteTable table = plan.getTable().unwrap(CalciteTable.class);
+    // Snapshot a miss at the first metadata request, not table construction.
+    assertEquals(CATALOG_ROWS, table.getRowCount(), 0.0);
     HistoricalStats.INSTANCE.writePlanNodeStats(history(QUERY, 321));
     assertEquals(CATALOG_ROWS, table.getRowCount(), 0.0);
     assertEquals(321.0, rowCount(true), 0.0);
@@ -355,5 +380,216 @@ public class TestCalciteHboStats extends PlannerTestBase {
         "select distinct year, month from functional.alltypes", 24,
         "|<PARTITION_KEY_SCAN>"));
     assertEquals(CATALOG_ROWS, rowCount(true), 0.0);
+  }
+
+  @Test
+  public void testUnsupportedHboFilterUsesUnfilteredEstimate() throws ImpalaException {
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(QUERY, 321));
+    String query = QUERY + " where bigint_col = 10";
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(query, 123));
+    assertEquals(123.0, rowCount(query, true), 0.0);
+    RelNode plan = logicalPlan(query, true);
+    while (!(plan instanceof Filter)) plan = plan.getInput(0);
+    Filter equality = (Filter) plan;
+    RexBuilder builder = equality.getCluster().getRexBuilder();
+    // A dynamic parameter cannot be converted by CreateExprVisitor.
+    RexNode parameter = builder.makeDynamicParam(
+        builder.getTypeFactory().createSqlType(SqlTypeName.BOOLEAN), 0);
+    RexNode condition = builder.makeCall(
+        SqlStdOperatorTable.AND, equality.getCondition(), parameter);
+    Filter filter = LogicalFilter.create(equality.getInput(), condition);
+    // The dynamic parameter is neutral. The equality keeps 1/10 of the 321 rows.
+    assertEquals(32.1, filter.getCluster().getMetadataQuery().getRowCount(filter),
+        0.00001);
+  }
+
+  @Test
+  public void testFilteredScanHistory() throws ImpalaException {
+    String query = QUERY + " where id = 1";
+    double catalogEstimate = rowCount(query, false);
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(query, 123));
+    assertEquals(123.0, rowCount(query, true), 0.0);
+    assertEquals(catalogEstimate, rowCount(query, false), 0.0);
+    assertEquals(CATALOG_ROWS, rowCount(true), 0.0);
+  }
+
+  @Test
+  public void testNestedFiltersUseCombinedHistory() throws ImpalaException {
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(NESTED_FILTER_QUERY, 123));
+    assertEquals(123.0, nestedFilterRowCount(false), 0.0);
+  }
+
+  @Test
+  public void testNestedFiltersThroughProjectUseCombinedHistory() throws ImpalaException {
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(NESTED_FILTER_QUERY, 123));
+    assertEquals(123.0, nestedFilterRowCount(true), 0.0);
+  }
+
+  @Test
+  public void testNestedFiltersUseInnerHistoryOnCombinedMiss() throws ImpalaException {
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(INNER_FILTER_QUERY, 321));
+    assertEquals(32.1, nestedFilterRowCount(false), 0.00001);
+  }
+
+  private double nestedFilterRowCount(boolean projectBetween) throws ImpalaException {
+    RelNode plan = logicalPlan(NESTED_FILTER_QUERY, true);
+    while (!(plan instanceof Filter)) plan = plan.getInput(0);
+    Filter merged = (Filter) plan;
+    List<RexNode> conditions = RelOptUtil.conjunctions(merged.getCondition());
+    assertEquals(2, conditions.size());
+    RelNode input = LogicalFilter.create(merged.getInput(), conditions.get(0));
+    RexNode condition = conditions.get(1);
+    if (projectBetween) {
+      // Move bigint_col to position zero so the outer predicate needs remapping.
+      List<RexNode> operands = ((RexCall) condition).getOperands();
+      input = LogicalProject.create(input, List.of(), List.of(operands.get(0)),
+          List.of("bigint_col"));
+      RexBuilder rexBuilder = input.getCluster().getRexBuilder();
+      condition = rexBuilder.makeCall(SqlStdOperatorTable.EQUALS,
+          rexBuilder.makeInputRef(input, 0), operands.get(1));
+    }
+    Filter outer = LogicalFilter.create(input, condition);
+    return outer.getCluster().getMetadataQuery().getRowCount(outer);
+  }
+
+  @Test
+  public void testFilteredHistoryDoesNotLoadUnfilteredHistory() throws ImpalaException {
+    String query = QUERY + " where id = 1";
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(query, 123));
+    String cacheStats = HistoricalStats.INSTANCE.getCacheStats();
+    RelNode plan = logicalPlan(query, true);
+    while (!(plan instanceof Filter)) plan = plan.getInput(0);
+    // Constructing the table must not issue an unfiltered lookup.
+    assertEquals(cacheStats, HistoricalStats.INSTANCE.getCacheStats());
+    assertEquals(123.0, plan.getCluster().getMetadataQuery().getRowCount(plan), 0.0);
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(QUERY, 321));
+    CalciteTable table = plan.getInput(0).getTable().unwrap(CalciteTable.class);
+    // A filtered hit must leave the unfiltered lookup available on demand.
+    assertEquals(321.0, table.getRowCount(), 0.0);
+  }
+
+  @Test
+  public void testPartitionPrunedHistory() throws ImpalaException {
+    String query = QUERY + " where year = 2009 and id > 10";
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(query, 123));
+    assertEquals(123.0, rowCount(query, true), 0.0);
+  }
+
+  @Test
+  public void testReorderedFilteredHistory() throws ImpalaException {
+    HistoricalStats.INSTANCE.writePlanNodeStats(
+        history(QUERY + " where year = 2009 and id = 1", 123));
+    assertEquals(123.0,
+        rowCount(QUERY + " where id = 1 and year = 2009", true), 0.0);
+  }
+
+  @Test
+  public void testDifferentFilterHistory() throws ImpalaException {
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(QUERY + " where id = 1", 123));
+    String query = QUERY + " where id = 2";
+    assertEquals(rowCount(query, false), rowCount(query, true), 0.0);
+  }
+
+  @Test
+  public void testFilteredInputRowsMismatch() throws ImpalaException {
+    String query = QUERY + " where year = 2009 and id > 10";
+    TPlanNodeRunWithKeys history = history(query, 123);
+    history.run.scan_input_stats.get(0).setInput_rows(1000000);
+    HistoricalStats.INSTANCE.writePlanNodeStats(history);
+    assertEquals(rowCount(query, false), rowCount(query, true), 0.0);
+  }
+
+  @Test
+  public void testLimitedFilteredHistory() throws ImpalaException {
+    String query = QUERY + " where id = 1";
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(query + " limit 1", 123));
+    assertEquals(rowCount(query, false), rowCount(query, true), 0.0);
+  }
+
+  @Test
+  public void testFilteredHistorySnapshot() throws ImpalaException {
+    String query = QUERY + " where year = 2009 and id = 1";
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(query, 123));
+    RelNode plan = logicalPlan(query, true);
+    while (!(plan instanceof Filter)) plan = plan.getInput(0);
+    Filter filter = (Filter) plan;
+    CalciteTable table = filter.getInput().getTable().unwrap(CalciteTable.class);
+    assertEquals(123.0, table.getHboRowCount(
+        filter.getCondition(), filter.getCluster().getRexBuilder()), 0.0);
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(query, 456));
+    assertEquals(123.0, table.getHboRowCount(
+        filter.getCondition(), filter.getCluster().getRexBuilder()), 0.0);
+    RelNode reordered = logicalPlan(QUERY + " where id = 1 and year = 2009", true);
+    while (!(reordered instanceof Filter)) reordered = reordered.getInput(0);
+    Filter reorderedFilter = (Filter) reordered;
+    assertEquals(123.0, table.getHboRowCount(reorderedFilter.getCondition(),
+        reorderedFilter.getCluster().getRexBuilder()), 0.0);
+    assertEquals(456.0, rowCount(query, true), 0.0);
+  }
+
+  private double optimizedRowCount(String query, boolean useHbo) throws ImpalaException {
+    TQueryOptions options = new TQueryOptions();
+    options.setUse_hbo_stats(useHbo);
+    CalciteAnalysisResult result = (CalciteAnalysisResult) parseAndAnalyze(query,
+        feFixture_.createAnalysisCtx(options), new CalciteCompilerFactory());
+    RelNode plan = new CalciteRelNodeConverter(result).convert(result.getValidatedNode());
+    plan = new CalciteOptimizer(result, NoOpEventSequence.INSTANCE, options)
+        .optimize(plan);
+    plan.getCluster().invalidateMetadataQuery();
+    return plan.getCluster().getMetadataQuery().getRowCount(plan);
+  }
+
+  @Test
+  public void testInPredicateHistoryAfterOptimization() throws ImpalaException {
+    HistoricalStats.INSTANCE.writePlanNodeStats(
+        history(QUERY + " where id in (1, 2)", 123, null, TPlannerType.CALCITE));
+    assertEquals(123.0, optimizedRowCount(QUERY + " where id in (2, 1)", true), 0.0);
+  }
+
+  @Test
+  public void testIntermediatePredicateHistoryMiss() throws ImpalaException {
+    // Coercion temporarily lowers IN to OR before expression reduction recreates
+    // SEARCH. The intermediate exact key must miss rather than reuse other history.
+    HistoricalStats.INSTANCE.writePlanNodeStats(
+        history(QUERY + " where id in (1, 2)", 123));
+    String query = QUERY + " where id in (2, 1)";
+    assertEquals(rowCount(query, false), rowCount(query, true), 0.0);
+  }
+
+  @Test
+  public void testOriginalInHistoryAfterOptimization() throws ImpalaException {
+    HistoricalStats.INSTANCE.writePlanNodeStats(
+        history(QUERY + " where id in (1, 2)", 123));
+    assertEquals(123.0, optimizedRowCount(QUERY + " where id in (2, 1)", true), 0.0);
+  }
+
+  @Test
+  public void testProjectedPartitionFilterHistory() throws ImpalaException {
+    String query = QUERY + " where year = 2009 and id > 10";
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(query, 123));
+    assertEquals(123.0, optimizedRowCount(query, true), 0.0);
+  }
+
+  @Test
+  public void testPartitionConstantFallbackInCalciteMetadata() throws ImpalaException {
+    // The January partitions have the same number of input rows.
+    HistoricalStats.INSTANCE.writePlanNodeStats(
+        history(QUERY + " where year = 2009 and month = 1 and id > 10", 123));
+    String query = QUERY + " where year = 2010 and month = 1 and id > 10";
+    assertEquals(123.0, optimizedRowCount(query, true), 0.0);
+
+    // Keep the older fallback entry so that the two keys yield different estimates.
+    TPlanNodeRunWithKeys exactHistory = history(query, 456);
+    exactHistory.hash_keys.remove(TCanonicalizationStrategy.IGNORE_PARTITION_CONSTANTS);
+    HistoricalStats.INSTANCE.writePlanNodeStats(exactHistory);
+    assertEquals(456.0, optimizedRowCount(query, true), 0.0);
+  }
+
+  @Test
+  public void testZeroHistory() throws ImpalaException {
+    HistoricalStats.INSTANCE.writePlanNodeStats(history(QUERY, 0));
+    TableScan scan = tableScan(QUERY, true);
+    CalciteTable table = scan.getTable().unwrap(CalciteTable.class);
+    assertEquals(0.0, table.getHboRowCount(), 0.0);
   }
 }

@@ -27,6 +27,8 @@ import org.apache.calcite.prepare.CalciteCatalogReader;
 import org.apache.calcite.prepare.Prepare;
 import org.apache.calcite.rel.type.RelDataType;
 import org.apache.calcite.rel.type.RelDataTypeFactory;
+import org.apache.calcite.rex.RexBuilder;
+import org.apache.calcite.rex.RexNode;
 import org.apache.calcite.schema.Schema;
 import org.apache.calcite.schema.Statistic;
 import org.apache.calcite.schema.Table;
@@ -40,10 +42,13 @@ import org.apache.impala.analysis.Analyzer;
 import org.apache.impala.analysis.BaseTableRef;
 import org.apache.impala.analysis.Expr;
 import org.apache.impala.analysis.Path;
+import org.apache.impala.analysis.SlotRef;
 import org.apache.impala.analysis.TableRef;
 import org.apache.impala.analysis.TimeTravelSpec;
 import org.apache.impala.analysis.TupleDescriptor;
+import org.apache.impala.calcite.rel.util.ExprConjunctsConverter;
 import org.apache.impala.calcite.rel.util.ImpalaBaseTableRef;
+import org.apache.impala.calcite.rel.util.PrunedPartitionHelper;
 import org.apache.impala.calcite.type.ImpalaTypeConverter;
 import org.apache.impala.calcite.type.ImpalaTypeFactoryImpl;
 import org.apache.impala.calcite.util.SimplifiedAnalyzer;
@@ -58,6 +63,7 @@ import org.apache.impala.common.ImpalaException;
 import org.apache.impala.common.Pair;
 import org.apache.impala.common.UnsupportedFeatureException;
 import org.apache.impala.planner.CanonicalizationStrategy;
+import org.apache.impala.planner.ExprCanonicalizer;
 import org.apache.impala.planner.HdfsPartitionPruner;
 import org.apache.impala.service.FrontendProfile;
 import org.apache.impala.service.HistoricalStats;
@@ -69,7 +75,6 @@ import org.apache.impala.util.AcidUtils;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,8 +95,19 @@ public class CalciteTable extends RelOptAbstractTable
   // Row count estimate when table_.getNumRows() is unknown (-1). -1 if not computed.
   private final double estimatedMissingNumRows_;
 
-  // Snapshot the lookup, including misses, before Calcite optimization.
-  private final Double hboRowCount_;
+  // Cache the unfiltered lookup, including misses, when metadata first needs it.
+  private Double hboRowCount_;
+  private boolean hboRowCountLoaded_;
+
+  // Avoid repeating predicate conversion for the same Calcite condition.
+  private final Map<RexNode, String> filteredHboKeys_ = new HashMap<>();
+  // Share hits and misses across conditions with the same exact scan key.
+  private final Map<String, Double> filteredHboRowCounts_ = new HashMap<>();
+
+  // Predicate conversion uses its own descriptors, not the physical plan's Analyzer.
+  private SimplifiedAnalyzer hboAnalyzer_;
+  private BaseTableRef hboTableRef_;
+  private List<Expr> hboInputExprs_;
 
   public CalciteTable(FeTable table, CalciteCatalogReader reader,
       Analyzer analyzer) throws ImpalaException {
@@ -104,7 +120,6 @@ public class CalciteTable extends RelOptAbstractTable
     estimatedMissingNumRows_ = table_.getStatsNumRows(analyzer);
 
     checkIfTableIsSupported(table);
-    hboRowCount_ = loadHboRowCount();
   }
 
   public static RelDataType buildColumnsForRelDataType(FeTable table)
@@ -228,7 +243,8 @@ public class CalciteTable extends RelOptAbstractTable
 
   @Override
   public double getRowCount() {
-    return hboRowCount_ != null ? hboRowCount_ : getCatalogRowCount();
+    Double hboRowCount = getHboRowCount();
+    return hboRowCount != null ? hboRowCount : getCatalogRowCount();
   }
 
   /** Row count associated with catalog column stats, without HBO overrides. */
@@ -243,33 +259,114 @@ public class CalciteTable extends RelOptAbstractTable
   }
 
   /**
-   * Reads the cardinality of an unfiltered HDFS scan before Calcite optimization.
-   * Filtered scans need their own HBO keys; this only supplies the input row count
-   * used by Calcite's existing filter and join estimators.
+   * Reads unfiltered scan history on demand. An exact filtered match does not
+   * need this lookup; fallback estimates and standalone scans still use it.
    */
   public Double getHboRowCount() {
+    if (!hboRowCountLoaded_) {
+      hboRowCount_ = loadHboRowCount();
+      hboRowCountLoaded_ = true;
+    }
     return hboRowCount_;
   }
 
   private Double loadHboRowCount() {
-    if (!analyzer_.getQueryOptions().use_hbo_stats || !(table_ instanceof FeFsTable)
-        || table_ instanceof FeIcebergTable) return null;
+    if (!canUseHboStats()) return null;
     FeFsTable fsTable = (FeFsTable) table_;
-    // Full ACID plans can join insert and delete delta scans, whose row counts
-    // need not match the visible table rows. Leave transactional scan matching
-    // out of this plain HDFS lookup until those scan shapes are handled.
-    if (fsTable.isHiveAcid()) return null;
     FrontendProfile profile = FrontendProfile.getCurrentOrNull();
-    if (HistoricalStats.skipLookupAfterReadTimeLimit(
-        profile, analyzer_.getQueryOptions().getHbo_max_read_time_ms())) return null;
+    if (skipHboLookup(profile)) return null;
     long startNs = System.nanoTime();
     try {
       return readHboRowCount(fsTable);
     } finally {
-      if (profile != null) {
-        profile.addToCounter(HistoricalStats.HBO_STATS_TOTAL_TIME, TUnit.TIME_NS,
-            System.nanoTime() - startNs);
+      recordHboLookupTime(profile, startNs);
+    }
+  }
+
+  /** Returns history for an ordinary scan with this complete filter condition. */
+  public Double getHboRowCount(RexNode condition, RexBuilder rexBuilder)
+      throws ImpalaException {
+    if (!canUseHboStats()) return null;
+    if (condition == null) return getHboRowCount();
+    String cachedKey = filteredHboKeys_.get(condition);
+    if (cachedKey != null) return filteredHboRowCounts_.get(cachedKey);
+    FrontendProfile profile = FrontendProfile.getCurrentOrNull();
+    if (skipHboLookup(profile)) return null;
+    long startNs = System.nanoTime();
+    try {
+      initHboFilterMetadata();
+      ExprConjunctsConverter converter = new ExprConjunctsConverter(
+          condition, hboInputExprs_, rexBuilder, hboAnalyzer_);
+      PrunedPartitionHelper partitions = new PrunedPartitionHelper(this, converter,
+          hboTableRef_.getDesc(), rexBuilder, hboAnalyzer_);
+      String exactKey = getFilteredHboHashKey(partitions,
+          CanonicalizationStrategy.EXPR_REWRITE);
+      if (!filteredHboRowCounts_.containsKey(exactKey)) {
+        String fallbackKey = getFilteredHboHashKey(partitions,
+            CanonicalizationStrategy.IGNORE_PARTITION_CONSTANTS);
+        // Match the physical scan's key deduplication and cache by the exact key.
+        // Different partition values can share a fallback key but have different inputs.
+        Map<CanonicalizationStrategy, String> hashKeys = exactKey.equals(fallbackKey)
+            ? Map.of(CanonicalizationStrategy.EXPR_REWRITE, exactKey)
+            : Map.of(CanonicalizationStrategy.EXPR_REWRITE, exactKey,
+                CanonicalizationStrategy.IGNORE_PARTITION_CONSTANTS, fallbackKey);
+        filteredHboRowCounts_.put(exactKey,
+            readHboRowCount(hashKeys, partitions.getPrunedPartitions()));
       }
+      filteredHboKeys_.put(condition, exactKey);
+      return filteredHboRowCounts_.get(exactKey);
+    } finally {
+      recordHboLookupTime(profile, startNs);
+    }
+  }
+
+  private String getFilteredHboHashKey(PrunedPartitionHelper partitions,
+      CanonicalizationStrategy strategy) {
+    StringBuilder key = new StringBuilder(THboStatsType.CARDINALITY.name())
+        .append(":ScanNode:").append(table_.getFullName());
+    for (List<Expr> conjuncts : partitions.getConjunctGroups()) {
+      for (String conjunct : ExprCanonicalizer.canonicalizeScanConjuncts(
+          conjuncts, table_, strategy)) {
+        key.append("|").append(conjunct);
+      }
+    }
+    return Hashing.murmur3_128().hashUnencodedChars(key).toString();
+  }
+
+  private boolean skipHboLookup(FrontendProfile profile) {
+    return HistoricalStats.skipLookupAfterReadTimeLimit(
+        profile, analyzer_.getQueryOptions().getHbo_max_read_time_ms());
+  }
+
+  private boolean canUseHboStats() {
+    // Full ACID plans can join insert and delete delta scans, whose row counts
+    // need not match the visible table rows. Leave transactional scan matching
+    // out of this plain HDFS lookup until those scan shapes are handled.
+    return analyzer_.getQueryOptions().use_hbo_stats && table_ instanceof FeFsTable
+        && !(table_ instanceof FeIcebergTable) && !((FeFsTable) table_).isHiveAcid();
+  }
+
+  private void initHboFilterMetadata() throws ImpalaException {
+    if (hboAnalyzer_ != null) return;
+    SimplifiedAnalyzer analyzer = new SimplifiedAnalyzer(analyzer_.getStmtTableCache(),
+        analyzer_.getQueryCtx(), analyzer_.getAuthzFactory(), null);
+    BaseTableRef tableRef = createBaseTableRef(analyzer, null);
+    List<Expr> inputExprs = new ArrayList<>();
+    for (Column column : columns_) {
+      SlotRef slot = new SlotRef(Path.createRawPath(
+          tableRef.getUniqueAlias(), column.getName()));
+      slot.analyze(analyzer);
+      inputExprs.add(slot);
+    }
+    hboAnalyzer_ = analyzer;
+    hboTableRef_ = tableRef;
+    hboInputExprs_ = inputExprs;
+  }
+
+  private void recordHboLookupTime(FrontendProfile profile, long startNs) {
+    if (profile != null) {
+      profile.addToCounter(HistoricalStats.HBO_STATS_TOTAL_TIME, TUnit.TIME_NS,
+          System.nanoTime() - startNs);
     }
   }
 
@@ -279,12 +376,17 @@ public class CalciteTable extends RelOptAbstractTable
     String key = THboStatsType.CARDINALITY.name() + ":ScanNode:"
         + table_.getFullName();
     String hashKey = Hashing.murmur3_128().hashUnencodedChars(key).toString();
+    return readHboRowCount(Map.of(CanonicalizationStrategy.EXPR_REWRITE, hashKey),
+        fsTable.loadAllPartitions());
+  }
+
+  private Double readHboRowCount(Map<CanonicalizationStrategy, String> hashKeys,
+      Collection<? extends FeFsPartition> partitions) {
     TPlanNodeRun currentRun = new TPlanNodeRun();
     currentRun.addToScan_input_stats(
-        FeFsTable.Utils.getScanInputStats(fsTable, fsTable.loadAllPartitions()));
+        FeFsTable.Utils.getScanInputStats((FeFsTable) table_, partitions));
     PlanNodeStatsMatch match = HistoricalStats.INSTANCE.getPlanNodeStats(
-        Collections.singletonMap(CanonicalizationStrategy.EXPR_REWRITE, hashKey),
-        table_.getFullName(), currentRun);
+        hashKeys, table_.getFullName(), currentRun);
     return match == null ? null : (double) match.numRows();
   }
 
