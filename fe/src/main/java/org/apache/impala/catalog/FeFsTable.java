@@ -58,6 +58,7 @@ import org.apache.impala.thrift.TNetworkAddress;
 import org.apache.impala.thrift.TPartitionKeyValue;
 import org.apache.impala.thrift.TResultSet;
 import org.apache.impala.thrift.TResultSetMetadata;
+import org.apache.impala.thrift.TScanInputStats;
 import org.apache.impala.thrift.TSortingOrder;
 import org.apache.impala.thrift.TTableStats;
 import org.apache.impala.util.BitUtil;
@@ -906,6 +907,42 @@ public interface FeFsTable extends FeTable {
    */
   abstract class Utils {
     private static final Logger LOG = LoggerFactory.getLogger(FeFsTable.class);
+
+    /** Returns -1 if any selected partition has an unknown row count. */
+    public static long getNumInputRows(Collection<? extends FeFsPartition> partitions) {
+      long rows = 0;
+      for (FeFsPartition partition : partitions) {
+        if (partition.getNumRows() < 0) return -1;
+        rows += partition.getNumRows();
+      }
+      return rows;
+    }
+
+    /** Computes HBO input stats for all files in the supplied partitions. */
+    public static TScanInputStats getScanInputStats(FeFsTable table,
+        Collection<? extends FeFsPartition> partitions) {
+      long files = 0;
+      long bytes = 0;
+      for (FeFsPartition partition : partitions) {
+        files += partition.getNumFileDescriptors();
+        bytes += partition.getSize();
+      }
+      return getScanInputStats(table, getNumInputRows(partitions), files, bytes);
+    }
+
+    /**
+     * Builds HBO input stats from scan totals. Physical scans supply file totals
+     * that already account for sampling and simple-limit optimizations.
+     */
+    public static TScanInputStats getScanInputStats(FeFsTable table, long rows,
+        long files, long bytes) {
+      TScanInputStats stats = new TScanInputStats();
+      stats.setInput_rows(rows);
+      stats.setCatalog_version(table.getCatalogVersion());
+      stats.setNum_input_files(files);
+      stats.setInput_file_size(bytes);
+      return stats;
+    }
 
     // Table property key for skip.header.line.count
     public static final String TBL_PROP_SKIP_HEADER_LINE_COUNT = "skip.header.line.count";

@@ -20,6 +20,7 @@ package org.apache.impala.service;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.impala.common.PrintUtils;
 import org.apache.impala.planner.CanonicalizationStrategy;
 import org.apache.impala.thrift.TCanonicalizationStrategy;
 import org.apache.impala.thrift.THboStatsType;
@@ -42,8 +43,7 @@ public class HistoricalStats {
   // Frontend profile counter names for HBO stats lookups during planning. Emitted under
   // the query profile's "Frontend" node.
   public static final String HBO_STATS_PREFIX = "HBOStats";
-  // Total time in PlanNode.tryUpdateCardinalityFromHbo() including hash-key generation
-  // and reading stats.
+  // Total time spent looking up HBO stats, including hash-key generation.
   public static final String HBO_STATS_TOTAL_TIME = HBO_STATS_PREFIX + ".TotalTime";
   // Time spent reading stats from the cache backend (subset of TotalTime).
   public static final String HBO_STATS_READ_TIME = HBO_STATS_PREFIX + ".ReadTime";
@@ -51,10 +51,28 @@ public class HistoricalStats {
   public static final String HBO_STATS_READ_COUNT = HBO_STATS_PREFIX + ".ReadCount";
   // Number of those reads that found the key in the cache (subset of ReadCount).
   public static final String HBO_STATS_HIT_COUNT = HBO_STATS_PREFIX + ".HitCount";
-  // Number of plan nodes that skipped the HBO lookup because HBOStats.TotalTime reached
+  // Number of HBO lookups skipped because HBOStats.TotalTime reached
   // hbo_max_read_time_ms.
   public static final String HBO_STATS_SKIPPED_COUNT =
       HBO_STATS_PREFIX + ".SkippedCount";
+
+  /**
+   * Stops HBO lookups after the query has spent its read budget. The lookup that
+   * crosses the threshold still finishes. Warn once and count each subsequent skip.
+   */
+  public static boolean skipLookupAfterReadTimeLimit(
+      FrontendProfile profile, int limitMs) {
+    if (limitMs <= 0 || profile == null) return false;
+    long totalNs = profile.getCounterValue(HBO_STATS_TOTAL_TIME);
+    if (totalNs < limitMs * 1_000_000L) return false;
+    if (profile.getCounterValue(HBO_STATS_SKIPPED_COUNT) == 0) {
+      LOG.warn("HBO is turned off for the rest of this query since the time limit "
+          + "is reached: HBOStats.TotalTime={}, hbo_max_read_time_ms={}",
+          PrintUtils.printTimeNs(totalNs), PrintUtils.printTimeMs(limitMs));
+    }
+    profile.addToCounter(HBO_STATS_SKIPPED_COUNT, TUnit.NONE, 1);
+    return true;
+  }
 
   /** A matched HBO cardinality and the lookup provenance used to select it. */
   public record PlanNodeStatsMatch(

@@ -209,9 +209,9 @@ public class FilterSelectivityEstimator {
     int columnNum = originCol.getOriginColumnOrdinal();
     CalciteTable table = (CalciteTable) originCol.getOriginTable();
     Preconditions.checkNotNull(table);
-    Double tableRowCount = table.getRowCount();
+    Double tableRowCount = table.getCatalogRowCount();
     return tableRowCount != 0.0
-        ? ((double) getNumNulls(columnNum, table)) / table.getRowCount()
+        ? ((double) getNumNulls(columnNum, table)) / tableRowCount
         : 0.0;
   }
 

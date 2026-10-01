@@ -93,7 +93,6 @@ import org.apache.impala.thrift.TQueryOptions;
 import org.apache.impala.thrift.TReplicaPreference;
 import org.apache.impala.thrift.TRuntimeFilterType;
 import org.apache.impala.thrift.TPlanNodeRun;
-import org.apache.impala.thrift.TScanInputStats;
 import org.apache.impala.thrift.TScanRange;
 import org.apache.impala.thrift.TScanRangeLocation;
 import org.apache.impala.thrift.TScanRangeLocationList;
@@ -483,13 +482,7 @@ public class HdfsScanNode extends ScanNode {
    * Returns the total number of input rows (from HMS stats) for the selected partitions.
    */
   public long getNumInputRows() {
-    long sum = 0;
-    for (FeFsPartition part : getSampledOrRawPartitions()) {
-      // TODO: consider using HBO stats if numRows=-1
-      if (part.getNumRows() < 0) return -1;
-      sum += part.getNumRows();
-    }
-    return sum;
+    return FeFsTable.Utils.getNumInputRows(getSampledOrRawPartitions());
   }
 
   /**
@@ -2049,12 +2042,8 @@ public class HdfsScanNode extends ScanNode {
 
   @Override
   public void appendScanInputStats(TPlanNodeRun execStats) {
-    TScanInputStats scanStats = new TScanInputStats();
-    scanStats.setInput_rows(getNumInputRows());
-    scanStats.setCatalog_version(tbl_.getCatalogVersion());
-    scanStats.setNum_input_files(sumValues(totalFilesPerFs_));
-    scanStats.setInput_file_size(sumValues(totalBytesPerFs_));
-    execStats.addToScan_input_stats(scanStats);
+    execStats.addToScan_input_stats(FeFsTable.Utils.getScanInputStats(tbl_,
+        getNumInputRows(), sumValues(totalFilesPerFs_), sumValues(totalBytesPerFs_)));
   }
 
   @Override
