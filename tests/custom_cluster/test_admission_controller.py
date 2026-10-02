@@ -599,6 +599,19 @@ class TestAdmissionController(TestAdmissionControllerBase):
     #    resources.
     self.run_test_case('QueryTest/admission-reject-min-reservation', vector)
 
+    # IMPALA-15477: a query rejected after scheduling never reaches AdmitQuery(), but the
+    # reasons checked above tell the user to read these strings in the profile.
+    profiles = self._execute_and_collect_profiles(
+        ["select distinct * from functional_parquet.alltypesagg"], STRESS_TIMEOUT,
+        {'mem_limit': '10mb'}, allow_query_failure=True)
+    assert len(profiles) == 1
+    assert "Admission result: Rejected" in profiles[0], profiles[0]
+    for info_string in ("Per Host Min Memory Reservation",
+                        "Per Host Number of Fragment Instances"):
+      assert re.search(r'\n\s+{0}:\s+\S'.format(info_string), profiles[0]), \
+          "rejected query profile is missing a non-empty '{0}', which its rejection " \
+          "reason tells the user to read:\n{1}".format(info_string, profiles[0])
+
     # Test that queries are rejected based on memory estimates. Set num_nodes=1 to
     # avoid unpredictability from scheduling on different backends.
     exec_options = vector.get_value('exec_option')

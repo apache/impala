@@ -63,6 +63,7 @@ class SchedulerWrapper;
 class Scheduler {
  public:
   static const std::string PROFILE_INFO_KEY_PER_HOST_MIN_MEMORY_RESERVATION;
+  static const std::string PROFILE_INFO_KEY_PER_HOST_NUM_FRAGMENT_INSTANCES;
 
   Scheduler(MetricGroup* metrics, RequestPoolService* request_pool_service);
 

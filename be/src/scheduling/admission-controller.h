@@ -964,6 +964,8 @@ class AdmissionController {
     FRIEND_TEST(AdmissionControllerTest, TopNQueryCheck);
     FRIEND_TEST(AdmissionControllerTest, EraseHostStats);
     FRIEND_TEST(AdmissionControllerTest, UserAndGroupQuotas);
+    FRIEND_TEST(AdmissionControllerTest, ProfileContainsCorrectHosts);
+    FRIEND_TEST(AdmissionControllerTest, ProfileContainsReservationWhenRejected);
     friend class AdmissionControllerTest;
   };
 
@@ -1553,6 +1555,8 @@ class AdmissionController {
   FRIEND_TEST(AdmissionControllerTest, Simple);
   FRIEND_TEST(AdmissionControllerTest, TopNQueryCheck);
   FRIEND_TEST(AdmissionControllerTest, UserAndGroupQuotas);
+  FRIEND_TEST(AdmissionControllerTest, ProfileContainsCorrectHosts);
+  FRIEND_TEST(AdmissionControllerTest, ProfileContainsReservationWhenRejected);
   friend class AdmissionControllerTest;
 };
 

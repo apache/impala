@@ -2522,6 +2522,36 @@ static inline bool IsReasonCoordinatorRemoved(const string& reason) {
   return reason.rfind(REASON_COORDINATOR_REMOVED_PREFIX, 0) == 0;
 }
 
+// Adds the per-host minimum memory reservations and fragment instance counts from 'state'
+// to the query's summary profile. All of a query's candidate schedules share one summary
+// profile, so this must only be called with the schedule the admission decision was based
+// on. Queries that are queued and never admitted get nothing, because no group was ever
+// chosen for them.
+static void AddPerHostProfileInfo(ScheduleState* state) {
+  DCHECK(state != nullptr);
+  DCHECK(state->summary_profile() != nullptr);
+  stringstream min_mem_reservation_ss;
+  stringstream num_fragment_instances_ss;
+  for (const auto& entry : state->per_backend_schedule_states()) {
+    min_mem_reservation_ss << NetworkAddressPBToString(entry.first) << "("
+                           << PrettyPrinter::Print(
+                                  entry.second.exec_params->min_mem_reservation_bytes(),
+                                  TUnit::BYTES)
+                           << ") ";
+    num_fragment_instances_ss << NetworkAddressPBToString(entry.first) << "("
+                              << PrettyPrinter::Print(
+                                     entry.second.exec_params->instance_params().size(),
+                                     TUnit::UNIT)
+                              << ") ";
+  }
+  state->summary_profile()->AddInfoString(
+      Scheduler::PROFILE_INFO_KEY_PER_HOST_MIN_MEMORY_RESERVATION,
+      min_mem_reservation_ss.str());
+  state->summary_profile()->AddInfoString(
+      Scheduler::PROFILE_INFO_KEY_PER_HOST_NUM_FRAGMENT_INSTANCES,
+      num_fragment_instances_ss.str());
+}
+
 bool AdmissionController::FindGroupToAdmitOrReject(
     ClusterMembershipMgr::SnapshotPtr& membership_snapshot,
     const TPoolConfig& pool_config, const TPoolConfig& root_cfg, bool admit_from_queue,
@@ -2617,6 +2647,7 @@ bool AdmissionController::FindGroupToAdmitOrReject(
     if (RejectForSchedule(*state, pool_config, &rejection_reason)) {
       DCHECK(!rejection_reason.empty());
       queue_node->not_admitted_reason = rejection_reason;
+      AddPerHostProfileInfo(state);
       return false;
     }
 
@@ -2626,6 +2657,7 @@ bool AdmissionController::FindGroupToAdmitOrReject(
         && !CanAdmitQuota(*state, pool_config, root_cfg, &rejection_reason)) {
       DCHECK(!rejection_reason.empty());
       queue_node->not_admitted_reason = rejection_reason;
+      AddPerHostProfileInfo(state);
       return false;
     }
     if (CanAdmitRequest(*state, pool_config, admit_from_queue,
@@ -2945,6 +2977,7 @@ void AdmissionController::AdmitQuery(
       PROFILE_INFO_KEY_EXECUTOR_GROUP, state->executor_group());
   state->summary_profile()->AddInfoString(PROFILE_INFO_KEY_EXECUTOR_GROUP_QUERY_LOAD,
       std::to_string(GetExecGroupQueryLoad(state->executor_group())));
+  AddPerHostProfileInfo(state);
   // We may have admitted based on stale information. Include a warning in the profile
   // if this might be the case.
   int64_t time_since_update_ms;

@@ -30,6 +30,7 @@
 #include "runtime/test-env.h"
 #include "scheduling/cluster-membership-test-util.h"
 #include "scheduling/schedule-state.h"
+#include "scheduling/scheduler.h"
 #include "service/frontend.h"
 #include "service/impala-server.h"
 #include "testutil/death-test-util.h"
@@ -134,6 +135,7 @@ class AdmissionControllerTest : public testing::Test {
     request->__set_per_host_mem_estimate(per_host_mem_estimate);
     request->__set_dedicated_coord_mem_estimate(coord_mem_estimate);
     request->__set_stmt_type(TStmtType::QUERY);
+    request->__set_is_trivial_query(false);
 
     RuntimeProfile* profile = RuntimeProfile::Create(&pool_, "pool1");
     UniqueIdPB* query_id = pool_.Add(new UniqueIdPB()); // always 0,0
@@ -2463,4 +2465,142 @@ TEST_F(AdmissionControllerTest, CanAdmitWhenOnlyMaxMemResourcesSet) {
   ASSERT_FALSE(coordinator_resource_limited);
 }
 
+/// Tests that the profile describes the executor group the query was admitted to.
+TEST_F(AdmissionControllerTest, ProfileContainsCorrectHosts) {
+  AdmissionController* admission_controller = MakeAdmissionController();
+  RequestPoolService* request_pool_service = admission_controller->request_pool_service_;
+
+  TPoolConfig config_c;
+  ASSERT_OK(request_pool_service->GetPoolConfig(QUEUE_C, &config_c));
+
+  UniqueIdPB* coord_id = pool_.Add(new UniqueIdPB());
+  Promise<AdmissionOutcome, PromiseMode::MULTIPLE_PRODUCER> admit_outcome;
+  AdmissionController::QueueNode* queue_node =
+      makeQueueNode(admission_controller, coord_id, &admit_outcome, config_c, QUEUE_C);
+
+  ScheduleState* schedule_state =
+      MakeScheduleState(QUEUE_C, config_c, 1, 1000, "test-def");
+  schedule_state->ClearBackendScheduleStates();
+
+  NetworkAddressPB exec_addr = MakeNetworkAddressPB("test-def-host", 25000);
+  BackendScheduleState& be_state =
+      schedule_state->GetOrCreateBackendScheduleState(exec_addr);
+  be_state.exec_params->set_min_mem_reservation_bytes(1024);
+  be_state.exec_params->add_instance_params();
+
+  NetworkAddressPB coord_addr = MakeNetworkAddressPB("coord-host", 25000);
+  BackendScheduleState& coord_state =
+      schedule_state->GetOrCreateBackendScheduleState(coord_addr);
+  coord_state.exec_params->set_min_mem_reservation_bytes(2048);
+  coord_state.exec_params->add_instance_params();
+  coord_state.exec_params->add_instance_params();
+  coord_state.exec_params->set_is_coord_backend(true);
+
+  queue_node->admitted_schedule.reset(schedule_state);
+  string user = "test_user";
+  admission_controller->AdmitQuery(queue_node, user, false, false);
+
+  queue_node->admitted_schedule.release();
+
+  RuntimeProfile* profile = schedule_state->summary_profile();
+  const string* mem_res_str =
+      profile->GetInfoString(Scheduler::PROFILE_INFO_KEY_PER_HOST_MIN_MEMORY_RESERVATION);
+  const string* fragment_inst_str = profile->GetInfoString(
+      Scheduler::PROFILE_INFO_KEY_PER_HOST_NUM_FRAGMENT_INSTANCES);
+
+  ASSERT_TRUE(mem_res_str != nullptr);
+  ASSERT_TRUE(fragment_inst_str != nullptr);
+  EXPECT_STR_CONTAINS(*mem_res_str, "test-def-host:25000(1.00 KB)");
+  EXPECT_STR_CONTAINS(*mem_res_str, "coord-host:25000(2.00 KB)");
+  EXPECT_STR_CONTAINS(*fragment_inst_str, "test-def-host:25000(1)");
+  EXPECT_STR_CONTAINS(*fragment_inst_str, "coord-host:25000(2)");
+
+  admission_controller->queue_nodes_.clear();
+  admission_controller->running_queries_.clear();
+}
+
+/// Tests that a query rejected after scheduling still gets the per-host reservation
+/// strings, which its rejection reason tells the user to read.
+TEST_F(AdmissionControllerTest, ProfileContainsReservationWhenRejected) {
+  FLAGS_fair_scheduler_allocation_path = GetResourceFile("fair-scheduler-test2.xml");
+  FLAGS_llama_site_path = GetResourceFile("llama-site-test2.xml");
+
+  UniqueIdPB* coord_id = pool_.Add(new UniqueIdPB());
+  AdmissionController* admission_controller = MakeAdmissionController(coord_id);
+  RequestPoolService* request_pool_service = admission_controller->request_pool_service_;
+
+  TPoolConfig config_d;
+  ASSERT_OK(request_pool_service->GetPoolConfig(QUEUE_D, &config_d));
+  TPoolConfig config_root;
+  ASSERT_OK(request_pool_service->GetPoolConfig(QUEUE_ROOT, &config_root));
+
+  Promise<AdmissionOutcome, PromiseMode::MULTIPLE_PRODUCER> admit_outcome;
+  AdmissionController::QueueNode* queue_node =
+      makeQueueNode(admission_controller, coord_id, &admit_outcome, config_d, QUEUE_D);
+  queue_node->pool_cfg = config_d;
+
+  // Build a schedule that RejectForSchedule() refuses because the cluster-wide
+  // minimum memory reservation (10 hosts * 45MB = 450MB) is larger than the pool's
+  // 400MB.
+  const int host_count = 10;
+  ScheduleState* schedule_state =
+      MakeScheduleState(QUEUE_D, config_d, host_count, 50L * MEGABYTE);
+  SetHostsInScheduleState(*schedule_state, host_count, false, 45L * MEGABYTE);
+
+  // ComputeGroupScheduleStates() reuses the schedules on the queue node while the
+  // membership version has not advanced. The coordinator registered by
+  // MakeAdmissionController() has admit_mem_limit 0, which would be clamped to 0
+  // and trip a DCHECK, so give the snapshot the schedule's own.
+  ClusterMembershipMgr::SnapshotPtr old_snapshot =
+      admission_controller->cluster_membership_mgr_->GetSnapshot();
+  ASSERT_TRUE(old_snapshot != nullptr);
+  std::shared_ptr<ClusterMembershipMgr::Snapshot> mutable_snapshot =
+      std::make_shared<ClusterMembershipMgr::Snapshot>(*old_snapshot);
+  auto group_it = mutable_snapshot->executor_groups.find("EG1");
+  ASSERT_TRUE(group_it != mutable_snapshot->executor_groups.end());
+  const BackendDescriptorPB* coord_desc = nullptr;
+  for (const auto& entry : schedule_state->per_backend_schedule_states()) {
+    if (entry.second.exec_params->is_coord_backend()) coord_desc = &entry.second.be_desc;
+  }
+  ASSERT_TRUE(coord_desc != nullptr) << "schedule has no coordinator backend";
+  ASSERT_GT(coord_desc->admit_mem_limit(), 0);
+  mutable_snapshot->current_backends[PrintId(*coord_id)] = *coord_desc;
+  ClusterMembershipMgr::SnapshotPtr snapshot = mutable_snapshot;
+  queue_node->membership_snapshot = snapshot;
+  queue_node->group_states.emplace_back(
+      std::unique_ptr<ScheduleState>(schedule_state), group_it->second);
+
+  bool coordinator_resource_limited = false;
+  bool is_trivial = false;
+  AdmissionController::PoolStats* pool_stats =
+      admission_controller->GetPoolStats(QUEUE_D);
+  EXPECT_FALSE(admission_controller->FindGroupToAdmitOrReject(snapshot, config_d,
+      config_root, /* admit_from_queue */ false, pool_stats, queue_node,
+      coordinator_resource_limited, &is_trivial));
+
+  for (auto& group_state : queue_node->group_states) group_state.state.release();
+
+  // The query was rejected, so it never reached AdmitQuery().
+  EXPECT_TRUE(queue_node->admitted_schedule == nullptr);
+  // The rejection reason refers to the string, so the profile must contain it.
+  EXPECT_STR_CONTAINS(queue_node->not_admitted_reason,
+      Scheduler::PROFILE_INFO_KEY_PER_HOST_MIN_MEMORY_RESERVATION);
+  RuntimeProfile* profile = schedule_state->summary_profile();
+  const string* mem_res_str =
+      profile->GetInfoString(Scheduler::PROFILE_INFO_KEY_PER_HOST_MIN_MEMORY_RESERVATION);
+  const string* fragment_inst_str = profile->GetInfoString(
+      Scheduler::PROFILE_INFO_KEY_PER_HOST_NUM_FRAGMENT_INSTANCES);
+  ASSERT_TRUE(mem_res_str != nullptr)
+      << "rejected query is missing '"
+      << Scheduler::PROFILE_INFO_KEY_PER_HOST_MIN_MEMORY_RESERVATION
+      << "', which its rejection reason tells the user to read: "
+      << queue_node->not_admitted_reason;
+  ASSERT_TRUE(fragment_inst_str != nullptr);
+  // Every backend in the schedule was given a 45MB minimum reservation above.
+  EXPECT_STR_CONTAINS(*mem_res_str, "(45.00 MB)");
+  EXPECT_FALSE(fragment_inst_str->empty());
+
+  admission_controller->queue_nodes_.clear();
+  admission_controller->running_queries_.clear();
+}
 } // end namespace impala

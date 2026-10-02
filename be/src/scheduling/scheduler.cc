@@ -84,6 +84,8 @@ static const int MAX_ITERATIONS_PER_EXECUTOR_CANDIDATE = 8;
 
 const string Scheduler::PROFILE_INFO_KEY_PER_HOST_MIN_MEMORY_RESERVATION =
     "Per Host Min Memory Reservation";
+const string Scheduler::PROFILE_INFO_KEY_PER_HOST_NUM_FRAGMENT_INSTANCES =
+    "Per Host Number of Fragment Instances";
 
 Scheduler::Scheduler(MetricGroup* metrics, RequestPoolService* request_pool_service)
   : metrics_(metrics->GetOrCreateChildGroup("scheduler")),
@@ -1737,25 +1739,6 @@ void Scheduler::ComputeBackendExecParams(
   }
   state->set_largest_min_reservation(largest_min_reservation);
   state->set_coord_min_reservation(coord_min_reservation);
-
-  stringstream min_mem_reservation_ss;
-  stringstream num_fragment_instances_ss;
-  for (const auto& e : state->per_backend_schedule_states()) {
-    min_mem_reservation_ss << NetworkAddressPBToString(e.first) << "("
-                           << PrettyPrinter::Print(
-                                  e.second.exec_params->min_mem_reservation_bytes(),
-                                  TUnit::BYTES)
-                           << ") ";
-    num_fragment_instances_ss << NetworkAddressPBToString(e.first) << "("
-                              << PrettyPrinter::Print(
-                                     e.second.exec_params->instance_params().size(),
-                                     TUnit::UNIT)
-                              << ") ";
-  }
-  state->summary_profile()->AddInfoString(
-      PROFILE_INFO_KEY_PER_HOST_MIN_MEMORY_RESERVATION, min_mem_reservation_ss.str());
-  state->summary_profile()->AddInfoString(
-      "Per Host Number of Fragment Instances", num_fragment_instances_ss.str());
 }
 
 Scheduler::AssignmentCtx::AssignmentCtx(const ExecutorGroup& executor_group,
