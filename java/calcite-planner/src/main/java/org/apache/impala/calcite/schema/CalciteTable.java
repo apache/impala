@@ -116,9 +116,9 @@ public class CalciteTable extends RelOptAbstractTable
     // skip clustering columns, save them for the end
     for (Column column : table.getStarColumns()) {
       if (column.getType().isComplexOrVariantType() ||
-          column.getType().isUuid()) {
+          column.getType().isUuid() || column.getType().isGeometry()) {
         throw new UnsupportedFeatureException(
-            "Calcite does not support complex or variant types yet.");
+            "Calcite does not support complex, variant, or geometry types yet.");
       }
       RelDataType type =
           ImpalaTypeConverter.createRelDataType(typeFactory, column.getType());

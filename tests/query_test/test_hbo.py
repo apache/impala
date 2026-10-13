@@ -25,6 +25,7 @@ import pytest
 from tests.common.environ import IS_CALCITE_PLANNER
 from tests.common.hbo_test_util import HboTestMixin, QUERY_OPTIONS
 from tests.common.impala_test_suite import ImpalaTestSuite
+from tests.common.skip import SkipIfCalcite
 from tests.common.test_dimensions import (
     create_parquet_dimension,
     create_single_exec_option_dimension,
@@ -336,6 +337,16 @@ class TestHBO(HboTestMixin, ImpalaTestSuite):
         where year = 2009 and string_col != 'test_agg'
         group by 1,2""")
     self._run_hbo_explains('QueryTest/hbo-single-agg')
+
+  @SkipIfCalcite.agg_with_alias_as_real_col_not_supported
+  def test_agg_cardinality_skip_calcite(self):
+    self.client.set_configuration(QUERY_OPTIONS)
+    self.execute_query("""
+        select int_col, bigint_col, count(*) from functional.alltypes
+        where year = 2009 and string_col != 'test_agg_non_calcite'
+        group by 1,2""")
+    self._run_hbo_explains('QueryTest/hbo-single-agg-non-calcite')
+
 
   def test_distinct_agg_cardinality(self):
     self.client.set_configuration(QUERY_OPTIONS)

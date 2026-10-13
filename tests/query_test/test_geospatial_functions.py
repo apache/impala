@@ -19,7 +19,7 @@ import os
 from subprocess import check_call, check_output
 
 from tests.common.impala_test_suite import ImpalaTestSuite
-from tests.common.skip import SkipIfApacheHive, SkipIfFS
+from tests.common.skip import SkipIfApacheHive, SkipIfFS, SkipIfCalcite
 from tests.common.test_dimensions import create_single_exec_option_dimension
 from tests.util.filesystem_utils import get_fs_path
 from tests.util.get_parquet_metadata import get_parquet_metadata_from_hdfs_folder
@@ -27,6 +27,7 @@ from tests.util.iceberg_util import get_latest_metadata_path
 
 
 @SkipIfApacheHive.feature_not_supported
+@SkipIfCalcite.geometry_type_not_supported
 class TestGeospatialFuctions(ImpalaTestSuite):
   """Tests the geospatial builtin functions in the default WKB_EXPERIMENTAL mode."""
 

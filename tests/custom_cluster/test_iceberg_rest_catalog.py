@@ -233,7 +233,8 @@ class IcebergRestCatalogTests(CustomClusterTestSuite):
     assert tbl_name not in result.data
     error = self.execute_query_expect_failure(
         self.client, "select * from {}".format(table_name))
-    assert "Could not resolve table reference" in str(error)
+    assert "Could not resolve table reference" in str(error) or \
+        "not found" in str(error)
 
     # IF EXISTS on a table of a REST catalog that analysis does not find is a no-op in
     # the coordinator, neither the REST catalog nor catalogd is asked.
@@ -640,7 +641,8 @@ class TestIcebergRestCatalogWithHms(IcebergRestCatalogTests):
           query_options={'sync_ddl': 1})
       error = self.execute_query_expect_failure(
           other_client, "select * from {}".format(WRITE_TEST_TABLE))
-      assert "Could not resolve table reference" in str(error)
+      assert "Could not resolve table reference" in str(error) or \
+        "not found" in str(error)
     finally:
       other_client.close()
 

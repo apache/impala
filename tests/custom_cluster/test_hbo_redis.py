@@ -55,7 +55,6 @@ REDIS_IMPALAD_ARGS = (
 _COUNT_QUERY = ("select count(*) from functional.alltypes "
                 "where year=2009 and int_col=1 and string_col='{0}'")
 
-
 class TestHboRedis(HboTestMixin, CustomClusterTestSuite):
   """Parity and cross-coordinator sharing for the Redis/Valkey HBO backend. Two
   coordinators share one Valkey container, so neither test restarts the cluster."""
@@ -69,6 +68,8 @@ class TestHboRedis(HboTestMixin, CustomClusterTestSuite):
     for name in sorted(_InMemoryHboSuite.__dict__):
       method = getattr(_InMemoryHboSuite, name)
       if name.startswith('test_') and callable(method):
+        if "skip_calcite" in name:
+          continue
         # The methods are bound to this Redis-backed instance, so self.client and
         # self.execute_query talk to the Redis cache.
         method(self)
