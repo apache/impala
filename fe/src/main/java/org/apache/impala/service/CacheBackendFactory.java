@@ -17,6 +17,7 @@
 
 package org.apache.impala.service;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.impala.thrift.THboBackendType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,14 +51,35 @@ public class CacheBackendFactory {
     }
     switch (backend) {
       case REDIS:
-        LOG.info("Initializing HBO cache with the Redis/Valkey backend at {}:{} db={}",
-            config.getHboCacheRedisHost(), config.getHboCacheRedisPort(),
-            config.getHboCacheRedisDb());
+        LOG.info("Initializing HBO cache with the Redis/Valkey backend at {}:{} db={} "
+            + "ssl={}", config.getHboCacheRedisHost(), config.getHboCacheRedisPort(),
+            config.getHboCacheRedisDb(), config.getHboCacheRedisEnableSsl());
+        String caCertFile = "";
+        if (config.getHboCacheRedisEnableSsl()) {
+          // Uses --hbo_cache_redis_ssl_trusted_certificate_file if non-empty,
+          // else --trusted_certificate_file if non-empty,
+          // else "" which means the JVM default truststore.
+          caCertFile = StringUtils.defaultString(StringUtils.firstNonEmpty(
+              config.getHboCacheRedisSslTrustedCertificateFile(),
+              config.getTrustedCertificateFile()));
+          if (caCertFile.isEmpty()) {
+            LOG.info("HBO Redis/Valkey TLS: trusting the JVM default truststore");
+          } else if (!StringUtils.defaultString(
+              config.getHboCacheRedisSslTrustedCertificateFile()).isEmpty()) {
+            LOG.info("HBO Redis/Valkey TLS: trusting CA certificate(s) from "
+                + "--hbo_cache_redis_ssl_trusted_certificate_file={}", caCertFile);
+          } else {
+            LOG.info("HBO Redis/Valkey TLS: trusting CA certificate(s) from "
+                + "--trusted_certificate_file={}", caCertFile);
+          }
+        }
+        RedisCacheBackend.TlsConfig tls = new RedisCacheBackend.TlsConfig(
+            config.getHboCacheRedisEnableSsl(), caCertFile);
         return new RedisCacheBackend(config.getHboCacheRedisHost(),
             config.getHboCacheRedisPort(), config.getHboCacheRedisPassword(),
             config.getHboCacheRedisDb(), config.getHboCacheRedisTimeoutMs(),
             config.getHboCacheRedisMaxConnections(),
-            config.getHboCacheRedisTtlSeconds());
+            config.getHboCacheRedisTtlSeconds(), tls);
       case IN_MEMORY:
       default:
         LOG.info("Initializing HBO cache with the in-memory backend");

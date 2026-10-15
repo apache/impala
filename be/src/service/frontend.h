@@ -288,6 +288,12 @@ class Frontend {
   /// 'error_msg' is set to the empty string.
   Status ClearHboStats(std::string* error_msg);
 
+  /// Verifies at startup that the configured HBO cache backend is reachable and usable
+  /// (e.g. a Redis PING over TLS). Returns an error Status describing the problem if the
+  /// backend is unreachable or misconfigured, OK otherwise. A no-op for non-Redis
+  /// backends. Requires FE.
+  Status VerifyHboCacheConnectivity();
+
  private:
   jclass fe_class_; // org.apache.impala.service.JniFrontend class
   jobject fe_;  // instance of org.apache.impala.service.JniFrontend
@@ -342,6 +348,7 @@ class Frontend {
   jmethodID get_non_odbc_keywords_id_; // JniFrontend.getNonOdbcKeywords(String)
   jmethodID store_exec_stats_; // JniFrontend.storeExecStats()
   jmethodID clear_hbo_stats_; // JniFrontend.clearHboStats()
+  jmethodID verify_hbo_cache_connectivity_id_; // JniFrontend.verifyHboCacheConnectivity()
 
   // Only used for testing.
   jmethodID build_test_descriptor_table_id_; // JniFrontend.buildTestDescriptorTable()

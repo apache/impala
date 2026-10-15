@@ -22,6 +22,7 @@
 #include <string>
 
 #include "common/logging.h"
+#include "common/status-serialization.h"
 #include "rpc/jni-thrift-util.h"
 #include "util/backend-gflag-util.h"
 #include "util/container-util.h"
@@ -173,7 +174,8 @@ Frontend::Frontend() {
     {"cancelExecRequest", "([B)V", &cancel_exec_request_id_},
     {"getNonOdbcKeywords", "([B)Ljava/lang/String;", &get_non_odbc_keywords_id_},
     {"storeExecStats", "([B)V", &store_exec_stats_},
-    {"clearHboStats", "()Ljava/lang/String;", &clear_hbo_stats_}
+    {"clearHboStats", "()Ljava/lang/String;", &clear_hbo_stats_},
+    {"verifyHboCacheConnectivity", "()[B", &verify_hbo_cache_connectivity_id_}
   };
 
   JniMethodDescriptor staticMethods[] = {
@@ -519,4 +521,11 @@ Status Frontend::StoreExecStats(const THistoricalStatsUpdate& stats) {
 
 Status Frontend::ClearHboStats(string* error_msg) {
   return JniUtil::CallJniMethod(fe_, clear_hbo_stats_, error_msg);
+}
+
+Status Frontend::VerifyHboCacheConnectivity() {
+  TStatus status;
+  RETURN_IF_ERROR(
+      JniCall::instance_method(fe_, verify_hbo_cache_connectivity_id_).Call(&status));
+  return StatusFromThrift(status);
 }

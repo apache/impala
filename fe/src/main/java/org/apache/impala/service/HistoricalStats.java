@@ -94,6 +94,14 @@ public class HistoricalStats {
     cacheBackend_ = CacheBackendFactory.create();
   }
 
+  /**
+   * Actively verify that the configured cache backend is reachable and usable.
+   * @throws Exception if the backend is unreachable or misconfigured.
+   */
+  public void verifyCacheBackendConnectivity() throws Exception {
+    cacheBackend_.verifyConnectivity();
+  }
+
   private boolean exceedsThreshold(long curr, long hist) {
     return curr < hist * (1 - similarityThreshold_)
         || curr > hist * (1 + similarityThreshold_);

@@ -21,12 +21,19 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.Closeable;
+import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -37,13 +44,67 @@ import org.apache.impala.thrift.THboStatsType;
 import org.apache.impala.thrift.TPlanNodeRun;
 import org.apache.impala.thrift.TScanInputStats;
 import org.apache.thrift.TException;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import redis.clients.jedis.exceptions.JedisException;
 
 /**
  * Unit tests for {@link RedisCacheBackend} that do not require a running Redis/Valkey
  * server.
  */
 public class RedisCacheBackendTest {
+  @Rule
+  public TemporaryFolder tmpDir_ = new TemporaryFolder();
+
+  /** Returns the path of a PEM file in be/src/testutil. */
+  private static String testutilPem(String name) {
+    return Paths.get(System.getenv("IMPALA_HOME"), "be/src/testutil", name).toString();
+  }
+
+  /**
+   * Creates a TLS-enabled backend trusting the given PEM file against a closed port, so
+   * that the only thing verifyConnectivity() can report is the TLS setup error (if any)
+   * or a connection failure.
+   */
+  private static RedisCacheBackend newTlsBackend(String caCertFile) throws IOException {
+    RedisCacheBackend.TlsConfig tls = new RedisCacheBackend.TlsConfig(true, caCertFile);
+    return new RedisCacheBackend(
+        "localhost", findClosedPort(), "", 0, 500, 16, 3600, tls);
+  }
+
+  /**
+   * Asserts that the backend was built without a TLS setup error: verifyConnectivity()
+   * throws JedisException during the connection instead of throwing initError_.
+   */
+  private static void assertNoInitError(RedisCacheBackend backend) throws Exception {
+    try {
+      backend.verifyConnectivity();
+      fail("verifyConnectivity must throw when the server is unreachable");
+    } catch (JedisException expected) {
+      // Connect/auth/handshake failure surfaces as an unwrapped JedisException. A TLS
+      // setup error would instead be a CacheBackendInitException (initError_).
+    }
+  }
+
+  /**
+   * Asserts that the backend captured a TLS setup error that verifyConnectivity()
+   * rethrows as a CacheBackendInitException, keeping the original failure as its cause.
+   * Returns the exception so callers can check the cause further.
+   */
+  private static CacheBackendInitException assertInitError(RedisCacheBackend backend) {
+    try {
+      backend.verifyConnectivity();
+      fail("verifyConnectivity must throw when the CA file could not be loaded");
+    } catch (CacheBackendInitException expected) {
+      assertTrue(expected.getMessage(),
+          expected.getMessage().contains("Failed to initialize Redis/Valkey"));
+      assertNotNull("The original failure must be kept as the cause",
+          expected.getCause());
+      return expected;
+    }
+    return null;  // Unreachable: fail() above always throws.
+  }
 
   private static TScanInputStats scan(long inputRows, long catalogVersion,
       long numInputFiles, long inputFileSize) {
@@ -271,6 +332,112 @@ public class RedisCacheBackendTest {
       backend.put(THboStatsType.CARDINALITY, "somekey", "not a stats value");
       assertEquals("Redis cache stats - hits: 0, misses: 0, errors: 1",
           backend.getStats());
+    } finally {
+      backend.close();
+    }
+  }
+
+  @Test
+  public void testTlsEnabledStillFailsSoftWhenUnreachable() throws Exception {
+    int closedPort = findClosedPort();
+    // TLS on, no CA file (would use the JVM default truststore). Against a closed
+    // port the op must still fail soft, exactly like the plaintext case.
+    RedisCacheBackend.TlsConfig tls = new RedisCacheBackend.TlsConfig(true, "");
+    RedisCacheBackend backend =
+        new RedisCacheBackend("localhost", closedPort, "", 0, 500, 16, 3600, tls);
+    try {
+      TPlanNodeRun run = run(1L, 1L, scan(1L, 1L, 1L, 1L));
+      HistoricalStatsValue<TPlanNodeRun> value = new HistoricalStatsValue<>(run);
+      backend.put(THboStatsType.CARDINALITY, "somekey", value);
+      assertNull(backend.getIfPresent(THboStatsType.CARDINALITY, "somekey"));
+      assertEquals("Redis cache stats - hits: 0, misses: 0, errors: 2",
+          backend.getStats());
+    } finally {
+      backend.close();
+    }
+  }
+
+  @Test(expected = JedisException.class)
+  public void testVerifyConnectivityThrowsWhenUnreachable() throws Exception {
+    int closedPort = findClosedPort();
+    RedisCacheBackend backend =
+        new RedisCacheBackend("localhost", closedPort, "", 0, 500, 16, 3600);
+    try {
+      // The startup connectivity probe must fail (connection refused), unlike the
+      // fail-soft runtime ops.
+      backend.verifyConnectivity();
+    } finally {
+      backend.close();
+    }
+  }
+
+  @Test
+  public void testMissingCaCertFileIsCapturedAndSurfacedByVerify() throws Exception {
+    // A CA file that does not exist makes the SSLSocketFactory build fail.
+    RedisCacheBackend backend = newTlsBackend("/nonexistent/hbo-ca.pem");
+    try {
+      // Construction must not throw; the pool is simply unusable and ops fail soft.
+      TPlanNodeRun run = run(1L, 1L, scan(1L, 1L, 1L, 1L));
+      HistoricalStatsValue<TPlanNodeRun> value = new HistoricalStatsValue<>(run);
+      backend.put(THboStatsType.CARDINALITY, "somekey", value);
+      assertNull(backend.getIfPresent(THboStatsType.CARDINALITY, "somekey"));
+      assertEquals("Redis cache stats - hits: 0, misses: 0, errors: 2",
+          backend.getStats());
+      // But the startup probe must surface the CA file error so the daemon fails fast.
+      CacheBackendInitException e = assertInitError(backend);
+      assertNotNull(e);
+      assertTrue(e.getCause().toString(), e.getCause() instanceof FileNotFoundException);
+    } finally {
+      backend.close();
+    }
+  }
+
+  @Test
+  public void testEmptyCaCertFileIsCapturedAndSurfacedByVerify() throws Exception {
+    File empty = tmpDir_.newFile("empty.pem");
+    RedisCacheBackend backend = newTlsBackend(empty.getPath());
+    try {
+      assertInitError(backend);
+    } finally {
+      backend.close();
+    }
+  }
+
+  @Test
+  public void testGarbageCaCertFileIsCapturedAndSurfacedByVerify() throws Exception {
+    File garbage = tmpDir_.newFile("garbage.pem");
+    Files.writeString(garbage.toPath(), "this is definitely not a PEM certificate\n");
+    RedisCacheBackend backend = newTlsBackend(garbage.getPath());
+    try {
+      assertInitError(backend);
+    } finally {
+      backend.close();
+    }
+  }
+
+  @Test
+  public void testValidPemCaCertFileBuildsWithoutInitError() throws Exception {
+    RedisCacheBackend backend = newTlsBackend(testutilPem("wildcardCA.pem"));
+    try {
+      // The PEM loads fine, so the only failure is the refused connection.
+      assertNoInitError(backend);
+    } finally {
+      backend.close();
+    }
+  }
+
+  @Test
+  public void testMultiCertPemBundleBuildsWithoutInitError() throws Exception {
+    // Concatenate two CA certificates into one bundle, as an operator would do.
+    byte[] ca1 = Files.readAllBytes(Paths.get(testutilPem("wildcardCA.pem")));
+    byte[] ca2 = Files.readAllBytes(Paths.get(testutilPem("wildcardCA-ecdsa.pem")));
+    Path bundle = tmpDir_.newFile("bundle.pem").toPath();
+    Files.write(bundle, ca1);
+    Files.writeString(bundle, "\n", StandardOpenOption.APPEND);
+    Files.write(bundle, ca2, StandardOpenOption.APPEND);
+    RedisCacheBackend backend = newTlsBackend(bundle.toString());
+    try {
+      assertNoInitError(backend);
     } finally {
       backend.close();
     }

@@ -30,6 +30,15 @@ Status PopulateThriftBackendGflags(TBackendGflags& cfg);
 /// Builds the TBackendGflags object to pass to JNI. This is used to pass the gflag
 /// configs to the Frontend and the Catalog.
 Status GetThriftBackendGFlagsForJNI(JNIEnv* jni_env, jbyteArray* cfg_bytes);
+
+/// Validates the transport security of the connection to the HBO Redis/Valkey cache.
+/// Does nothing unless --hbo_cache_backend=redis and --hbo_cache_redis_enable_ssl is
+/// false. Then, if --hbo_cache_redis_password_cmd is set, returns an error since the
+/// password would be sent over the network in the clear, unless
+/// --hbo_cache_redis_password_in_clear_ok is set, in which case only a warning is
+/// logged. If no password is configured, a warning is logged that HBO data is sent
+/// unencrypted. The password command is not executed by this check.
+Status ValidateHboCacheRedisTransport();
 }
 
 #endif

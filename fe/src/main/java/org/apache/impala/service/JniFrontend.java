@@ -19,6 +19,7 @@ package org.apache.impala.service;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Preconditions;
+import com.google.common.base.Throwables;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.hadoop.conf.Configuration;
@@ -60,12 +61,14 @@ import org.apache.impala.service.Frontend.PlanCtx;
 import org.apache.impala.thrift.TBackendGflags;
 import org.apache.impala.thrift.TBuildTestDescriptorTableParams;
 import org.apache.impala.thrift.TCatalogObject;
+import org.apache.impala.thrift.TCatalogOpRequest;
 import org.apache.impala.thrift.TCivilTime;
 import org.apache.impala.thrift.TDescribeDbParams;
 import org.apache.impala.thrift.TDescribeHistoryParams;
 import org.apache.impala.thrift.TDescribeResult;
 import org.apache.impala.thrift.TDescribeTableParams;
 import org.apache.impala.thrift.TDescriptorTable;
+import org.apache.impala.thrift.TErrorCode;
 import org.apache.impala.thrift.TExecRequest;
 import org.apache.impala.thrift.TFunctionCategory;
 import org.apache.impala.thrift.TGetAllHadoopConfigsResponse;
@@ -83,6 +86,8 @@ import org.apache.impala.thrift.TGetMetadataTablesParams;
 import org.apache.impala.thrift.TGetTableHistoryResult;
 import org.apache.impala.thrift.TGetTablesParams;
 import org.apache.impala.thrift.TGetTablesResult;
+import org.apache.impala.thrift.THboBackendType;
+import org.apache.impala.thrift.THistoricalStatsUpdate;
 import org.apache.impala.thrift.TIcebergDdlExecRequest;
 import org.apache.impala.thrift.TIcebergDmlFinalizeRequest;
 import org.apache.impala.thrift.TLoadDataReq;
@@ -93,15 +98,14 @@ import org.apache.impala.thrift.TQueryCompleteContext;
 import org.apache.impala.thrift.TQueryCtx;
 import org.apache.impala.thrift.TResultSet;
 import org.apache.impala.thrift.TSessionState;
-import org.apache.impala.thrift.THistoricalStatsUpdate;
-import org.apache.impala.thrift.TShowFilesParams;
-import org.apache.impala.thrift.TShowGrantPrincipalParams;
-import org.apache.impala.thrift.TCatalogOpRequest;
 import org.apache.impala.thrift.TShowCurrentGroupsParams;
 import org.apache.impala.thrift.TShowCurrentGroupsResult;
+import org.apache.impala.thrift.TShowFilesParams;
+import org.apache.impala.thrift.TShowGrantPrincipalParams;
 import org.apache.impala.thrift.TShowRolesParams;
 import org.apache.impala.thrift.TShowStatsOp;
 import org.apache.impala.thrift.TShowStatsParams;
+import org.apache.impala.thrift.TStatus;
 import org.apache.impala.thrift.TStringLiteral;
 import org.apache.impala.thrift.TTableName;
 import org.apache.impala.thrift.TUniqueId;
@@ -1061,6 +1065,27 @@ public class JniFrontend {
    */
   public @Nonnull String clearHboStats() {
     return HistoricalStats.INSTANCE.clearCache();
+  }
+
+  /**
+   * Verifies that the configured HBO cache backend is reachable and usable.
+   * @return a serialized TStatus.
+   */
+  public byte[] verifyHboCacheConnectivity() throws ImpalaException {
+    TStatus status = new TStatus(TErrorCode.OK, Collections.emptyList());
+    if (BackendConfig.INSTANCE.getHboCacheBackend() == THboBackendType.REDIS) {
+      try {
+        HistoricalStats.INSTANCE.verifyCacheBackendConnectivity();
+      } catch (Throwable t) {
+        // The first message is the error message and the rest are details (see
+        // StatusFromThrift() in the backend).
+        status = new TStatus(TErrorCode.INTERNAL_ERROR, Lists.newArrayList(
+            "HBO Redis cache is unreachable or misconfigured: "
+                + Throwables.getRootCause(t),
+            JniUtil.throwableToStackTrace(t)));
+      }
+    }
+    return JniUtil.serializeToThrift(status);
   }
 
   /**

@@ -95,6 +95,12 @@ RUN_VALKEY = 'run_valkey'
 VALKEY_CONTAINER = 'valkey_container'
 VALKEY_PORT = 'valkey_port'
 VALKEY_PASSWORD = 'valkey_password'
+# Optional TLS overrides: when valkey_tls=True the container listens for TLS (on
+# valkey_port) using the given cert/key/CA PEM files, and probes connect over TLS.
+VALKEY_TLS = 'valkey_tls'
+VALKEY_TLS_CERT_FILE = 'valkey_tls_cert_file'
+VALKEY_TLS_KEY_FILE = 'valkey_tls_key_file'
+VALKEY_TLS_CA_FILE = 'valkey_tls_ca_file'
 
 # Args that accept additional formatting to supply temporary dir path.
 ACCEPT_FORMATTING = set([IMPALAD_ARGS, CATALOGD_ARGS, IMPALA_LOG_DIR])
@@ -193,7 +199,9 @@ class CustomClusterTestSuite(ImpalaTestSuite):
       expect_startup_fail=False, disable_log_buffering=False, log_symlinks=False,
       workload_mgmt=False, force_restart=False, custom_core_site_dir=None,
       admissiond_args=None, run_trino=False, run_valkey=False,
-      valkey_container=None, valkey_port=None, valkey_password=None):
+      valkey_container=None, valkey_port=None, valkey_password=None,
+      valkey_tls=False, valkey_tls_cert_file=None, valkey_tls_key_file=None,
+      valkey_tls_ca_file=None):
     """Records arguments to be passed to a cluster by adding them to the decorated
     method's func_dict"""
     args = dict()
@@ -255,6 +263,14 @@ class CustomClusterTestSuite(ImpalaTestSuite):
       args[VALKEY_PORT] = valkey_port
     if valkey_password is not None:
       args[VALKEY_PASSWORD] = valkey_password
+    if valkey_tls:
+      args[VALKEY_TLS] = True
+    if valkey_tls_cert_file is not None:
+      args[VALKEY_TLS_CERT_FILE] = valkey_tls_cert_file
+    if valkey_tls_key_file is not None:
+      args[VALKEY_TLS_KEY_FILE] = valkey_tls_key_file
+    if valkey_tls_ca_file is not None:
+      args[VALKEY_TLS_CA_FILE] = valkey_tls_ca_file
 
     def merge_args(args_first, args_last):
       result = args_first.copy()
@@ -359,6 +375,11 @@ class CustomClusterTestSuite(ImpalaTestSuite):
       kwargs['port'] = args[VALKEY_PORT]
     if args.get(VALKEY_PASSWORD) is not None:
       kwargs['password'] = args[VALKEY_PASSWORD]
+    if args.get(VALKEY_TLS):
+      kwargs['tls'] = True
+      kwargs['tls_cert_file'] = args.get(VALKEY_TLS_CERT_FILE)
+      kwargs['tls_key_file'] = args.get(VALKEY_TLS_KEY_FILE)
+      kwargs['tls_ca_file'] = args.get(VALKEY_TLS_CA_FILE)
     cls.valkey = ValkeyCluster(**kwargs)
     cls.valkey.start()
     cls.valkey.flush_all()

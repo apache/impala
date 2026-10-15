@@ -82,6 +82,7 @@
 #include "service/query-state-record.h"
 #include "service/workload-management-worker.h"
 #include "util/auth-util.h"
+#include "util/backend-gflag-util.h"
 #include "util/coding-util.h"
 #include "util/common-metrics.h"
 #include "util/cpu-info.h"
@@ -546,6 +547,26 @@ ImpalaServer::ImpalaServer(ExecEnv* exec_env)
     if (FLAGS_abort_on_config_error) {
       CLEAN_EXIT_WITH_ERROR(
           "Aborting Impala Server startup due to improper configuration");
+    }
+  }
+
+  // Fail fast if HBO cache is unreachable or misconfigured, rather than silently
+  // degrading HBO. Only coordinators use the HBO cache for planning.
+  if (FLAGS_is_coordinator) {
+    // Refuse to send the HBO Redis password in the clear to a remote host.
+    status = ValidateHboCacheRedisTransport();
+    if (!status.ok()) {
+      LOG(ERROR) << status.GetDetail();
+      CLEAN_EXIT_WITH_ERROR("Aborting Impala Server startup: HBO cache Redis/Valkey "
+          "password would be sent in the clear");
+    }
+    status = exec_env_->frontend()->VerifyHboCacheConnectivity();
+    if (!status.ok()) {
+      LOG(ERROR) << status.GetDetail();
+      if (FLAGS_abort_on_config_error) {
+        CLEAN_EXIT_WITH_ERROR(
+            "Aborting Impala Server startup: HBO cache is unreachable or misconfigured");
+      }
     }
   }
 

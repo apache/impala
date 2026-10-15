@@ -129,5 +129,10 @@ public class InMemoryCacheBackend implements CacheBackend {
   public String getStats() {
     return cache_.stats().toString();
   }
+
+  @Override
+  public void verifyConnectivity() {
+    // Local in-memory cache is always usable.
+  }
 }
 

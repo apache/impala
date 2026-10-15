@@ -409,4 +409,10 @@ struct TBackendGflags {
   187: required i32 hbo_cache_redis_max_connections
 
   188: required i32 hbo_cache_redis_ttl_seconds
+
+  189: required bool hbo_cache_redis_enable_ssl
+
+  190: required string hbo_cache_redis_ssl_trusted_certificate_file
+
+  191: required string trusted_certificate_file
 }

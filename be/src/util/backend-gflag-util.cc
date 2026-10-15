@@ -55,6 +55,7 @@ DECLARE_string(authorized_proxy_group_config);
 DECLARE_bool(enable_shell_based_groups_mapping_support);
 DECLARE_string(catalog_topic_mode);
 DECLARE_string(kudu_master_hosts);
+DECLARE_string(trusted_certificate_file);
 DECLARE_bool(enable_kudu_impala_hms_check);
 DECLARE_string(reserved_words_version);
 DECLARE_double(max_filter_error_rate);
@@ -402,8 +403,29 @@ DEFINE_string(hbo_cache_redis_password_cmd, "",
     "A Unix command whose output returns the password of the Redis/Valkey server for "
     "the HBO cache. The output of the command will be truncated to 1024 bytes and "
     "trimmed of trailing whitespace. Empty means no authentication. Only used when "
-    "--hbo_cache_backend=redis.");
+    "--hbo_cache_backend=redis. Without --hbo_cache_redis_enable_ssl=true, the password "
+    "would be sent over the network in the clear, so startup fails unless "
+    "--hbo_cache_redis_password_in_clear_ok is set.");
 TAG_FLAG(hbo_cache_redis_password_cmd, sensitive);
+
+DEFINE_bool(hbo_cache_redis_password_in_clear_ok, false,
+    "If set, will allow the Redis/Valkey password of the HBO cache (obtained from "
+    "--hbo_cache_redis_password_cmd) to be sent in the clear (without TLS/SSL) over "
+    "the network. This option should not be used in production environments. Only "
+    "used when --hbo_cache_backend=redis.");
+
+DEFINE_bool(hbo_cache_redis_enable_ssl, false,
+    "Whether to connect to the Redis/Valkey HBO cache server over TLS. When true, the "
+    "server certificate is validated (and its hostname verified) against the CA "
+    "certificate(s) in --hbo_cache_redis_ssl_trusted_certificate_file if set, else "
+    "--trusted_certificate_file if set, else the JVM default truststore. Only used when "
+    "--hbo_cache_backend=redis.");
+
+DEFINE_string(hbo_cache_redis_ssl_trusted_certificate_file, "",
+    "Path to a file containing the CA certificate(s), in PEM format, to trust when "
+    "validating the Redis/Valkey HBO cache server's certificate. Empty means use "
+    "--trusted_certificate_file if it is set, else the JVM default truststore. Only used "
+    "when --hbo_cache_backend=redis and --hbo_cache_redis_enable_ssl=true.");
 
 using strings::Substitute;
 
@@ -504,6 +526,34 @@ DEFINE_validator(hbo_cache_redis_db, &ValidateNonnegativeInt32);
 DEFINE_validator(hbo_cache_redis_max_connections, &ValidatePositiveInt32);
 DEFINE_validator(hbo_cache_redis_ttl_seconds, &ValidateNonnegativeInt32);
 DEFINE_validator(unregistration_thread_pool_size, &ValidatePositiveInt32);
+
+Status ValidateHboCacheRedisTransport() {
+  THboBackendType::type backend;
+  if (!ParseHboCacheBackend(FLAGS_hbo_cache_backend, &backend)
+      || backend != THboBackendType::REDIS || FLAGS_hbo_cache_redis_enable_ssl) {
+    return Status::OK();
+  }
+
+  const string host_port =
+      Substitute("$0:$1", FLAGS_hbo_cache_redis_host, FLAGS_hbo_cache_redis_port);
+  if (!FLAGS_hbo_cache_redis_password_cmd.empty()) {
+    if (!FLAGS_hbo_cache_redis_password_in_clear_ok) {
+      return Status(Substitute("HBO Redis/Valkey cache password "
+          "(obtained from --hbo_cache_redis_password_cmd) would be sent over the network "
+          "in the clear to $0. Enable TLS with --hbo_cache_redis_enable_ssl=true, or, in "
+          "non-production environments, specify "
+          "--hbo_cache_redis_password_in_clear_ok=true.", host_port));
+    }
+    LOG(WARNING) << Substitute("HBO Redis/Valkey cache password is being used, but "
+        "without TLS to $0. THE PASSWORD WILL GO OVER THE NETWORK IN THE CLEAR.",
+        host_port);
+  } else {
+    LOG(WARNING) << Substitute("HBO Redis/Valkey cache backend at $0 is used with TLS "
+        "disabled (--hbo_cache_redis_enable_ssl=false). HBO data will be sent over the "
+        "network unencrypted.", host_port);
+  }
+  return Status::OK();
+}
 
 Status GetConfigFromCommand(const string& flag_cmd, string& result) {
   result.clear();
@@ -753,6 +803,10 @@ Status PopulateThriftBackendGflags(TBackendGflags& cfg) {
   cfg.__set_hbo_cache_redis_db(FLAGS_hbo_cache_redis_db);
   cfg.__set_hbo_cache_redis_max_connections(FLAGS_hbo_cache_redis_max_connections);
   cfg.__set_hbo_cache_redis_ttl_seconds(FLAGS_hbo_cache_redis_ttl_seconds);
+  cfg.__set_hbo_cache_redis_enable_ssl(FLAGS_hbo_cache_redis_enable_ssl);
+  cfg.__set_hbo_cache_redis_ssl_trusted_certificate_file(
+      FLAGS_hbo_cache_redis_ssl_trusted_certificate_file);
+  cfg.__set_trusted_certificate_file(FLAGS_trusted_certificate_file);
   cfg.__set_unregistration_thread_pool_size(FLAGS_unregistration_thread_pool_size);
   cfg.__set_cte_suggester_class(FLAGS_cte_suggester_class);
   cfg.__set_avro_schema_url_allowed_schemes(FLAGS_avro_schema_url_allowed_schemes);

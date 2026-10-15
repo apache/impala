@@ -56,5 +56,12 @@ public interface CacheBackend {
    * @return A human-readable string with cache statistics
    */
   String getStats();
+
+  /**
+   * Actively verify that the backend is usable, performing any network round-trip the
+   * backend needs.
+   * @throws Exception if the backend is unreachable or misconfigured.
+   */
+  void verifyConnectivity() throws Exception;
 }
 

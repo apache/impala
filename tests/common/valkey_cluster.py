@@ -21,6 +21,7 @@
 import logging
 import os
 import socket
+import ssl
 import subprocess
 import time
 
@@ -50,14 +51,29 @@ class ValkeyCluster(object):
   """Lifecycle helper for the Valkey Docker container."""
 
   def __init__(self, container=VALKEY_CONTAINER_NAME, host=VALKEY_HOST,
-               port=VALKEY_PORT, image=VALKEY_IMAGE, password=VALKEY_PASSWORD):
+               port=VALKEY_PORT, image=VALKEY_IMAGE, password=VALKEY_PASSWORD,
+               tls=False, tls_cert_file=None, tls_key_file=None, tls_ca_file=None,
+               tls_mount_dir=None):
     self.container = container
     self.host = host
+    # For a TLS instance this is the TLS listen port (the plaintext port is disabled).
     self.port = port
     self.image = image
     # When non-empty, the server requires this password (--requirepass) and every probe
     # authenticates with it before issuing a command.
     self.password = password
+    # When True the server listens for TLS on self.port and probes connect over TLS,
+    # verifying the server certificate against tls_ca_file. The cert/key/CA files are
+    # absolute host paths bind-mounted into the container at the same path.
+    self.tls = tls
+    self.tls_cert_file = tls_cert_file
+    self.tls_key_file = tls_key_file
+    self.tls_ca_file = tls_ca_file
+    # Host directory bind-mounted read-only into the container so the cert/key/CA paths
+    # resolve inside it. Defaults to the common parent of the cert files when not given.
+    self.tls_mount_dir = tls_mount_dir
+    if self.tls and self.tls_mount_dir is None and self.tls_cert_file is not None:
+      self.tls_mount_dir = os.path.dirname(self.tls_cert_file)
     # True only if start() actually started the container, so teardown does not stop a
     # container that a developer had already running.
     self.started_by_us = False
@@ -101,8 +117,18 @@ class ValkeyCluster(object):
       script = os.path.join(IMPALA_HOME, 'testdata/bin/run-valkey.sh')
       env = dict(os.environ)
       env['IMPALA_VALKEY_CONTAINER'] = self.container
-      env['IMPALA_VALKEY_PORT'] = str(self.port)
       env['IMPALA_VALKEY_PASSWORD'] = self.password
+      if self.tls:
+        # TLS-only instance: pass the TLS port (run-valkey.sh disables the plaintext
+        # port) and the cert material to mount.
+        env['IMPALA_VALKEY_TLS_PORT'] = str(self.port)
+        env['IMPALA_VALKEY_TLS_CERT_FILE'] = self.tls_cert_file
+        env['IMPALA_VALKEY_TLS_KEY_FILE'] = self.tls_key_file
+        env['IMPALA_VALKEY_TLS_CA_FILE'] = self.tls_ca_file
+        if self.tls_mount_dir:
+          env['IMPALA_VALKEY_TLS_MOUNT_DIR'] = self.tls_mount_dir
+      else:
+        env['IMPALA_VALKEY_PORT'] = str(self.port)
       try:
         subprocess.check_call([script], cwd=IMPALA_HOME, env=env, close_fds=True)
         self.started_by_us = True
@@ -143,18 +169,33 @@ class ValkeyCluster(object):
     the image ships. When a password is configured, AUTH is sent first on the same
     connection; if it is rejected None is returned (the reply is not +OK)."""
     timeout_s = kwargs.pop('timeout_s', 2)
+    s = None
     try:
-      with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.settimeout(timeout_s)
-        s.connect((self.host, self.port))
-        if self.password:
-          s.sendall(('AUTH ' + self.password + '\r\n').encode('ascii'))
-          if not s.recv(256).startswith(b'+OK'):
-            return None
-        s.sendall((' '.join(args) + '\r\n').encode('ascii'))
-        return s.recv(256)
+      s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+      s.settimeout(timeout_s)
+      s.connect((self.host, self.port))
+      # For a TLS instance, wrap the socket and verify the server certificate against the
+      # configured CA (this also exercises the server's TLS setup during the readiness
+      # probe, catching a broken cert/key before any test runs). ssl.SSLError is an
+      # OSError subclass, so a handshake failure is handled by the except below.
+      if self.tls:
+        ctx = ssl.create_default_context(cafile=self.tls_ca_file)
+        s = ctx.wrap_socket(s, server_hostname=self.host)
+      if self.password:
+        s.sendall(('AUTH ' + self.password + '\r\n').encode('ascii'))
+        if not s.recv(256).startswith(b'+OK'):
+          return None
+      s.sendall((' '.join(args) + '\r\n').encode('ascii'))
+      return s.recv(256)
     except OSError:
       return None
+    finally:
+      # Close the (possibly TLS-wrapped) socket exactly once.
+      if s is not None:
+        try:
+          s.close()
+        except OSError:
+          pass
 
   def ping(self):
     """Return True if the server answers PING with +PONG."""

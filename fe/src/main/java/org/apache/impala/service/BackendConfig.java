@@ -672,6 +672,18 @@ public class BackendConfig {
     return backendCfg_.hbo_cache_redis_ttl_seconds;
   }
 
+  public boolean getHboCacheRedisEnableSsl() {
+    return backendCfg_.hbo_cache_redis_enable_ssl;
+  }
+
+  public String getHboCacheRedisSslTrustedCertificateFile() {
+    return backendCfg_.hbo_cache_redis_ssl_trusted_certificate_file;
+  }
+
+  public String getTrustedCertificateFile() {
+    return backendCfg_.trusted_certificate_file;
+  }
+
   public int getUnregistrationThreadPoolSize() {
     return backendCfg_.unregistration_thread_pool_size;
   }
