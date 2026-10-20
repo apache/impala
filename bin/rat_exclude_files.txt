@@ -96,7 +96,6 @@ bin/llvm/*
 # example README, INSTALL files. The expectation is that these files make it obvious which
 # product they relate to."
 be/src/testutil/certificates-info.txt
-bin/README-RUNNING-BENCHMARKS
 LOGS.md
 README*.md
 */README
