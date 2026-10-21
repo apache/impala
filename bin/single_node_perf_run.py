@@ -98,6 +98,16 @@
 #   --max_profiles=MAX_PROFILES
 #                         maximum number of runtime profiles to keep per query
 #                         (the first N iterations). Default: no limit
+#   --cpu_threads_per_impalad=N
+#                         pin each impalad to its own N CPU threads. The
+#                         minicluster (if started with --start_minicluster),
+#                         catalogd, statestored and admissiond are pinned to
+#                         the remaining CPU threads. Both git hashes must
+#                         include IMPALA-13329, because the checked-out
+#                         start-impala-cluster.py does the pinning.
+#   --available_cpus=CPUS
+#                         CPUs usable for pinning, in taskset format (e.g.
+#                         '0-7,16'). Requires --cpu_threads_per_impalad.
 
 from tempfile import mkdtemp
 
@@ -109,6 +119,7 @@ import subprocess
 import textwrap
 
 from tests.common.test_dimensions import TableFormatInfo
+from tests.util.cpu_pinning import check_pinning_options, compute_cpu_assignment
 
 IMPALA_HOME = os.environ["IMPALA_HOME"]
 IMPALA_PERF_RESULTS = os.path.join(IMPALA_HOME, "perf_results")
@@ -164,9 +175,25 @@ def build(git_hash, options):
   configured_call(buildall)
 
 
-def start_minicluster():
+def compute_cpu_pinning(options):
+  """Returns (available_cpus, other_cpus) as cpulist strings. 'available_cpus' is the
+  resolved set of CPUs usable for pinning and 'other_cpus' is the set that
+  start-impala-cluster.py gives to catalogd, statestored and admissiond. The minicluster
+  is pinned to 'other_cpus' as well. Raises ValueError if the CPUs can't be divided."""
+  available_cpus, assignment = compute_cpu_assignment(options.available_cpus,
+      get_cluster_size(options), options.num_coordinators,
+      options.use_exclusive_coordinators, options.cpu_threads_per_impalad)
+  return available_cpus, assignment.other_cpus
+
+
+def start_minicluster(options):
   configured_call(["{0}/bin/create-test-configuration.sh".format(IMPALA_HOME)])
-  configured_call(["{0}/testdata/bin/run-all.sh".format(IMPALA_HOME)])
+  run_all = ["{0}/testdata/bin/run-all.sh".format(IMPALA_HOME)]
+  if options.cpu_pinning is not None:
+    # CPU affinity is inherited, so this pins every service run-all.sh starts.
+    _, other_cpus = options.cpu_pinning
+    run_all = ["taskset", "-c", other_cpus] + run_all
+  configured_call(run_all)
 
 
 def get_cluster_size(options):
@@ -218,6 +245,13 @@ def start_impala(options):
          str(get_cluster_size(options)), "-c", str(options.num_coordinators)]
   if options.use_exclusive_coordinators:
     cmd += ["--use_exclusive_coordinators"]
+  if options.cpu_pinning is not None:
+    # Pass the resolved CPU list so start-impala-cluster.py computes the same
+    # assignment as compute_cpu_pinning(). This requires the checked-out
+    # start-impala-cluster.py to support CPU pinning (IMPALA-13329).
+    available_cpus, _ = options.cpu_pinning
+    cmd += ["--cpu_threads_per_impalad={0}".format(options.cpu_threads_per_impalad),
+            "--available_cpus={0}".format(available_cpus)]
   configured_call(
       cmd + ["--impalad_args={0}".format(arg) for arg in options.impalad_args])
 
@@ -378,7 +412,7 @@ def perf_ab_test(options, args):
   restore_workloads(workload_dir)
 
   if options.start_minicluster:
-    start_minicluster()
+    start_minicluster(options)
 
   if options.load:
     start_impala(options)
@@ -499,6 +533,19 @@ def parse_options():
                       help="maximum number of runtime profiles to keep per query (the "
                       "first N iterations). Default: no limit")
 
+  parser.add_argument("--cpu_threads_per_impalad", type=int, default=None,
+                      help="If set, pin each impalad to its own set of this many CPU "
+                      "threads using taskset. The minicluster (when started with "
+                      "--start_minicluster), catalogd, statestored and admissiond are "
+                      "pinned to the CPU threads not used by any impalad. See "
+                      "start-impala-cluster.py for restrictions. Both git hashes must "
+                      "include IMPALA-13329, since the checked-out "
+                      "start-impala-cluster.py does the pinning.")
+  parser.add_argument("--available_cpus", default=None,
+                      help="Only used with --cpu_threads_per_impalad. List of CPUs that "
+                      "may be used, in the format used by taskset (e.g. '0-7,16'). "
+                      "Defaults to the CPUs this process is allowed to run on.")
+
   options = parser.parse_args()
 
   if options.num_coordinators < 1:
@@ -511,6 +558,28 @@ def parse_options():
   args = [options.git_hash_A]
   if options.git_hash_B:
     args.append(options.git_hash_B)
+
+  # (available_cpus, other_cpus) from compute_cpu_pinning(), or None if CPU pinning is
+  # disabled. Computed once here so every use sees the same assignment.
+  options.cpu_pinning = None
+  try:
+    pinning_enabled = check_pinning_options(options.cpu_threads_per_impalad,
+        options.available_cpus)
+  except ValueError as e:
+    raise Exception(str(e))
+  if pinning_enabled:
+    # Fail now, before any builds or checkouts, if the CPUs can't be divided.
+    try:
+      options.cpu_pinning = compute_cpu_pinning(options)
+    except ValueError as e:
+      raise Exception("Unable to assign CPUs: {0}".format(e))
+    available_cpus, other_cpus = options.cpu_pinning
+    print("CPU pinning: available CPUs {0}; minicluster, catalogd, statestored and "
+          "admissiond use CPUs {1}".format(available_cpus, other_cpus))
+    if not options.start_minicluster:
+      print("NOTE: --start_minicluster is not set, so the existing minicluster will "
+            "not be pinned.")
+
   return options, args
 
 

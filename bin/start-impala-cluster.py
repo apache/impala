@@ -31,6 +31,8 @@ import sys
 from time import sleep, time
 from optparse import OptionParser, SUPPRESS_HELP
 from subprocess import call, check_call, check_output
+from tests.util.cpu_pinning import (check_pinning_options, compute_cpu_assignment,
+    format_cpu_list, parse_cpu_list)
 from tests.common.environ import build_flavor_timeout, ENABLE_BEESWAX, IMPALA_MALLOC_IMPL
 from tests.common.impala_cluster import (ImpalaCluster, DEFAULT_BEESWAX_PORT,
     DEFAULT_HS2_PORT, DEFAULT_KRPC_PORT, DEFAULT_HS2_HTTP_PORT,
@@ -245,6 +247,26 @@ parser.add_option("--catalog_init_delays", dest="catalog_init_delays", default="
 # The ith group of options is applied to the ith impalad.
 parser.add_option("--per_impalad_args", dest="per_impalad_args", type="string",
                   default="", help=SUPPRESS_HELP)
+parser.add_option("--cpu_threads_per_impalad", dest="cpu_threads_per_impalad",
+                  type="int", default=None,
+                  help="If set, pin each impalad to its own set of this many CPU "
+                  "threads using taskset. Must be a multiple of the number of "
+                  "hyperthreads per core, and all CPUs used must come from cores with "
+                  "the same number of hyperthreads. catalogd, statestored, and "
+                  "admissiond are pinned to the CPUs of the exclusive coordinators or, "
+                  "if there are none, to the CPU threads not used by any impalad (at "
+                  "least one must remain). Not supported with --docker_network. "
+                  "When adding impalads with --add_executors or --add_impalads, the "
+                  "new impalads take the next unused CPU slots, which assumes the "
+                  "existing impalads were started with the same "
+                  "--cpu_threads_per_impalad and --available_cpus and none have died. "
+                  "Existing daemons are never re-pinned.")
+parser.add_option("--available_cpus", dest="available_cpus", default=None,
+                  help="Only used with --cpu_threads_per_impalad. List of CPUs that "
+                  "may be used by the daemons, in the format used by taskset (e.g. "
+                  "'0-7,16'). Defaults to the CPUs this process is allowed to run on. "
+                  "Pass the same value on every invocation against a cluster, "
+                  "including when adding impalads.")
 
 options, args = parser.parse_args()
 
@@ -263,6 +285,10 @@ KUDU_RPC_TIMEOUT = build_flavor_timeout(0, slow_build_timeout=60000)
 # HTTP connections don't keep alive their associated sessions. We increase the timeout
 # during builds to make spurious session expiration less likely.
 DISCONNECTED_SESSION_TIMEOUT = 60 * 60 * 6
+
+# CpuAssignment from compute_cpu_assignment() or None if CPU pinning is disabled. Set by
+# init_cpu_assignment().
+CPU_ASSIGNMENT = None
 
 # Directory where TLS certificates are located.
 CERT_DIR = "{}/be/src/testutil".format(os.environ['IMPALA_HOME'])
@@ -301,15 +327,31 @@ def print_actual_log_file(log_symlink, timeout=5):
     sleep(1)
 
 
-def run_daemon_with_options(daemon_binary, args, output_file, jvm_debug_port=None):
-  """Wrapper around run_daemon() with options determined from command-line options."""
+def run_daemon_with_options(daemon_binary, args, output_file, jvm_debug_port=None,
+    cpu_list=None):
+  """Wrapper around run_daemon() with options determined from command-line options.
+  'cpu_list' optionally pins the daemon to the given CPUs."""
   env_vars = {"JAVA_TOOL_OPTIONS": build_java_tool_options(jvm_debug_port)}
   if options.env_vars is not None:
     for kv in options.env_vars.split():
       k, v = kv.split('=')
       env_vars[k] = v
   run_daemon(daemon_binary, args, build_type=options.build_type, env_vars=env_vars,
-      output_file=output_file)
+      output_file=output_file, cpu_list=cpu_list)
+
+
+def impalad_cpus(i):
+  """Returns the CPUs to pin impalad 'i' to, or None."""
+  if CPU_ASSIGNMENT is None:
+    return None
+  return CPU_ASSIGNMENT.impalad_cpus[i]
+
+
+def other_daemon_cpus():
+  """Returns the CPUs to pin catalogd, statestored and admissiond to, or None."""
+  if CPU_ASSIGNMENT is None:
+    return None
+  return CPU_ASSIGNMENT.other_cpus
 
 
 def build_java_tool_options(jvm_debug_port=None):
@@ -897,7 +939,8 @@ class MiniClusterOperations(object):
       LOG.info("Starting State Store logging to {0}".format(log_symlink))
       output_file = os.path.join(
           options.log_dir, "{service_name}-out.log".format(service_name=service_name))
-      run_daemon_with_options("statestored", statestored_arg_lists[i], output_file)
+      run_daemon_with_options("statestored", statestored_arg_lists[i], output_file,
+          cpu_list=other_daemon_cpus())
       if not check_process_exists("statestored", 10):
         raise RuntimeError("Unable to start statestored. Check log or file permissions"
                            " for more details.")
@@ -918,7 +961,8 @@ class MiniClusterOperations(object):
       output_file = os.path.join(
           options.log_dir, "{service_name}-out.log".format(service_name=service_name))
       run_daemon_with_options("catalogd", catalogd_arg_lists[i], output_file,
-          jvm_debug_port=DEFAULT_CATALOGD_JVM_DEBUG_PORT + i)
+          jvm_debug_port=DEFAULT_CATALOGD_JVM_DEBUG_PORT + i,
+          cpu_list=other_daemon_cpus())
       if not check_process_exists("catalogd", 10):
         raise RuntimeError("Unable to start catalogd. Check log or file permissions"
                            " for more details.")
@@ -928,7 +972,8 @@ class MiniClusterOperations(object):
     log_symlink = os.path.join(options.log_dir, "admissiond.INFO")
     LOG.info("Starting Admission Control Service logging to {0}".format(log_symlink))
     output_file = os.path.join(options.log_dir, "admissiond-out.log")
-    run_daemon_with_options("admissiond", build_admissiond_arg_list(), output_file)
+    run_daemon_with_options("admissiond", build_admissiond_arg_list(), output_file,
+        cpu_list=other_daemon_cpus())
     if not check_process_exists("admissiond", 10):
       raise RuntimeError("Unable to start admissiond. Check log or file permissions"
                          " for more details.")
@@ -958,7 +1003,8 @@ class MiniClusterOperations(object):
       output_file = os.path.join(
           options.log_dir, "{service_name}-out.log".format(service_name=service_name))
       run_daemon_with_options("impalad", impalad_arg_lists[i - start_idx],
-          jvm_debug_port=DEFAULT_IMPALAD_JVM_DEBUG_PORT + i, output_file=output_file)
+          jvm_debug_port=DEFAULT_IMPALAD_JVM_DEBUG_PORT + i, output_file=output_file,
+          cpu_list=impalad_cpus(i))
       self.log_symlinks.append(log_symlink)
 
 
@@ -1287,6 +1333,72 @@ def validate_options():
         "Cannot perform individual component restarts using an in-process cluster")
       sys.exit(1)
 
+  try:
+    pinning_enabled = check_pinning_options(options.cpu_threads_per_impalad,
+        options.available_cpus)
+  except ValueError as e:
+    LOG.error(str(e))
+    sys.exit(1)
+  if pinning_enabled and not options.kill_only:
+    if options.docker_network is not None:
+      LOG.error("CPU pinning is not supported with --docker_network")
+      sys.exit(1)
+    if not (options.add_executors or options.add_impalads):
+      # Fail before any daemons are killed. The add modes depend on the number of
+      # existing impalads, so they are validated when that is known.
+      init_cpu_assignment(options.cluster_size)
+
+
+def init_cpu_assignment(total_impalads):
+  """Sets CPU_ASSIGNMENT for a cluster of 'total_impalads' impalads if CPU pinning is
+  enabled, exiting with an error if it is not possible to divide up the CPUs."""
+  global CPU_ASSIGNMENT
+  if options.cpu_threads_per_impalad is None:
+    return
+  try:
+    _, CPU_ASSIGNMENT = compute_cpu_assignment(options.available_cpus, total_impalads,
+        options.num_coordinators, options.use_exclusive_coordinators,
+        options.cpu_threads_per_impalad)
+  except ValueError as e:
+    LOG.error("Unable to assign CPUs: {0}".format(e))
+    sys.exit(1)
+  for i, cpus in enumerate(CPU_ASSIGNMENT.impalad_cpus):
+    LOG.info("impalad {0} pinned to CPUs {1}".format(i, cpus))
+  LOG.info("catalogd, statestored and admissiond pinned to CPUs {0}".format(
+      CPU_ASSIGNMENT.other_cpus))
+
+
+def warn_if_existing_pinning_mismatch(existing_impalads):
+  """When adding impalads to a cluster with CPU pinning enabled, warns about running
+  impalads whose CPU affinity differs from the slot that the current options assign to
+  them. New impalads are given the slots after the existing ones, so a mismatch means
+  they could share CPUs with an existing impalad. Impalad N is identified by its krpc
+  port (DEFAULT_KRPC_PORT + N)."""
+  if CPU_ASSIGNMENT is None:
+    return
+  indices = set()
+  for impalad in existing_impalads:
+    idx = impalad.service.krpc_port - DEFAULT_KRPC_PORT
+    indices.add(idx)
+    pid = impalad.get_pid()
+    if pid is None or not 0 <= idx < len(CPU_ASSIGNMENT.impalad_cpus):
+      continue
+    try:
+      actual = os.sched_getaffinity(pid)
+    except OSError:
+      continue
+    expected = parse_cpu_list(CPU_ASSIGNMENT.impalad_cpus[idx])
+    if actual != expected:
+      LOG.warning("Existing impalad {0} is pinned to CPUs {1}, but the current "
+          "--cpu_threads_per_impalad/--available_cpus assign it CPUs {2}. Use the same "
+          "options as the original start, otherwise new impalads may share CPUs with "
+          "existing ones.".format(idx, format_cpu_list(actual),
+              format_cpu_list(expected)))
+  if indices != set(range(len(existing_impalads))):
+    LOG.warning("Existing impalads are not numbered 0..{0} (found {1}). New impalads "
+        "are pinned as if they were, so they may overlap CPUs of running impalads."
+        .format(len(existing_impalads) - 1, sorted(indices)))
+
 
 if __name__ == "__main__":
   logging.basicConfig(
@@ -1330,6 +1442,12 @@ if __name__ == "__main__":
 
   existing_cluster_size = len(cluster_ops.get_cluster().impalads)
   expected_cluster_size = options.cluster_size
+  if options.add_executors:
+    init_cpu_assignment(existing_cluster_size + options.cluster_size)
+  elif options.add_impalads:
+    init_cpu_assignment(existing_cluster_size + options.num_coordinators)
+  if options.add_executors or options.add_impalads:
+    warn_if_existing_pinning_mismatch(cluster_ops.get_cluster().impalads)
   num_coordinators = options.num_coordinators
   try:
     if options.restart_catalogd_only:

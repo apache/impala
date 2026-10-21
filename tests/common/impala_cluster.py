@@ -815,12 +815,14 @@ def find_user_processes(binaries):
       pass
 
 
-def run_daemon(daemon_binary, args, build_type="latest", env_vars={}, output_file=None):
+def run_daemon(daemon_binary, args, build_type="latest", env_vars={}, output_file=None,
+    cpu_list=None):
   """Starts up an impalad with the specified command line arguments. args must be a list
   of strings. An optional build_type parameter can be passed to determine the build type
   to use for the impalad instance.  Any values in the env_vars override environment
   variables inherited from this process. If output_file is specified, stdout and stderr
-  are redirected to that file.
+  are redirected to that file. If cpu_list is specified (a cpulist string such as
+  "0-3,8"), the daemon is pinned to those CPUs with taskset.
   """
   bin_path = os.path.join(IMPALA_HOME, "be", "build", build_type, "service",
                           daemon_binary)
@@ -828,6 +830,8 @@ def run_daemon(daemon_binary, args, build_type="latest", env_vars={}, output_fil
   if output_file is not None:
     redirect = "1>{0} 2>&1".format(output_file)
   cmd = [START_DAEMON_PATH, bin_path] + args
+  if cpu_list is not None:
+    cmd = ["taskset", "-c", cpu_list] + cmd
   # Use os.system() to start 'cmd' in the background via a shell so its parent will be
   # init after the shell exits. Otherwise, the parent of 'cmd' will be py.test and we
   # cannot cleanly kill it until py.test exits. In theory, Popen(shell=True) should
