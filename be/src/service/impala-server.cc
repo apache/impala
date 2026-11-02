@@ -2861,6 +2861,7 @@ void ImpalaServer::BuildLocalBackendDescriptorInternal(BackendDescriptorPB* be_d
   MachineInfoPB* machine_info = be_desc->mutable_machine_info();
   machine_info->set_cpu_model_name(CpuInfo::model_name());
   machine_info->set_cpu_num_cores(CpuInfo::num_cores());
+  machine_info->set_cpu_effective_num_cores(CpuInfo::effective_num_cores());
   machine_info->set_os_distribution(OsInfo::os_distribution());
 }
 

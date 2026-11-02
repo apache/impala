@@ -42,6 +42,10 @@ message MachineInfoPB {
 
   // OS distribution name (e.g., "Ubuntu 22.04.5 LTS", "CentOS Linux 7")
   optional string os_distribution = 3;
+
+  // Number of CPU cores that this backend can run on at the same time, after applying
+  // the CPU affinity mask and the cgroup CPU limit. See CpuInfo::effective_num_cores().
+  optional int32 cpu_effective_num_cores = 4;
 }
 
 // Structure serialised in the Impala backend topic. Each Impalad

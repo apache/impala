@@ -77,6 +77,12 @@ class CpuTestUtil {
   static void SetMaxNumCores(int max_num_cores) {
     CpuInfo::max_num_cores_ = max_num_cores;
   }
+
+  /// Set CpuInfo::effective_num_cores_ to 'effective_num_cores'. The caller is
+  /// responsible for resetting it to its original value.
+  static void SetEffectiveNumCores(int effective_num_cores) {
+    CpuInfo::effective_num_cores_ = effective_num_cores;
+  }
 };
 }
 

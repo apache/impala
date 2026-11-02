@@ -470,6 +470,10 @@ impala::CommonRuntimeCtx impala::InitCommonRuntime(int argc, char** argv, bool i
   google::ParseCommandLineFlags(&argc, &argv, true);
 
   CpuInfo::Init();
+  int cgroup_cores = 0;
+  if (CGroupUtil::FindCGroupCpuLimit(&cgroup_cores).ok()) {
+    CpuInfo::LimitEffectiveNumCores(cgroup_cores);
+  }
   DiskInfo::Init();
   MemInfo::Init();
   OsInfo::Init();

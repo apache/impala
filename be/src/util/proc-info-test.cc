@@ -15,6 +15,8 @@
 // specific language governing permissions and limitations
 // under the License.
 
+#include <limits>
+
 #include <gtest/gtest.h>
 
 #include "testutil/gtest-util.h"
@@ -55,6 +57,43 @@ TEST(CGroupInfo, ErrorHandling) {
   err = CGroupUtil::FindGlobalCGroup("fake-cgroup", &path);
   // Always fails; v2 lists an empty subsystem.
   EXPECT_FALSE(err.ok()) << err;
+}
+
+TEST(CGroupInfo, CpuQuotaToCores) {
+  EXPECT_EQ(0, CGroupUtil::CpuQuotaToCores(-1, 100000));
+  EXPECT_EQ(0, CGroupUtil::CpuQuotaToCores(0, 100000));
+  EXPECT_EQ(0, CGroupUtil::CpuQuotaToCores(100000, 0));
+  EXPECT_EQ(1, CGroupUtil::CpuQuotaToCores(1, 100000));
+  EXPECT_EQ(1, CGroupUtil::CpuQuotaToCores(100000, 100000));
+  EXPECT_EQ(2, CGroupUtil::CpuQuotaToCores(150000, 100000));
+  EXPECT_EQ(4, CGroupUtil::CpuQuotaToCores(400000, 100000));
+  EXPECT_EQ(std::numeric_limits<int>::max(),
+      CGroupUtil::CpuQuotaToCores(std::numeric_limits<int64_t>::max(), 1));
+}
+
+TEST(CGroupInfo, CpuLimit) {
+  EXPECT_NE(string::npos, CGroupUtil::DebugString().find("CPU limit (cores)="));
+  int num_cores = -1;
+  Status status = CGroupUtil::FindCGroupCpuLimit(&num_cores);
+  // The limit file does not exist if the cpu controller is not enabled for the cgroup.
+  if (!status.ok()) {
+    LOG(INFO) << "No cgroup CPU limit: " << status.GetDetail();
+    return;
+  }
+  EXPECT_GE(num_cores, 0);
+}
+
+TEST(CGroupInfo, ParseCpuMax) {
+  int num_cores = -1;
+  ASSERT_OK(CGroupUtil::ParseCpuMax("max 100000", &num_cores));
+  EXPECT_EQ(0, num_cores);
+  ASSERT_OK(CGroupUtil::ParseCpuMax("150000 100000", &num_cores));
+  EXPECT_EQ(2, num_cores);
+  EXPECT_FALSE(CGroupUtil::ParseCpuMax("", &num_cores).ok());
+  EXPECT_FALSE(CGroupUtil::ParseCpuMax("50000", &num_cores).ok());
+  EXPECT_FALSE(CGroupUtil::ParseCpuMax("abc 100000", &num_cores).ok());
+  EXPECT_FALSE(CGroupUtil::ParseCpuMax("100000 abc", &num_cores).ok());
+  EXPECT_FALSE(CGroupUtil::ParseCpuMax("1 2 3", &num_cores).ok());
 }
 
 TEST(ProcessStateInfo, Basic) {

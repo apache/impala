@@ -33,6 +33,21 @@ class CGroupUtil {
   /// CGroup v2 is used, false otherwise.
   static Status FindCGroupMemLimit(int64_t* bytes, bool* is_v2 = nullptr);
 
+  /// Determines the CPU limit of the current processes' cgroup as a number of cores,
+  /// rounded up like the JVM's container support, e.g. 1.5 cores is 2. Sets
+  /// 'num_cores' to 0 if the cgroup has no CPU limit. Does not take into account CPU
+  /// limits set on any ancestor CGroups. Returns an error if the limit file does not
+  /// exist, e.g. if the cpu controller is not enabled for the cgroup on cgroup v2.
+  static Status FindCGroupCpuLimit(int* num_cores);
+
+  /// Parses 'line', the content of a CGroup v2 cpu.max file ("$MAX $PERIOD"), into a
+  /// number of cores like FindCGroupCpuLimit().
+  static Status ParseCpuMax(const std::string& line, int* num_cores);
+
+  /// Returns the number of cores, rounded up, of a CPU quota of 'quota' per 'period'.
+  /// Returns 0, which means no limit, if 'quota' or 'period' is not positive.
+  static int CpuQuotaToCores(int64_t quota, int64_t period);
+
   /// Returns a human-readable string with information about CGroups.
   static std::string DebugString();
 

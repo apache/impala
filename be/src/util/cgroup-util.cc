@@ -206,6 +206,81 @@ Status CGroupUtil::FindCGroupMemLimit(int64_t* bytes, bool* is_v2) {
   return Status::OK();
 }
 
+// Reads the first line of the file at 'path' into 'line'.
+static Status ReadFirstLine(const string& path, string* line) {
+  ifstream file(path);
+  if (!file.is_open()) {
+    return Status(Substitute("Error opening $0: $1", path, GetStrErrMsg()));
+  }
+  getline(file, *line);
+  if (file.bad()) {
+    return Status(Substitute("Error reading $0: $1", path, GetStrErrMsg()));
+  }
+  return Status::OK();
+}
+
+// Parses 'str', read from 'path', into 'value'.
+static Status ParseInt64(const string& path, const string& str, int64_t* value) {
+  StringParser::ParseResult pr;
+  *value = StringParser::StringToInt<int64_t>(str.c_str(), str.size(), &pr);
+  if (pr != StringParser::PARSE_SUCCESS) {
+    return Status(Substitute("Failed to parse $0 as int64: '$1'", path, str));
+  }
+  return Status::OK();
+}
+
+int CGroupUtil::CpuQuotaToCores(int64_t quota, int64_t period) {
+  if (quota <= 0 || period <= 0) return 0;
+  int64_t num_cores = quota / period + (quota % period != 0 ? 1 : 0);
+  return static_cast<int>(std::min<int64_t>(num_cores, std::numeric_limits<int>::max()));
+}
+
+Status CGroupUtil::ParseCpuMax(const string& line, int* num_cores) {
+  // The line looks like "max 100000" without a limit and like "150000 100000" with a
+  // limit of 1.5 cores.
+  vector<string> fields;
+  split(fields, line, is_any_of(" "), token_compress_on);
+  if (fields.size() != 2) {
+    return Status(Substitute("Failed to parse cpu.max: '$0'", line));
+  }
+  if (fields[0] == "max") {
+    *num_cores = 0;
+    return Status::OK();
+  }
+  int64_t quota, period;
+  RETURN_IF_ERROR(ParseInt64("cpu.max", fields[0], &quota));
+  RETURN_IF_ERROR(ParseInt64("cpu.max", fields[1], &period));
+  *num_cores = CpuQuotaToCores(quota, period);
+  return Status::OK();
+}
+
+Status CGroupUtil::FindCGroupCpuLimit(int* num_cores) {
+  string mount_path, system_path, cgroup_path, line;
+  bool is_v2;
+  RETURN_IF_ERROR(FindCGroupMounts("cpu", &mount_path, &system_path, &is_v2));
+  RETURN_IF_ERROR(FindGlobalCGroup(is_v2 ? "" : "cpu", &cgroup_path));
+  if (cgroup_path.compare(0, system_path.size(), system_path) != 0) {
+    return Status(Substitute(
+        "Expected CGroup path '$0' to start with '$1'", cgroup_path, system_path));
+  }
+  cgroup_path.replace(0, system_path.size(), mount_path);
+
+  if (is_v2) {
+    RETURN_IF_ERROR(ReadFirstLine(cgroup_path + "/cpu.max", &line));
+    return ParseCpuMax(line, num_cores);
+  }
+  // CGroup v1 has no CPU limit if cpu.cfs_quota_us is -1.
+  string quota_path = cgroup_path + "/cpu.cfs_quota_us";
+  string period_path = cgroup_path + "/cpu.cfs_period_us";
+  int64_t quota, period;
+  RETURN_IF_ERROR(ReadFirstLine(quota_path, &line));
+  RETURN_IF_ERROR(ParseInt64(quota_path, line, &quota));
+  RETURN_IF_ERROR(ReadFirstLine(period_path, &line));
+  RETURN_IF_ERROR(ParseInt64(period_path, line, &period));
+  *num_cores = CpuQuotaToCores(quota, period);
+  return Status::OK();
+}
+
 std::string CGroupUtil::DebugString() {
   string mem_limit_str;
   int64_t mem_limit;
@@ -217,7 +292,18 @@ std::string CGroupUtil::DebugString() {
     mem_limit_str = status.GetDetail();
   }
   string property = is_v2 ? "memory.max" : "memory.limit_in_bytes";
-  return Substitute("Process CGroup Info: $0=$1", property, mem_limit_str);
+  string cpu_limit_str;
+  int cpu_limit;
+  status = FindCGroupCpuLimit(&cpu_limit);
+  if (!status.ok()) {
+    cpu_limit_str = status.GetDetail();
+  } else if (cpu_limit == 0) {
+    cpu_limit_str = "none";
+  } else {
+    cpu_limit_str = Substitute("$0", cpu_limit);
+  }
+  return Substitute("Process CGroup Info: $0=$1, CPU limit (cores)=$2", property,
+      mem_limit_str, cpu_limit_str);
 }
 
 } // namespace impala

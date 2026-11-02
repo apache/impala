@@ -23,6 +23,7 @@
 
 #include <sched.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <algorithm>
 #include <fstream>
@@ -82,6 +83,7 @@ int64_t CpuInfo::hardware_flags_ = 0;
 int64_t CpuInfo::original_hardware_flags_;
 int64_t CpuInfo::cycles_per_ms_;
 int CpuInfo::num_cores_ = 1;
+int CpuInfo::effective_num_cores_ = 1;
 int CpuInfo::max_num_cores_;
 string CpuInfo::model_name_ = "unknown";
 int CpuInfo::max_num_numa_nodes_;
@@ -171,6 +173,22 @@ void CpuInfo::Init() {
   if (FLAGS_num_cores > 0) num_cores_ = FLAGS_num_cores;
   max_num_cores_ = get_nprocs_conf();
 
+  // Limit the effective number of cores by the CPU affinity mask, e.g. in a container.
+  // InitCommonRuntime() also applies the cgroup CPU limit with LimitEffectiveNumCores().
+  // The mask is sized by the possible cores because sched_getaffinity() fails if it is
+  // smaller than the kernel's mask, e.g. with more than CPU_SETSIZE (1024) cores.
+  effective_num_cores_ = num_cores_;
+  int cpu_set_cores = max(max_num_cores_, CPU_SETSIZE);
+  cpu_set_t* cpu_set = CPU_ALLOC(cpu_set_cores);
+  size_t cpu_set_size = CPU_ALLOC_SIZE(cpu_set_cores);
+  CPU_ZERO_S(cpu_set_size, cpu_set);
+  if (sched_getaffinity(0, cpu_set_size, cpu_set) == 0) {
+    LimitEffectiveNumCores(CPU_COUNT_S(cpu_set_size, cpu_set));
+  } else {
+    LOG(WARNING) << "Could not get the CPU affinity mask: " << strerror(errno);
+  }
+  CPU_FREE(cpu_set);
+
   // Print a warning if something is wrong with sched_getcpu().
 #ifdef HAVE_SCHED_GETCPU
   if (sched_getcpu() == -1) {
@@ -183,6 +201,11 @@ void CpuInfo::Init() {
 
   InitNuma();
   initialized_ = true;
+}
+
+void CpuInfo::LimitEffectiveNumCores(int num_cores) {
+  if (FLAGS_num_cores > 0 || num_cores <= 0) return;
+  effective_num_cores_ = min(effective_num_cores_, num_cores);
 }
 
 void CpuInfo::InitNuma() {
@@ -393,6 +416,7 @@ string CpuInfo::DebugString() {
   stream << "Cpu Info:" << endl
          << "  Model: " << model_name_ << endl
          << "  Cores: " << num_cores_ << endl
+         << "  Effective Cores: " << effective_num_cores_ << endl
          << "  Max Possible Cores: " << max_num_cores_ << endl
          << "  " << L1 << endl
          << "  " << L2 << endl

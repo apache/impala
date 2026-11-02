@@ -65,6 +65,32 @@ TEST(CpuInfoTest, NumCoresFlag) {
   }
 }
 
+TEST(CpuInfoTest, EffectiveNumCores) {
+  gflags::FlagSaver saver;
+  int real_effective_num_cores = CpuInfo::effective_num_cores();
+  EXPECT_GE(real_effective_num_cores, 1);
+  EXPECT_LE(real_effective_num_cores, CpuInfo::num_cores());
+  const auto reset_state = MakeScopeExitTrigger([real_effective_num_cores]() {
+    CpuTestUtil::SetEffectiveNumCores(real_effective_num_cores);
+  });
+  FLAGS_num_cores = 0;
+  CpuTestUtil::SetEffectiveNumCores(4);
+  // Not positive means no limit.
+  CpuInfo::LimitEffectiveNumCores(0);
+  CpuInfo::LimitEffectiveNumCores(-1);
+  EXPECT_EQ(4, CpuInfo::effective_num_cores());
+  // A higher limit does not raise the effective number of cores.
+  CpuInfo::LimitEffectiveNumCores(8);
+  EXPECT_EQ(4, CpuInfo::effective_num_cores());
+  CpuInfo::LimitEffectiveNumCores(2);
+  EXPECT_EQ(2, CpuInfo::effective_num_cores());
+
+  // --num_cores overrides the limit.
+  FLAGS_num_cores = 3;
+  CpuInfo::LimitEffectiveNumCores(1);
+  EXPECT_EQ(2, CpuInfo::effective_num_cores());
+}
+
 class DiskInfoTest : public ::testing::Test {
  protected:
   void TestTryNVMETrimPositive(const string& name, const string& expected_basename) {

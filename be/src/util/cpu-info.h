@@ -101,6 +101,21 @@ class CpuInfo {
     return num_cores_;
   }
 
+  /// Returns the number of cores that Impala can run on at the same time: num_cores()
+  /// if the --num_cores command-line flag is set, otherwise the smallest of num_cores(),
+  /// the number of cores in the CPU affinity mask of the process and the CPU limit of
+  /// the cgroup of the process.
+  static int effective_num_cores() {
+    DCHECK(initialized_);
+    return effective_num_cores_;
+  }
+
+  /// Lowers effective_num_cores() to 'num_cores' unless 'num_cores' is not positive or
+  /// the --num_cores command-line flag is set. InitCommonRuntime() calls this with the
+  /// cgroup CPU limit, so that CpuInfo does not depend on CGroupUtil, which
+  /// impala-profile-tool does not link.
+  static void LimitEffectiveNumCores(int num_cores);
+
   /// Returns the maximum number of cores that will be online in the system, including
   /// any offline cores or cores that could be added via hot-plugging.
   static int GetMaxNumCores() { return max_num_cores_; }
@@ -213,6 +228,7 @@ class CpuInfo {
   static int64_t original_hardware_flags_;
   static int64_t cycles_per_ms_;
   static int num_cores_;
+  static int effective_num_cores_;
   static int max_num_cores_;
   static std::string model_name_;
 
