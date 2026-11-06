@@ -176,6 +176,11 @@ public class IcebergUtil {
   public static final Set<String> REST_RESERVED_DB_PROPERTIES =
       ImmutableSet.of("owner", "ownertype", "location");
 
+  // Lower case. Table properties that users cannot set on Iceberg REST catalogs: the
+  // owner comes from the session (IMPALA-15508).
+  public static final Set<String> REST_RESERVED_TABLE_PROPERTIES =
+      ImmutableSet.of("owner");
+
   /**
    * Returns the first of 'keys' that is in 'reserved', compared case-insensitively, or
    * null. 'reserved' holds lower-case keys.

@@ -20,6 +20,7 @@ import os
 import re
 import threading
 import time
+from getpass import getuser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote
 
@@ -303,6 +304,9 @@ class IcebergRestCatalogTests(CustomClusterTestSuite):
           self.client, "drop database {}".format(namespace))
       assert expected in str(error)
       assert requests.get(namespace_url, timeout=30).status_code == 200
+      error = self.execute_query_expect_failure(self.client,
+          "create table {}.tbl (i int) stored as iceberg".format(namespace))
+      assert expected in str(error)
     finally:
       requests.delete(namespace_url, timeout=30)
 
@@ -350,6 +354,214 @@ class IcebergRestCatalogTests(CustomClusterTestSuite):
       assert "Database does not exist: {}".format(namespace) in str(error)
     finally:
       requests.delete(namespace_url, timeout=30)
+
+  def _run_rest_create_table_test(self, server):
+    """CREATE TABLE in a namespace of a REST catalog runs in the coordinator through
+    the REST catalog. Only Iceberg tables are accepted there."""
+    namespace = "impala_rest_create_tbl_test"
+    table_name = "{}.tbl".format(namespace)
+    owned_table = "{}.owned".format(namespace)
+    like_table = "{}.like_parquet".format(namespace)
+    namespace_url = self._rest_namespace_url(server, namespace)
+    requests.post("http://localhost:{}/v1/namespaces".format(server.port),
+        json={'namespace': [namespace], 'properties': {}}, timeout=30)
+    try:
+      result = self.execute_query_expect_success(self.client,
+          "create table {} (i int, p int) partitioned by spec (p) sort by (i) "
+          "comment 'a comment' stored as iceberg "
+          "tblproperties ('format-version'='2', 'k'='v')".format(table_name.upper()))
+      assert result.data == ['Table has been created.']
+      response = requests.get(self._rest_table_url(server, table_name), timeout=30)
+      assert response.status_code == 200
+      metadata = response.json()['metadata']
+      assert metadata['format-version'] == 2
+      properties = metadata['properties']
+      assert properties['k'] == 'v'
+      assert properties['comment'] == 'a comment'
+      assert properties['sort.columns'] == 'i'
+      assert properties['owner'] == getuser()
+      spec = [s for s in metadata['partition-specs']
+          if s['spec-id'] == metadata['default-spec-id']][0]
+      assert [(f['name'], f['transform']) for f in spec['fields']] == \
+          [('p', 'identity')]
+
+      self.execute_query_expect_success(
+          self.client, "insert into {} values (1, 10), (2, 20)".format(table_name))
+      result = self.execute_query_expect_success(
+          self.client, "select i, p from {} order by i".format(table_name))
+      assert result.data == ['1\t10', '2\t20']
+
+      result = self.execute_query_expect_success(self.client,
+          "create table if not exists {} (i int) stored as iceberg".format(table_name))
+      assert result.data == ['Table already exists.']
+      error = self.execute_query_expect_failure(self.client,
+          "create table {} (i int) stored as iceberg".format(table_name))
+      assert "Table already exists: {}".format(table_name) in str(error)
+      error = self.execute_query_expect_failure(self.client,
+          "create table {}.parq (i int) stored as parquet".format(namespace))
+      assert "Only Iceberg tables can be created in Iceberg REST catalogs" \
+          in str(error)
+      error = self.execute_query_expect_failure(self.client,
+          "create table {}.cat (i int) stored as iceberg "
+          "tblproperties ('iceberg.catalog'='hive.catalog')".format(namespace))
+      assert "Table property 'iceberg.catalog' is not supported" in str(error)
+      for prop in ["owner", "OWNER"]:
+        error = self.execute_query_expect_failure(self.client,
+            "create table {}.own (i int) stored as iceberg "
+            "tblproperties ('{}'='x')".format(namespace, prop))
+        assert "Table property '{}' cannot be set on Iceberg REST catalogs".format(
+            prop) in str(error)
+
+      # IF NOT EXISTS leaves an existing table, and so its owner, alone.
+      self._create_rest_test_table(server, owned_table, definition=dict(
+          INSERT_TEST_TABLE, properties={'owner': 'someone_else'}))
+      result = self.execute_query_expect_success(self.client,
+          "create table if not exists {} (i int) stored as iceberg".format(
+              owned_table))
+      assert result.data == ['Table already exists.']
+      assert requests.get(self._rest_table_url(server, owned_table), timeout=30) \
+          .json()['metadata']['properties']['owner'] == 'someone_else'
+
+      # CREATE TABLE LIKE PARQUET takes the columns from the file.
+      result = self.execute_query_expect_success(self.client,
+          "create table {} like parquet '{}' stored as iceberg".format(like_table,
+              get_fs_path("/test-warehouse/schemas/zipcode_incomes.parquet")))
+      assert result.data == ['Table has been created.']
+      result = self.execute_query_expect_success(
+          self.client, "describe {}".format(like_table))
+      assert [row.split('\t')[0] for row in result.data] == \
+          ['id', 'zip', 'description1', 'description2', 'income']
+
+      self._run_rest_create_table_variants(server, namespace)
+
+      self.execute_query_expect_success(
+          self.client, "drop table {} purge".format(table_name))
+    finally:
+      for table in [table_name, owned_table, like_table]:
+        self._drop_rest_test_table(server, table)
+      requests.delete(namespace_url, timeout=30)
+
+  def _run_rest_create_table_variants(self, server, namespace):
+    """Each clause of CREATE TABLE in a REST namespace is either applied to the REST
+    table metadata or rejected. Reports all mismatches at once."""
+    def schema(md):
+      return [s for s in md['schemas'] if s['schema-id'] == md['current-schema-id']][0]
+
+    def spec(md):
+      return [(f['name'], f['transform']) for f in [s for s in md['partition-specs']
+          if s['spec-id'] == md['default-spec-id']][0]['fields']]
+
+    location = get_fs_path(
+        "/test-warehouse/iceberg_test/hadoop_catalog/{}/v_loc".format(namespace))
+    zipcodes = get_fs_path("/test-warehouse/schemas/zipcode_incomes.parquet")
+    alltypes_orc = get_fs_path("/test-warehouse/schemas/alltypes_non_acid.orc")
+    no_deletes_orc = get_fs_path("/test-warehouse/iceberg_test/hadoop_catalog/ice/"
+        "iceberg_v2_no_deletes_orc/data/00000-0-data-boroknagyz_20220830153046_"
+        "7c9aaa51-d601-4c5b-a51c-67c1e9e1fe29-job_16618645111570_0001-00001.orc")
+    # (table, CREATE TABLE statement with {t} for the table, check of the metadata).
+    # Table names get a 'v_' prefix, as some of them are reserved words.
+    applied = [
+        ("loc", "create table {{t}} (i int) stored as iceberg location '{}'".format(
+            location), lambda md: md['location'].endswith(location)),
+        ("pcols", "create table {t} (i int) partitioned by (p int) stored as iceberg",
+            lambda md: spec(md) == [('p', 'identity')]),
+        ("transforms", "create table {t} (t1 timestamp, t2 timestamp, d date, "
+            "t3 timestamp, i int, s string) partitioned by spec (year(t1), month(t2), "
+            "day(d), hour(t3), bucket(4, i), truncate(2, s)) stored as iceberg",
+            lambda md: [f[1] for f in spec(md)]
+                == ['year', 'month', 'day', 'hour', 'bucket[4]', 'truncate[2]']),
+        ("col_comment", "create table {t} (i int comment 'col doc') stored as iceberg",
+            lambda md: schema(md)['fields'][0]['doc'] == 'col doc'),
+        ("col_default", "create table {t} (i int default 7) stored as iceberg "
+            "tblproperties ('format-version'='3')",
+            lambda md: (schema(md)['fields'][0]['initial-default'],
+                schema(md)['fields'][0]['write-default']) == (7, 7)),
+        ("uuid", "create table {t} (u uuid) stored as iceberg",
+            lambda md: schema(md)['fields'][0]['type'] == 'uuid'),
+        ("pk", "create table {t} (i int not null, s string, "
+            "primary key(i) not enforced) stored as iceberg",
+            lambda md: schema(md).get('identifier-field-ids') == [1]),
+        ("row_format", "create table {t} (i int) row format delimited fields "
+            "terminated by ',' with serdeproperties ('a'='b') stored as iceberg",
+            lambda md: 'a' not in md['properties']),
+        ("uncached", "create table {t} (i int) stored as iceberg uncached",
+            lambda md: md['properties']['owner'] == getuser()),
+        ("like_orc", "create table {{t}} like orc '{}' stored as iceberg".format(
+            no_deletes_orc), lambda md: schema(md)['fields'][0]['name'] == 'i'),
+        ("like_parquet_opts", "create table {{t}} like parquet '{}' partitioned by "
+            "spec (bucket(2, id)) sort by (zip) stored as iceberg "
+            "tblproperties ('k'='v')".format(zipcodes),
+            lambda md: spec(md) == [('id_bucket', 'bucket[2]')]
+                and md['properties']['sort.columns'] == 'zip'
+                and md['properties']['k'] == 'v'
+                and md['properties']['owner'] == getuser()),
+    ]
+    # (table, CREATE TABLE statement, expected error; any of them if a tuple)
+    rejected = [
+        ("cached", "create table {t} (i int) stored as iceberg cached in 'testPool'",
+            ("CACHED IN is not supported on Iceberg REST catalogs",
+             # Without CatalogD analysis already fails on the cache pool lookup.
+             "HDFSCachePools are not supported in IcebergMetaProvider")),
+        ("clustered", "create table {t} (i int) clustered by (i) into 4 buckets "
+            "stored as iceberg", "CLUSTERED BY not support fileformat: 'ICEBERG'"),
+        ("pk_enforced", "create table {t} (i int, primary key(i)) stored as iceberg",
+            "Iceberg tables only support NOT ENFORCED primary keys."),
+        ("kudu_partition", "create table {t} (i int, primary key(i) not enforced) "
+            "partition by hash(i) partitions 2 stored as iceberg",
+            "Only Kudu tables can use the PARTITION BY clause."),
+        ("kudu_encoding", "create table {t} (i int encoding plain_encoding) "
+            "stored as iceberg", "Unsupported column options for file format 'ICEBERG'"),
+        ("external", "create external table {t} (i int) stored as iceberg",
+            "EXTERNAL tables are not supported on Iceberg REST catalogs"),
+        ("external_nocols", "create external table {t} stored as iceberg",
+            "EXTERNAL tables are not supported on Iceberg REST catalogs"),
+        ("external_purge", "create external table {t} (i int) stored as iceberg "
+            "tblproperties ('external.table.purge'='true')",
+            "EXTERNAL tables are not supported on Iceberg REST catalogs"),
+        ("purge_false", "create table {t} (i int) stored as iceberg "
+            "tblproperties ('external.table.purge'='false')",
+            "Table property 'external.table.purge' is not supported on Iceberg REST"),
+        ("data_source", "create table {t} (i int) produced by data source no_such_ds",
+            "Data source does not exist: no_such_ds"),
+        # Same as for HMS: Iceberg has no TINYINT.
+        ("like_orc_tinyint", "create table {{t}} like orc '{}' stored as iceberg"
+            .format(alltypes_orc), "Type TINYINT is not supported in Iceberg"),
+        ("like_avro", "create table {t} like avro '/x.avro' stored as iceberg",
+            "Unsupported file type for schema inference: AVRO"),
+    ]
+    applied = [("v_" + name, stmt, check) for name, stmt, check in applied]
+    rejected = [("v_" + name, stmt, error) for name, stmt, error in rejected]
+    tables = ["{}.{}".format(namespace, name) for name, _, _ in applied + rejected]
+    mismatches = []
+    try:
+      for name, stmt, check in applied:
+        table = "{}.{}".format(namespace, name)
+        try:
+          self.execute_query(stmt.format(t=table))
+        except Exception as e:
+          mismatches.append("{}: failed: {}".format(name, e))
+          continue
+        md = requests.get(self._rest_table_url(server, table), timeout=30).json()
+        if not check(md['metadata']):
+          mismatches.append("{}: unexpected metadata: {}".format(name, md['metadata']))
+      for name, stmt, expected in rejected:
+        table = "{}.{}".format(namespace, name)
+        try:
+          self.execute_query(stmt.format(t=table))
+          mismatches.append("{}: unexpectedly succeeded".format(name))
+          continue
+        except Exception as e:
+          error = str(e)
+        if expected is None or isinstance(expected, str): expected = (expected,)
+        if not any(x is not None and x in error for x in expected):
+          mismatches.append("{}: unexpected error: {}".format(name, error))
+        if requests.get(self._rest_table_url(server, table), timeout=30) \
+            .status_code != 404:
+          mismatches.append("{}: table was created".format(name))
+    finally:
+      for table in tables:
+        self._drop_rest_test_table(server, table)
+    assert not mismatches, "\n".join(mismatches)
 
   @classmethod
   def _create_rest_test_table(cls, server, table_name, partitioned=False,
@@ -520,6 +732,38 @@ class TestIcebergRestCatalogWithHms(IcebergRestCatalogTests):
     result = self.execute_query_expect_success(
         self.client, "drop database {}".format(db_name))
     assert result.data == ['Database has been dropped.']
+
+  @RestServerProperties(
+      {'port': 9084, 'catalog_location': WRITE_TEST_CATALOG_LOCATION})
+  @CustomClusterTestSuite.with_args(
+     impalad_args=MULTICATALOG_IMPALAD_ARGS,
+     catalogd_args=MULTICATALOG_CATALOGD_ARGS)
+  @pytest.mark.execute_serially
+  def test_rest_catalog_create_table(self):
+    """With catalogd deployed, CREATE TABLE in a REST namespace runs in the
+    coordinator, and in a database of catalogd in catalogd. A database that both have
+    is ambiguous."""
+    server = self.servers[0]
+    self._run_rest_create_table_test(server)
+
+    db_name = "impala_rest_hms_create_tbl_test"
+    namespace_url = self._rest_namespace_url(server, db_name)
+    self._create_hms_database(db_name)
+    try:
+      result = self.execute_query_expect_success(
+          self.client, "create table {}.hms_tbl (i int)".format(db_name))
+      assert result.data == ['Table has been created.']
+      requests.post("http://localhost:{}/v1/namespaces".format(server.port),
+          json={'namespace': [db_name], 'properties': {}}, timeout=30)
+      try:
+        error = self.execute_query_expect_failure(self.client,
+            "create table {}.tbl (i int) stored as iceberg".format(db_name))
+        assert "Ambiguous database name: {}".format(db_name) in str(error)
+      finally:
+        requests.delete(namespace_url, timeout=30)
+    finally:
+      self.execute_query_expect_success(
+          self.client, "drop database {} cascade".format(db_name))
 
   @RestServerProperties(
     {'port': 9084},
@@ -960,6 +1204,19 @@ class TestIcebergRestCatalogStandalone(IcebergRestCatalogTests):
   @pytest.mark.execute_serially
   def test_rest_catalog_drop_database(self):
     self._run_rest_drop_database_test(self.servers[0])
+
+  @RestServerProperties(
+      {'port': 9084, 'catalog_location': WRITE_TEST_CATALOG_LOCATION})
+  @CustomClusterTestSuite.with_args(
+     impalad_args=REST_STANDALONE_IMPALAD_ARGS,
+     start_args=NO_CATALOGD_STARTARGS,
+     cluster_size=1)
+  @pytest.mark.execute_serially
+  def test_rest_catalog_create_table(self):
+    self._run_rest_create_table_test(self.servers[0])
+    error = self.execute_query_expect_failure(
+        self.client, "create table no_such_db.tbl (i int) stored as iceberg")
+    assert "Database does not exist: no_such_db" in str(error)
 
   @RestServerProperties(
       {'port': 9084, 'catalog_location': WRITE_TEST_CATALOG_LOCATION})

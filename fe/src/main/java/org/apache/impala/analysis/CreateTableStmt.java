@@ -35,6 +35,7 @@ import org.apache.impala.catalog.KuduTable;
 import org.apache.impala.catalog.IcebergTable;
 import org.apache.impala.catalog.RowFormat;
 import org.apache.impala.catalog.Table;
+import org.apache.impala.catalog.local.LocalCatalogException;
 import org.apache.impala.common.AnalysisException;
 import org.apache.impala.common.ImpalaRuntimeException;
 import org.apache.impala.common.RuntimeEnv;
@@ -609,10 +610,24 @@ public class CreateTableStmt extends StatementBase implements SingleTableStmt {
     }
   }
 
+  private boolean isInRestCatalog(Analyzer analyzer) throws AnalysisException {
+    try {
+      return analyzer.getCatalog().getCatalogRef(getTableName().getDb()).isRest();
+    } catch (LocalCatalogException e) {
+      throw new AnalysisException(e.getMessage(), e);
+    }
+  }
+
   /**
    * For iceberg file format, add related storage handler
    */
   private void analyzeIcebergFormat(Analyzer analyzer) throws AnalysisException {
+    // Before the checks below, which take a REST table for a Hive Catalog table.
+    if (isExternal() && isInRestCatalog(analyzer)) {
+      throw new AnalysisException(
+          "EXTERNAL tables are not supported on Iceberg REST catalogs: "
+              + getTableName().toString().toLowerCase());
+    }
     // A managed table cannot have 'external.table.purge' property set
     if (!isExternal() && Boolean.parseBoolean(
         getTblProperties().get(IcebergTable.TBL_PROP_EXTERNAL_TABLE_PURGE))) {

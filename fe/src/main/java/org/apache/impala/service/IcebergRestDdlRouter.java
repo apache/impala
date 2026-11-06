@@ -26,15 +26,21 @@ import javax.annotation.Nullable;
 import org.apache.impala.analysis.AnalysisContext.AnalysisResult;
 import org.apache.impala.analysis.Analyzer;
 import org.apache.impala.analysis.CreateDbStmt;
+import org.apache.impala.analysis.CreateTableStmt;
 import org.apache.impala.analysis.DropDbStmt;
 import org.apache.impala.analysis.DropTableOrViewStmt;
+import org.apache.impala.analysis.TableName;
 import org.apache.impala.catalog.CatalogRef;
+import org.apache.impala.catalog.FeDb;
 import org.apache.impala.catalog.FeIcebergTable;
 import org.apache.impala.catalog.FeTable;
+import org.apache.impala.catalog.IcebergTable;
+import org.apache.impala.catalog.Table;
 import org.apache.impala.catalog.TableLoadingException;
 import org.apache.impala.catalog.local.LocalCatalogException;
 import org.apache.impala.common.AnalysisException;
 import org.apache.impala.thrift.TDdlType;
+import org.apache.impala.thrift.THdfsFileFormat;
 import org.apache.impala.util.CatalogBlacklistUtils;
 import org.apache.impala.util.IcebergUtil;
 
@@ -99,6 +105,9 @@ final class IcebergRestDdlRouter {
     }
     if (analysis.isCreateDbStmt()) {
       return routeCreateDb(analysis.getAnalyzer(), analysis.getCreateDbStmt());
+    }
+    if (analysis.isCreateTableStmt()) {
+      return routeCreateTable(analysis.getAnalyzer(), analysis.getCreateTableStmt());
     }
     return Route.CATALOGD;
   }
@@ -232,6 +241,66 @@ final class IcebergRestDdlRouter {
     if (reserved != null) {
       throw new AnalysisException(IcebergDdlExecutor.reservedDbPropertyError(
           reserved, dbName));
+    }
+    return Route.restCatalog(catalogRef.getRestCatalogName());
+  }
+
+  /**
+   * Routes CREATE TABLE [IF NOT EXISTS] to the catalog that serves its database now.
+   * The statement is rejected when that catalog cannot be decided, e.g. because several
+   * catalogs list the database. In a database served by a REST catalog:
+   * - IF NOT EXISTS on an existing table is a no-op, with the summary CatalogD gives.
+   * - otherwise the table is created through the REST catalog, which needs a unique
+   *   name. Only Iceberg tables are accepted, without 'iceberg.catalog', as the REST
+   *   catalog is the Iceberg catalog, without 'external.table.purge', as analysis
+   *   rejects EXTERNAL, without 'owner', which is the creating user, without foreign
+   *   keys and without CACHED IN. CREATE TABLE LIKE PARQUET/ORC is a CREATE TABLE too.
+   */
+  private static Route routeCreateTable(Analyzer analyzer, CreateTableStmt stmt)
+      throws AnalysisException {
+    String dbName = stmt.getDb().toLowerCase();
+    String tblName = stmt.getTbl().toLowerCase();
+    String fullName = dbName + "." + tblName;
+    CatalogRef catalogRef;
+    try {
+      catalogRef = analyzer.getCatalog().getCatalogRef(dbName);
+    } catch (LocalCatalogException e) {
+      throw new AnalysisException(e.getMessage(), e);
+    }
+    if (!catalogRef.isRest()) return Route.CATALOGD;
+    FeDb db = analyzer.getCatalog().getDb(dbName);
+    if (db != null && db.containsTable(tblName)) {
+      Preconditions.checkState(stmt.getIfNotExists());
+      return Route.noOp("Table already exists.");
+    }
+    if (catalogRef.getRestCatalogName() == null) {
+      throw Analyzer.restCatalogNotUnique(TDdlType.CREATE_TABLE, fullName);
+    }
+    if (stmt.getFileFormat() != THdfsFileFormat.ICEBERG) {
+      throw new AnalysisException(
+          "Only Iceberg tables can be created in Iceberg REST catalogs: " + fullName);
+    }
+    for (String key : new String[] {
+        IcebergTable.ICEBERG_CATALOG, Table.TBL_PROP_EXTERNAL_TABLE_PURGE}) {
+      if (stmt.getTblProperties().containsKey(key)) {
+        throw new AnalysisException(String.format(
+            "Table property '%s' is not supported on Iceberg REST catalogs: %s",
+            key, fullName));
+      }
+    }
+    String reserved = IcebergUtil.findReservedProperty(
+        stmt.getTblProperties().keySet(), IcebergUtil.REST_RESERVED_TABLE_PROPERTIES);
+    if (reserved != null) {
+      throw new AnalysisException(IcebergDdlExecutor.reservedTablePropertyError(
+          reserved, new TableName(dbName, tblName)));
+    }
+    if (!stmt.getForeignKeys().isEmpty()) {
+      throw new AnalysisException(
+          "Foreign keys are not supported on Iceberg REST catalogs: " + fullName);
+    }
+    if (stmt.getCachingOp() != null && stmt.getCachingOp().shouldCache()) {
+      throw new AnalysisException(
+          "CACHED IN is not supported on Iceberg REST catalogs: " + fullName);
     }
     return Route.restCatalog(catalogRef.getRestCatalogName());
   }
