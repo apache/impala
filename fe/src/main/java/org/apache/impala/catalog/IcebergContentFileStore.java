@@ -667,8 +667,9 @@ public class IcebergContentFileStore {
     int pos1 = uri.indexOf('/');
     int pos2 = uri.indexOf('/', pos1 + 1);
     if (pos2 != pos1 + 1) {
-      // Assume no scheme and authority, return whole path.
-      return uri;
+      // A scheme can be present without an authority, e.g. hdfs:/warehouse/file.
+      // Strip it as well, while keeping scheme-less paths unchanged.
+      return pos1 > 0 && uri.charAt(pos1 - 1) == ':' ? uri.substring(pos1) : uri;
     }
     int pos3 = uri.indexOf('/', pos2 + 1);
 
