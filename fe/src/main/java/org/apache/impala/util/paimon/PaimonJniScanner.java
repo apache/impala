@@ -27,6 +27,7 @@ import org.apache.impala.planner.paimon.PaimonJniReadFilter;
 import org.apache.impala.planner.paimon.PaimonSplit;
 import org.apache.impala.thrift.TPaimonJniScanParam;
 import org.apache.paimon.arrow.vector.ArrowCStruct;
+import org.apache.paimon.arrow.vector.ArrowFormatCWriter;
 import org.apache.paimon.data.InternalRow;
 import org.apache.paimon.reader.RecordReader;
 import org.apache.paimon.reader.RecordReaderIterator;
@@ -69,7 +70,7 @@ public class PaimonJniScanner implements AutoCloseable {
   // batch size;
   int batchSize_;
   // paimon to arrow RecordBatch writer.
-  private PaimonArrowFormatNativeWriter writer_;
+  private ArrowFormatCWriter writer_;
   // arrow off heap allocator.
   private BufferAllocator bufferAllocator_;
   // total rows metrics.
@@ -141,7 +142,7 @@ public class PaimonJniScanner implements AutoCloseable {
     // class loader as Paimon might use reflection to dynamically load classes and
     // methods.
     JniUtil.setContextClassLoaderForThisThread(this.getClass().getClassLoader());
-    writer_ = new PaimonArrowFormatNativeWriter(
+    writer_ = new ArrowFormatCWriter(
         projectedSchema_, batchSize_, false, bufferAllocator_);
     // Create and scan the metadata table. A failure must surface to the backend;
     // a null iterator would fail later as a generic NPE.
@@ -169,7 +170,8 @@ public class PaimonJniScanner implements AutoCloseable {
     }
     totalRows_ += rows;
     if (rows > 0) {
-      ArrowCStruct cStruct = writer_.flush();
+      writer_.flush();
+      ArrowCStruct cStruct = writer_.toCStruct();
       address[0] = cStruct.schemaAddress();
       address[1] = cStruct.arrayAddress();
       address[2] = bufferAllocator_.getAllocatedMemory();

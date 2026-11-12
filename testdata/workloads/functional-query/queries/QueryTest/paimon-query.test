@@ -152,6 +152,87 @@ select * from functional_parquet.paimon_decimal_tbl where d3 >= 123.45678900 and
 DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL
 ====
 ---- QUERY
+select sum(d1), sum(d2), sum(d3), sum(d4), sum(d5)
+from functional_parquet.paimon_decimal_tbl;
+---- RESULTS
+161111,3332,13717.2838257900,0.61728394500000000000000000000000000000,12361.02889
+---- TYPES
+DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL
+====
+---- QUERY
+select min(d1), max(d1), min(d3), max(d3), min(d5), max(d5), avg(d3)
+from functional_parquet.paimon_decimal_tbl;
+---- RESULTS
+1234,132842,1.2345678900,12345.6789000000,0.10000,12345.78900,2743.4567651580
+---- TYPES
+DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL
+====
+---- QUERY
+select -d1, d1 + d2, d3 * 2, d5 - d3, d4 * 10, cast(d3 as decimal(38,20))
+from functional_parquet.paimon_decimal_tbl order by d3;
+---- RESULTS
+-1234,3456,2.4691357800,12344.5544321100,1.2345678900000000000000000000000000,1.23456789000000000000
+-2345,2456,24.6913578000,-9.2046789000,1.2345678900000000000000000000000000,12.34567890000000000000
+-12345,12678,246.9135780000,-112.2367890000,1.2345678900000000000000000000000000,123.45678900000000000000
+-12345,12678,2469.1357800000,-1234.4678900000,1.2345678900000000000000000000000000,1234.56789000000000000000
+-132842,133175,24691.3578000000,-12344.9000100000,1.2345678900000000000000000000000000,12345.67890000000000000000
+---- TYPES
+DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL
+====
+---- QUERY
+select d2, count(*), sum(d3), sum(d5)
+from functional_parquet.paimon_decimal_tbl group by d2 order by d2;
+---- RESULTS
+111,1,12.3456789000,3.14100
+333,3,13703.7035790000,12.09889
+2222,1,1.2345678900,12345.78900
+---- TYPES
+DECIMAL,BIGINT,DECIMAL,DECIMAL
+====
+---- QUERY
+select d5 from functional_parquet.paimon_decimal_tbl order by d5 desc;
+---- RESULTS
+12345.78900
+11.22000
+3.14100
+0.77889
+0.10000
+---- TYPES
+DECIMAL
+====
+---- QUERY
+# Every row matches the same data in Parquet.
+select count(*) from functional_parquet.paimon_decimal_tbl p
+join functional_parquet.decimal_tbl t
+on p.d1 = t.d1 and p.d2 = t.d2 and p.d3 = t.d3 and p.d4 = t.d4 and p.d5 = t.d5;
+---- RESULTS
+5
+---- TYPES
+BIGINT
+====
+---- QUERY
+select count(decimal_value), sum(decimal_value), min(decimal_value), max(decimal_value)
+from functional_parquet.paimon_primitive_alltypes;
+---- RESULTS
+6,1235728.35,0.00,1234567.89
+---- TYPES
+BIGINT,DECIMAL,DECIMAL,DECIMAL
+====
+---- QUERY
+select int_value, decimal_value from functional_parquet.paimon_primitive_alltypes
+order by int_value;
+---- RESULTS
+11,123.45
+12,234.56
+13,345.67
+14,456.78
+20,0.00
+2147483647,1234567.89
+NULL,NULL
+---- TYPES
+INT,DECIMAL
+====
+---- QUERY
 # EXPAND_COMPLEX_TYPES defaults to true; set it to false here because 'select *' would
 # otherwise expand the struct_val column, which the Paimon scanner does not support
 # querying (see the STRUCT cases below).
