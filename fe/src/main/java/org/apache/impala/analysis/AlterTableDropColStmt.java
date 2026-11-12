@@ -17,14 +17,23 @@
 
 package org.apache.impala.analysis;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import org.apache.hadoop.hive.metastore.api.FieldSchema;
+import org.apache.iceberg.types.TypeUtil;
+import org.apache.iceberg.types.Types;
 import org.apache.impala.catalog.Column;
 import org.apache.impala.catalog.FeHBaseTable;
+import org.apache.impala.catalog.FeIcebergTable;
 import org.apache.impala.catalog.FeTable;
 import org.apache.impala.common.AnalysisException;
+import org.apache.impala.common.Pair;
 import org.apache.impala.thrift.TAlterTableDropColParams;
 import org.apache.impala.thrift.TAlterTableParams;
 import org.apache.impala.thrift.TAlterTableType;
+import org.apache.impala.util.IcebergUtil;
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Preconditions;
 
 /**
@@ -87,5 +96,40 @@ public class AlterTableDropColStmt extends AlterTableStmt {
       throw new AnalysisException(String.format(
           "Hidden column '%s' of table '%s' cannot be dropped.", colName_, t.getName()));
     }
+    // A column of an Iceberg table that is the source of a partition field of any
+    // partition spec, the current one or an older one, cannot be dropped (IMPALA-15793).
+    // Iceberg types the partition field of an old spec whose source column was dropped
+    // as unknown, and writes its value as null in the manifests it writes afterwards,
+    // e.g. when an append merges manifests. The data files and the delete files of a
+    // partition of that spec then no longer have the same partition value, although
+    // Iceberg requires it: with format version 2, position delete files that hold the
+    // deletes of a partition no longer apply, and with format version 3, Iceberg fails
+    // scans whose deletion vectors do not match the partition of their data file.
+    if (t instanceof FeIcebergTable iceTable) {
+      Pair<IcebergPartitionSpec, IcebergPartitionField> source =
+          findPartitionFieldWithSource(iceTable, colName_);
+      if (source != null) {
+        String spec = source.first.getSpecId() == iceTable.getDefaultPartitionSpecId()
+            ? "the current partition spec"
+            : "older partition spec " + source.first.getSpecId();
+        throw new AnalysisException(String.format("Cannot drop column '%s' of table " +
+            "%s: it is the source of partition field '%s' of %s.", colName_, tableName,
+            source.second.getFieldName(), spec));
+      }
+    }
+  }
+
+  /**
+   * Returns a partition field of any partition spec of 'table' whose source is column
+   * 'colName' or a field nested in it, together with its spec, or null if there is none.
+   */
+  @VisibleForTesting
+  static Pair<IcebergPartitionSpec, IcebergPartitionField> findPartitionFieldWithSource(
+      FeIcebergTable table, String colName) {
+    Types.NestedField field = table.getIcebergSchema().caseInsensitiveFindField(colName);
+    if (field == null) return null;
+    Set<Integer> fieldIds = new HashSet<>(TypeUtil.getProjectedIds(field.type()));
+    fieldIds.add(field.fieldId());
+    return IcebergUtil.findPartitionFieldWithSource(table, fieldIds);
   }
 }

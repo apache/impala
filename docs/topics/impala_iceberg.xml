@@ -885,6 +885,15 @@ DROP TABLE ice_t;
         </ul>
       </p>
       <p>
+        You cannot drop a column that is the source of a partition field of the current or
+        of an older partition spec, for example a column that the table was partitioned by
+        before <codeph>ALTER TABLE SET PARTITION SPEC</codeph>. This is a known limitation
+        of Iceberg: once such a column is dropped, Iceberg no longer matches the delete
+        files of the old partitions to their data files, so rows that
+        <codeph>DELETE</codeph>, <codeph>UPDATE</codeph> or <codeph>MERGE</codeph> removed
+        can reappear, and readers of Iceberg V3 tables can fail.
+      </p>
+      <p>
         For Iceberg V3 tables, you can define default values for the columns that you add.
         See <xref href="impala_iceberg.xml#iceberg_v3_column_defaults"/>.
       </p>

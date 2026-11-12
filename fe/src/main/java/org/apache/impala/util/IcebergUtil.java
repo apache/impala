@@ -1794,11 +1794,38 @@ public class IcebergUtil {
    */
   public static Set<Integer> getPartitionSourceIds(FeIcebergTable table) {
     Set<Integer> ret = new HashSet<>();
+    for (Pair<IcebergPartitionSpec, IcebergPartitionField> specAndField :
+        getPartitionFields(table)) {
+      ret.add(specAndField.second.getSourceId());
+    }
+    return ret;
+  }
+
+  /**
+   * Returns a partition field of any partition spec of 'table' whose source is one of
+   * the fields 'sourceIds', together with its spec, or null if there is none.
+   */
+  public static Pair<IcebergPartitionSpec, IcebergPartitionField>
+      findPartitionFieldWithSource(FeIcebergTable table, Set<Integer> sourceIds) {
+    for (Pair<IcebergPartitionSpec, IcebergPartitionField> specAndField :
+        getPartitionFields(table)) {
+      if (sourceIds.contains(specAndField.second.getSourceId())) return specAndField;
+    }
+    return null;
+  }
+
+  /**
+   * Returns the partition fields of all partition specs of 'table', together with their
+   * specs, except the VOID ones, which have no partition values.
+   */
+  private static List<Pair<IcebergPartitionSpec, IcebergPartitionField>>
+      getPartitionFields(FeIcebergTable table) {
+    List<Pair<IcebergPartitionSpec, IcebergPartitionField>> ret = new ArrayList<>();
     for (IcebergPartitionSpec spec : table.getPartitionSpecs()) {
       if (!spec.hasPartitionFields()) continue;
       for (IcebergPartitionField field : spec.getIcebergPartitionFields()) {
         if (field.getTransformType() != TIcebergPartitionTransformType.VOID) {
-          ret.add(field.getSourceId());
+          ret.add(Pair.create(spec, field));
         }
       }
     }

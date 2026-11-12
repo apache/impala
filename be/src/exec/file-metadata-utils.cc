@@ -256,12 +256,23 @@ void FileMetadataUtils::AddVirtualIcebergColumn(MemPool* mem_pool, Tuple* templa
              TVirtualColumnType::ICEBERG_PARTITION_SERIALIZED) {
     auto transforms = ice_metadata.partition_keys();
     if (transforms == nullptr) return;
+    // The partition fields whose source column was dropped are VOID in the partition
+    // spec of Impala, but the file metadata keeps their values, which the scans need,
+    // e.g. for time travel. They are skipped like the VOID fields, so the values match
+    // the non-VOID partition fields that the delete sinks get from the partition spec.
+    const TIcebergPartitionSpec* spec =
+        scan_node_->hdfs_table()->GetIcebergPartitionSpec(ice_metadata.spec_id());
     string partitions;
     for (int i = 0; i < transforms->size(); ++i) {
       using namespace org::apache::impala::fb;
       auto transform = transforms->Get(i);
       if (transform->transform_type() ==
             FbIcebergTransformType::FbIcebergTransformType_VOID) {
+        continue;
+      }
+      if (spec != nullptr && i < spec->partition_fields.size() &&
+          spec->partition_fields[i].transform.transform_type ==
+              TIcebergPartitionTransformType::VOID) {
         continue;
       }
       stringstream part_ss;

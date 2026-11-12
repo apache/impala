@@ -413,3 +413,17 @@ DESCRIBE ice_alter_cols;
 ---- TYPES
 STRING,STRING,STRING,STRING
 ====
+---- QUERY
+# IMPALA-15793: A column that is the source of a partition field of an old partition
+# spec cannot be dropped from a format version 1 table either, as the table can be
+# upgraded to format version 2.
+create table ice_v1_drop_old_part_col (i int, p int, x int)
+partitioned by spec (bucket(7, p))
+stored as iceberg
+tblproperties ('format-version'='1');
+insert into ice_v1_drop_old_part_col values (1, 1, 1);
+alter table ice_v1_drop_old_part_col set partition spec (bucket(7, i));
+alter table ice_v1_drop_old_part_col drop column p;
+---- CATCH
+AnalysisException: Cannot drop column 'p' of table $DATABASE.ice_v1_drop_old_part_col: it is the source of partition field 'p_bucket' of older partition spec 0.
+====
