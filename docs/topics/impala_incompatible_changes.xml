@@ -54,6 +54,11 @@ under the License.
     <title>Incompatible Changes Introduced in Impala 5.0.x</title>
     <conbody>
       <p>
+        For the full list of incompatible changes introduced in this release, see the
+        <xref keyref="release_notes_50">release notes for
+        <keyword keyref="impala50"/></xref>. The most important ones are listed below.
+      </p>
+      <p>
         <ul>
           <li rev="5.0.0 IMPALA-13919">Impala requires Java 17<p><keyword
               keyref="impala50"/> requires Java 17. <keyword keyref="impala45"/> also
@@ -67,6 +72,66 @@ under the License.
               requires OpenSSL 1.1.1 or higher from the operating system.
               <keyword keyref="impala45"/> required OpenSSL 1.0.2 or higher. See
               <xref href="impala_prereqs.xml#prereqs_os"/>.</p></li>
+          <li rev="5.0.0 IMPALA-15060">Catalog service protocol version<p>The protocol
+              between <cmdname>catalogd</cmdname> and the coordinators changed. A
+              <keyword keyref="impala50"/> <cmdname>catalogd</cmdname> rejects requests
+              from coordinators of <keyword keyref="impala45"/> and earlier. Upgrade
+              <cmdname>catalogd</cmdname> and all <cmdname>impalad</cmdname> daemons
+              together; a cluster that mixes 4.x and 5.0 daemons is not
+              supported.</p></li>
+          <li rev="5.0.0 IMPALA-15239">Hive Metastore server in catalogd removed<p>
+              <cmdname>catalogd</cmdname> can no longer serve the Hive Metastore API. The
+              <codeph>--start_hms_server</codeph>, <codeph>--hms_port</codeph>,
+              <codeph>--fallback_to_hms_on_errors</codeph>, and
+              <codeph>--invalidate_hms_cache_on_ddls</codeph> startup flags are removed,
+              and <cmdname>catalogd</cmdname> does not start if any of them is set. Remove
+              them from the startup flags before you upgrade, and connect the clients that
+              used the <cmdname>catalogd</cmdname> endpoint to the Hive Metastore
+              directly. The <codeph>--enable_catalogd_hms_cache</codeph> flag is also
+              removed; Impala ignores it and logs a warning.</p></li>
+          <li rev="5.0.0 IMPALA-13947">Local catalog mode is the default<p>The
+              <codeph>--use_local_catalog</codeph> startup flag of
+              <cmdname>impalad</cmdname> now defaults to <codeph>true</codeph>, and the
+              <codeph>--catalog_topic_mode</codeph> flag of <cmdname>catalogd</cmdname>
+              defaults to <codeph>minimal</codeph>, so coordinators fetch metadata on
+              demand. To return to the legacy catalog mode, start
+              <cmdname>impalad</cmdname> with <codeph>--use_local_catalog=false</codeph>
+              and <cmdname>catalogd</cmdname> with
+              <codeph>--catalog_topic_mode=full</codeph>. See
+              <xref href="impala_metadata.xml#on_demand_metadata"/>.</p></li>
+          <li rev="5.0.0 IMPALA-14606">impala-shell requires Python 3<p>
+              <cmdname>impala-shell</cmdname> requires Python 3.8 or higher. Python 2 is
+              no longer supported. See <xref
+              href="impala_impala_shell.xml#impala_shell/shell_python">Python Requirements
+              and Interpreter Selection</xref>.</p></li>
+          <li rev="5.0.0 IMPALA-14990">Beeswax interface disabled by default<p>The
+              <codeph>--beeswax_port</codeph> startup flag now defaults to
+              <codeph>0</codeph>, so <cmdname>impalad</cmdname> does not start the Beeswax
+              server. Connect clients through the HiveServer2 interface, or set
+              <codeph>--beeswax_port=21000</codeph> to keep the Beeswax interface. See
+              <xref href="impala_ports.xml#ports"/>.</p></li>
+          <li rev="5.0.0 IMPALA-2210">Parquet is the default file format<p>The default
+              value of the <codeph>DEFAULT_FILE_FORMAT</codeph> query option changed from
+              <codeph>TEXT</codeph> to <codeph>PARQUET</codeph>. Tables created by
+              <codeph>CREATE TABLE</codeph> and <codeph>CREATE TABLE AS SELECT</codeph>
+              statements without a <codeph>STORED AS</codeph> clause are Parquet tables,
+              unless a <codeph>ROW FORMAT</codeph> clause is specified. To keep the
+              previous default, set <codeph>DEFAULT_FILE_FORMAT=TEXT</codeph>, for example
+              in the <codeph>--default_query_options</codeph> startup flag, or add
+              <codeph>STORED AS TEXTFILE</codeph> to the statements. Tables created
+              <q>like</q> a view are also Parquet tables, and
+              <codeph>DEFAULT_FILE_FORMAT</codeph> does not apply to them. See <xref
+              href="impala_default_file_format.xml#default_file_format"/>.</p></li>
+          <li rev="5.0.0 IMPALA-12893">Iceberg tables are V2 by default<p>
+              Iceberg tables created without the <codeph>format-version</codeph> table
+              property are V2 tables. <keyword keyref="impala45"/> created V1 tables. On
+              new V2 tables, the <codeph>write.delete.mode</codeph>,
+              <codeph>write.update.mode</codeph>, and <codeph>write.merge.mode</codeph>
+              table properties are set to <codeph>merge-on-read</codeph>, unless one of
+              them is specified. Engines that cannot read Iceberg
+              V2 tables cannot read these tables. To create a V1 table, set
+              <codeph>'format-version'='1'</codeph>. See
+              <xref href="impala_iceberg.xml#iceberg_v2"/>.</p></li>
           <li rev="5.0.0 IMPALA-13953">Time zone startup flag changes
             <p>
               The <codeph>--use_local_tz_for_unix_timestamp_conversions</codeph> startup
@@ -92,8 +157,62 @@ under the License.
 <codeblock>--default_query_options=USE_LOCAL_TZ_FOR_UNIX_TIMESTAMP_CONVERSIONS=true
 </codeblock>
           </li>
-          <li>The default value of the <codeph>EXPAND_COMPLEX_TYPES</codeph> query option
-            changed from <codeph>FALSE</codeph> to <codeph>TRUE</codeph>.<p>As a result,
+          <li rev="5.0.0 IMPALA-14799">JWT signature validation flags removed<p>The
+              <codeph>--jwt_validate_signature</codeph> and
+              <codeph>--oauth_jwt_validate_signature</codeph> startup flags are removed,
+              and Impala always verifies the signature of JWT and OAuth tokens.
+              <cmdname>impalad</cmdname> does not start if either flag is set, even to
+              <codeph>true</codeph>, so remove them from the startup flags before you
+              upgrade.</p></li>
+          <li rev="5.0.0 IMPALA-15007">impala-shell verifies server certificates<p>When
+              <codeph>--ssl</codeph> is set and <codeph>--ca_cert</codeph> is not,
+              <cmdname>impala-shell</cmdname> now verifies the server certificate against
+              the default CA certificates of the system. To skip the verification, as in
+              earlier releases, use <codeph>--no_verify_cert</codeph>. See
+              <xref href="impala_ssl.xml#ssl"/>.</p></li>
+          <li rev="5.0.0 IMPALA-2083 IMPALA-9059 IMPALA-14081">New reserved words<p>
+              <codeph>PAIMON</codeph>, <codeph>PIVOT</codeph>, and
+              <codeph>UNPIVOT</codeph> are reserved words. To use them as identifiers,
+              quote them with backticks. See
+              <xref href="impala_reserved_words.xml#reserved_words"/>.</p></li>
+          <li rev="5.0.0 IMPALA-13273">NOT NULL constraints of Iceberg tables are
+            enforced<p>Impala no longer writes <codeph>NULL</codeph> values into
+              <codeph>NOT NULL</codeph> columns of Iceberg tables. Statements that would
+              write such values, for example <codeph>INSERT</codeph>, <codeph>CREATE TABLE
+              AS SELECT</codeph>, <codeph>UPDATE</codeph>, <codeph>MERGE</codeph>, and
+              <codeph>OPTIMIZE TABLE</codeph>, fail with an error like <codeph>Column 'c'
+              is not nullable but during writing a Parquet page we found 1 null
+              values.</codeph> <keyword keyref="impala45"/> wrote the
+              <codeph>NULL</codeph> values, and queries then returned wrong values instead
+              of <codeph>NULL</codeph> for those rows.</p></li>
+          <li rev="5.0.0 IMPALA-15130">Column masking on complex type columns<p>A Ranger
+              column-masking policy on an <codeph>ARRAY</codeph>, <codeph>MAP</codeph>, or
+              <codeph>STRUCT</codeph> column now makes the queries that read the column
+              fail with <codeph>Column masking is not supported for complex type
+              column</codeph>. Earlier releases ignored the mask and returned the column
+              unmasked. Remove such masking policies, or replace them with access or
+              row-filtering policies. Masks on the fields of <codeph>STRUCT</codeph>
+              columns are still ignored. See
+              <xref href="impala_authorization.xml#sec_ranger_col_masking"/>.</p></li>
+          <li rev="5.0.0 IMPALA-13946">Catalog operations of users with masking
+            policies<p>The <codeph>--allow_catalog_cache_op_from_masked_users</codeph>
+              startup flag now defaults to <codeph>true</codeph>. Users who have Ranger
+              column-masking or row-filtering policies on a table can run
+              <codeph>REFRESH</codeph> and <codeph>INVALIDATE METADATA</codeph> on it. To
+              block these statements for such users, as in earlier releases, start the
+              coordinators with
+              <codeph>--allow_catalog_cache_op_from_masked_users=false</codeph>.</p></li>
+          <li rev="5.0.0 IMPALA-13677 IMPALA-13798">Remote scratch directories<p>Impala
+              writes remote scratch files into a subdirectory named after the host, and
+              each Impala daemon deletes the subdirectory of its host at startup and at
+              shutdown. If several daemons on one host, or several clusters, share the
+              same remote scratch path, start the daemons with
+              <codeph>--remote_scratch_cleanup_on_start_stop=false</codeph>. See
+              <xref href="impala_disk_space.xml#disk_space"/>.</p></li>
+          <li rev="5.0.0 IMPALA-15054">EXPAND_COMPLEX_TYPES is true by default<p>The
+              default value of the <codeph>EXPAND_COMPLEX_TYPES</codeph> query option
+              changed from <codeph>FALSE</codeph> to <codeph>TRUE</codeph>.</p>
+              <p>As a result,
               <codeph>SELECT *</codeph> queries on tables that contain complex-typed
               (<codeph>ARRAY</codeph>, <codeph>MAP</codeph>, or <codeph>STRUCT</codeph>)
               columns now return those columns by default, instead of skipping them. This
@@ -129,9 +248,10 @@ under the License.
                 <codeph>EXPAND_COMPLEX_TYPES</codeph> query option to <codeph>false</codeph>,
               or list the columns explicitly instead of using <codeph>*</codeph>. See
               <xref href="impala_expand_complex_types.xml"/>.</p></li>
-          <li>STRING columns in Parquet are annotated as UTF-8 by default<p>Starting in
-            <keyword keyref="impala50"/>, the
-            <xref keyref="parquet_annotate_strings_utf8"/> defaults to
+          <li rev="5.0.0 IMPALA-12675">STRING columns in Parquet are annotated as UTF-8 by
+            default<p>Starting in <keyword keyref="impala50"/>, the
+            <xref keyref="parquet_annotate_strings_utf8">
+            <codeph>PARQUET_ANNOTATE_STRINGS_UTF8</codeph></xref> query option defaults to
             <codeph>true</codeph>, so Impala annotates <codeph>STRING</codeph> columns
             written to Parquet with the UTF-8 logical type and validates that the values
             are valid UTF-8. An <codeph>INSERT</codeph> or <codeph>CREATE TABLE AS
@@ -153,8 +273,10 @@ under the License.
             write path. To store such data, use a <codeph>BINARY</codeph> column
             instead.</note>
           </li>
-          <li>The default value of the <codeph>LONG_POLLING_TIME_MS</codeph> query option
-            changed from <codeph>0</codeph> to <codeph>250</codeph>.<p>As a result, query
+          <li rev="5.0.0 IMPALA-14686">LONG_POLLING_TIME_MS is 250 by default<p>The
+              default value of the <codeph>LONG_POLLING_TIME_MS</codeph> query option
+              changed from <codeph>0</codeph> to <codeph>250</codeph>.</p>
+              <p>As a result, query
               status requests (<codeph>GetOperationStatus</codeph> for HiveServer2 clients)
               wait on the server for up to 250 milliseconds for the query to finish, instead
               of returning immediately. A client with an RPC timeout shorter than 250
@@ -162,7 +284,8 @@ under the License.
               <p>To restore the previous behavior, set the <codeph>LONG_POLLING_TIME_MS</codeph>
               query option to <codeph>0</codeph>. See
               <xref keyref="long_polling_time_ms"/>.</p></li>
-          <li>The DataSketches sketch-producing functions
+          <li rev="5.0.0 IMPALA-9821">DataSketches functions use BINARY<p>The DataSketches
+              sketch-producing functions
               (<codeph>ds_hll_sketch()</codeph>, <codeph>ds_cpc_sketch()</codeph>,
               <codeph>ds_theta_sketch()</codeph>, and <codeph>ds_kll_sketch()</codeph>) now
             return <codeph>BINARY</codeph> instead of <codeph>STRING</codeph>, and the
@@ -170,20 +293,26 @@ under the License.
               <codeph>ds_hll_estimate()</codeph>, <codeph>ds_hll_union()</codeph>,
               <codeph>ds_cpc_estimate()</codeph>, <codeph>ds_theta_estimate()</codeph>, and
             the <codeph>ds_kll_*()</codeph> query functions) now accept
-              <codeph>BINARY</codeph> instead of <codeph>STRING</codeph>.<p>As a result, a
+              <codeph>BINARY</codeph> instead of <codeph>STRING</codeph>.</p>
+              <p>As a result, a
               query that passes a <codeph>STRING</codeph> sketch to one of these functions now
               fails at analysis time with a <codeph>No matching function</codeph> error, and
               sketches stored in <codeph>STRING</codeph> columns can no longer be read by these
               functions directly.</p><p>To migrate, retype the sketch column in place with
               <codeph>ALTER TABLE ... CHANGE COLUMN</codeph> from <codeph>STRING</codeph> to
-              <codeph>BINARY</codeph>; the on-disk bytes are unchanged. Alternatively, store
-              sketches in <codeph>BINARY</codeph> columns, or wrap the column with
-              <codeph>CAST(sketch_col AS BINARY)</codeph> at the call site.</p>
+              <codeph>BINARY</codeph>; the on-disk bytes of Parquet, ORC, and Avro
+              tables are unchanged. This change is rejected unless the
+              <codeph>hive.metastore.disallow.incompatible.col.type.changes</codeph> Hive
+              Metastore property is <codeph>false</codeph>. Iceberg tables do not allow
+              this change. For Iceberg tables, and as an alternative for other tables,
+              store sketches in a new <codeph>BINARY</codeph> column, or wrap the column
+              with <codeph>CAST(sketch_col AS BINARY)</codeph> at the call site.</p>
             <p>See
               <xref href="impala_datasketches_functions.xml#datasketches_functions"/>.
             </p></li>
-          <li rev="IMPALA-15218">Impala no longer loads JAR files for JDBC tables or
-            external data sources from arbitrary locations.
+          <li rev="5.0.0 IMPALA-15218">Trusted paths for JAR files<p>Impala no longer
+              loads JAR files for JDBC tables or external data sources from arbitrary
+              locations.</p>
             <p>Impala loads a JAR file from the <codeph>driver.url</codeph> table property
               of a JDBC table, or from the <codeph>LOCATION</codeph> of an external data
               source, only if the path is inside one of the directories listed in the
@@ -198,9 +327,9 @@ under the License.
               <codeph>--trusted_jar_paths=hdfs://nn/jars/,s3a://b/jars/</codeph>. See
               <xref href="impala_jdbc_external_table.xml"/>.</p>
           </li>
-          <li rev="IMPALA-15217">Impala restricts where the
-            <codeph>avro.schema.url</codeph> table property can read an Avro schema
-            from.<ul>
+          <li rev="5.0.0 IMPALA-15217">Restrictions on avro.schema.url<p>Impala restricts
+              where the <codeph>avro.schema.url</codeph> table property can read an Avro
+              schema from.</p><ul>
               <li><codeph>CREATE TABLE</codeph>, <codeph>ALTER TABLE ... SET
                 TBLPROPERTIES</codeph>, and <codeph>ALTER TABLE ... SET FILEFORMAT
                 AVRO</codeph> statements that use <codeph>avro.schema.url</codeph> require
@@ -219,11 +348,14 @@ under the License.
             </ul><p>These restrictions also apply when Impala loads the metadata of
               existing Avro tables. See
               <xref href="impala_avro.xml#avro_json"/>.</p></li>
-          <li>Queries in a resource pool that has Max Memory set, but neither Minimum
-            Query Memory Limit nor Maximum Query Memory Limit, now run with a per-host
-            memory limit even if they do not set the <codeph>MEM_LIMIT</codeph>,
+          <li rev="5.0.0 IMPALA-14840">Memory limit for queries in pools with Max
+            Memory<p>Queries in a resource pool that has Max Memory set, but neither
+              Minimum Query Memory Limit nor Maximum Query Memory Limit, now run with a
+              per-host memory limit even if they do not set the
+              <codeph>MEM_LIMIT</codeph>,
               <codeph>MEM_LIMIT_EXECUTORS</codeph>, or
-              <codeph>MEM_LIMIT_COORDINATORS</codeph> query option.<p>The memory limit is
+              <codeph>MEM_LIMIT_COORDINATORS</codeph> query option.</p>
+              <p>The memory limit is
               the per-host memory estimate of the query, increased if needed to
               accommodate its minimum memory reservation. Previously, such queries ran
               without a memory limit. As a result, a query that uses more memory than

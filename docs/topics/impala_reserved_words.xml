@@ -2614,8 +2614,8 @@ See the history, any recent changes, here:
                 <entry><codeph>pivot</codeph></entry>
                 <entry/>
                 <entry/>
+                <entry>X<fn>Impala 5.0 and higher</fn></entry>
                 <entry/>
-                <entry>X</entry>
               </row>
               <row>
                 <entry><codeph>plan</codeph></entry>
@@ -3811,8 +3811,8 @@ See the history, any recent changes, here:
                 <entry><codeph>unpivot</codeph></entry>
                 <entry/>
                 <entry/>
+                <entry>X<fn>Impala 5.0 and higher</fn></entry>
                 <entry/>
-                <entry>X</entry>
               </row>
               <row>
                 <entry><codeph>unset</codeph></entry>

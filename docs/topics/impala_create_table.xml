@@ -875,9 +875,14 @@ create table combined_t2 (x bigint, s string, s2 string, primary key (x, s))
       <xref href="impala_avro.xml#avro"/> for details and examples.
     </note>
 
-    <p>
-      By default (when no <codeph>STORED AS</codeph> clause is specified), data files in Impala
-      tables are created as text files with Ctrl-A (hex 01) characters as the delimiter.
+    <p rev="5.0.0 IMPALA-2210">
+      By default (when no <codeph>STORED AS</codeph> clause is specified), tables are
+      created in the file format set by the <xref
+      href="impala_default_file_format.xml#default_file_format">DEFAULT_FILE_FORMAT</xref>
+      query option, <codeph>PARQUET</codeph> by default. If a <codeph>ROW FORMAT</codeph>
+      clause is specified without a <codeph>STORED AS</codeph> clause, a text table is
+      created. Data files of text tables use Ctrl-A (hex 01) characters as the delimiter
+      by default.
 <!-- Verify if ROW FORMAT is entirely ignored outside of text tables, or does it apply somehow to SequenceFile and/or RCFile too? -->
       Specify the <codeph>ROW FORMAT DELIMITED</codeph> clause to produce or ingest data files
       that use a different delimiter character such as tab or <codeph>|</codeph>, or a different
@@ -885,7 +890,8 @@ create table combined_t2 (x bigint, s string, s2 string, primary key (x, s))
       end characters with the <codeph>FIELDS TERMINATED BY</codeph> and <codeph>LINES TERMINATED
       BY</codeph> clauses, use <codeph>'\t'</codeph> for tab, <codeph>'\n'</codeph> for newline
       or linefeed, <codeph>'\r'</codeph> for carriage return, and
-      <codeph>\</codeph><codeph>0</codeph> for ASCII <codeph>nul</codeph> (hex 00). For more
+      <codeph>\</codeph><codeph>0</codeph> for ASCII <codeph>nul</codeph> (hex 00). The
+      <codeph>ROW FORMAT</codeph> clause has no effect on Parquet tables. For more
       examples of text tables, see <xref href="impala_txtfile.xml#txtfile"/>.
     </p>
 
@@ -936,7 +942,8 @@ create table combined_t2 (x bigint, s string, s2 string, primary key (x, s))
       LIKE</codeph> syntax, the new table keeps the same file format as the original one, so you
       only need to specify the <codeph>STORED AS</codeph> clause if you want to use a different
       file format, or when specifying a view as the original table. (Creating a table
-      <q>like</q> a view produces a text table by default.)
+      <q>like</q> a view produces a Parquet table by default. The
+      <codeph>DEFAULT_FILE_FORMAT</codeph> query option does not apply.)
     </p>
 
     <p>
@@ -1213,9 +1220,10 @@ ERROR: AnalysisException: Partition column name mismatch: year != month
       </li>
 
       <li>
-        The file format of the new table defaults to text, as with other kinds of <codeph>CREATE
-        TABLE</codeph> statements. To make the new table also use Parquet format, include the
-        clause <codeph>STORED AS PARQUET</codeph> in the <codeph>CREATE TABLE LIKE
+        The file format of the new table is set by the
+        <codeph>DEFAULT_FILE_FORMAT</codeph> query option, as with other kinds of
+        <codeph>CREATE TABLE</codeph> statements. To use a different file format, include
+        a <codeph>STORED AS</codeph> clause in the <codeph>CREATE TABLE LIKE
         PARQUET</codeph> statement.
       </li>
 
