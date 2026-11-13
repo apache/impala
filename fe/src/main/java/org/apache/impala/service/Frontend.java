@@ -2703,9 +2703,11 @@ public class Frontend {
       group_set = executorGroupSetsToUse.get(i);
       planCtx.compilationState_.setGroupSet(group_set);
       if (isComputeCost) {
+        // The group set of a coordinator-only request pool has no executors.
+        int numExecutors = Math.max(1, expectedNumExecutor(group_set));
         planCtx.compilationState_.setAvailableCoresPerNode(
             Math.max(queryOptions.getProcessing_cost_min_threads(),
-                lastExecutorGroupTotalCores / expectedNumExecutor(group_set)));
+                lastExecutorGroupTotalCores / numExecutors));
       } else {
         planCtx.compilationState_.setAvailableCoresPerNode(queryOptions.getMt_dop());
       }
