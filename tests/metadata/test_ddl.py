@@ -1112,11 +1112,14 @@ class TestAsyncDDL(TestDdlBase):
     assert (end - start <= 3)
 
     # The table creation and population part will be done in a separate thread.
-    # The query must be in PENDING state after execute_async and enter RUNNING state
-    # after creating the table in catalogd (at least SLEEP_S delay). The query can
-    # enter FINISHED state after another delay of at least SLEEP_S.
+    # The query must be in PENDING state after execute_async. It stays PENDING while
+    # the table is created in catalogd (at least SLEEP_S delay), and then while it
+    # waits in the admission control queue, which can take a while when other tests
+    # run in parallel. It enters RUNNING state once admitted, so allow extra wait
+    # time. The query can enter FINISHED state after another delay of at least
+    # SLEEP_S.
     assert client.get_impala_exec_state(handle) == PENDING
-    client.wait_for_impala_state(handle, RUNNING, SLEEP_S + 3)
+    client.wait_for_impala_state(handle, RUNNING, SLEEP_S + 10)
     # On slower builds, the query can take a while to complete. To avoid flakiness,
     # allow the query to take up to 10 seconds beyond the sleep time.
     client.wait_for_impala_state(handle, FINISHED, SLEEP_S + 10)
