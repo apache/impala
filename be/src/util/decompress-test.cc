@@ -482,10 +482,11 @@ TEST_F(DecompressorTest, LZ4Huge) {
   // it means that the input is too large to compress, therefore trying
   // to compress it should fail.
 
-  // Generate a big random payload.
+  // The payload is too big to compress, so compression fails without reading it. Its
+  // contents do not matter, and leaving it unwritten avoids spending time and 2GB of
+  // memory on filling it.
   int payload_len = numeric_limits<int>::max();
   unique_ptr<uint8_t[]> payload(new uint8_t[payload_len]);
-  for (int i = 0 ; i < payload_len; ++i) payload[i] = rand();
 
   scoped_ptr<Codec> compressor;
   Codec::CodecInfo codec_info(impala::THdfsCompression::LZ4);

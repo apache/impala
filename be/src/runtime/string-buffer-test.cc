@@ -15,6 +15,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
+#include <cstring>
 #include <string>
 
 #include "runtime/mem-pool.h"
@@ -85,8 +86,12 @@ TEST(StringBufferTest, AppendBoundary) {
     data_size += chunk_size;
   }
   EXPECT_EQ(str.buffer_size(), data_size);
-  std_str.resize(max_data_size, 'a');
-  ValidateString(std_str, str);
+  // Validate the contents one chunk at a time rather than building a second string of
+  // the same size, which would double the memory used by this test.
+  EXPECT_EQ(data_size, str.len());
+  for (int64_t offset = 0; offset < data_size; offset += chunk_size) {
+    ASSERT_EQ(0, memcmp(std_str.c_str(), str.buffer() + offset, chunk_size)) << offset;
+  }
 
   pool.FreeAll();
 }

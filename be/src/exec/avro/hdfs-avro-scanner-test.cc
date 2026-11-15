@@ -20,7 +20,12 @@
 #include <algorithm>
 #include <avro/errors.h>
 #include <avro/schema.h>
+#include <cerrno>
+#include <cstring>
+#include <functional>
 #include <limits.h>
+#include <memory>
+#include <sys/mman.h>
 
 #include "exec/read-write-util.h"
 #include "runtime/date-value.h"
@@ -441,18 +446,28 @@ TEST_F(HdfsAvroScannerTest, StringLengthOverflowTest) {
   vector<int64_t> large_string_lens({0x1FFFFFFFF, 0x0FFFFFFFF, 0x100000000});
   for (int64_t large_string_len: large_string_lens) {
     LOG(INFO) << "Testing large string of length " << large_string_len;
-    vector<uint8_t> large_buffer(large_string_len + ReadWriteUtil::MAX_ZLONG_LEN);
-    int64_t zlong_len = ReadWriteUtil::PutZLong(large_string_len, large_buffer.data());
-    memcpy(large_buffer.data() + zlong_len, s, strlen(s));
+    // Only the start of the buffer is read, so map anonymous memory instead of using a
+    // vector: pages that are never written to do not use any physical memory, whereas a
+    // vector would zero all of the (several GB) buffer.
+    const int64_t buffer_len = large_string_len + ReadWriteUtil::MAX_ZLONG_LEN;
+    void* mapping = mmap(nullptr, buffer_len, PROT_READ | PROT_WRITE,
+        MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    ASSERT_NE(MAP_FAILED, mapping) << strerror(errno);
+    unique_ptr<uint8_t, std::function<void(uint8_t*)>> large_buffer(
+        static_cast<uint8_t*>(mapping), [buffer_len](uint8_t* p) {
+          munmap(p, buffer_len);
+        });
+    int64_t zlong_len = ReadWriteUtil::PutZLong(large_string_len, large_buffer.get());
+    memcpy(large_buffer.get() + zlong_len, s, strlen(s));
 
     // CHAR and VARCHAR truncation should still work in this case.
-    TestReadAvroChar(sv.Len(), large_buffer.data(), large_buffer.size(), sv,
+    TestReadAvroChar(sv.Len(), large_buffer.get(), buffer_len, sv,
         zlong_len + large_string_len);
-    TestReadAvroVarchar(sv.Len(), large_buffer.data(), large_buffer.size(), sv,
+    TestReadAvroVarchar(sv.Len(), large_buffer.get(), buffer_len, sv,
         zlong_len + large_string_len);
 
     // Interpreting as a string would overflow length field.
-    TestReadAvroString(large_buffer.data(), large_buffer.size(), sv, -1,
+    TestReadAvroString(large_buffer.get(), buffer_len, sv, -1,
         TErrorCode::SCANNER_STRING_LENGTH_OVERFLOW);
   }
 }

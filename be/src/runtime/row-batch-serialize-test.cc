@@ -154,23 +154,31 @@ class RowBatchSerializeTest : public testing::Test {
     int64_t string2_size = (size_remaining / 3);
     int64_t string3_size = string2_size;
 
+    // The strings are copied into the batch, so each one is released as soon as it is
+    // written to avoid holding a second copy of the whole batch in memory.
     // Write string #1
     SlotDescriptor* string1_desc = tuple_desc->slots()[1];
-    string string1(string1_size, 'a');
-    StringValue sv1(string1);
-    RawValue::Write(&sv1, tuple, string1_desc, batch->tuple_data_pool());
+    {
+      string string1(string1_size, 'a');
+      StringValue sv1(string1);
+      RawValue::Write(&sv1, tuple, string1_desc, batch->tuple_data_pool());
+    }
 
     // Write string #2
     SlotDescriptor* string2_desc = tuple_desc->slots()[2];
-    string string2(string2_size, 'a');
-    StringValue sv2(string2);
-    RawValue::Write(&sv2, tuple, string2_desc, batch->tuple_data_pool());
+    {
+      string string2(string2_size, 'a');
+      StringValue sv2(string2);
+      RawValue::Write(&sv2, tuple, string2_desc, batch->tuple_data_pool());
+    }
 
     // Write string #3
     SlotDescriptor* string3_desc = tuple_desc->slots()[3];
-    string string3(string3_size, 'a');
-    StringValue sv3(string3);
-    RawValue::Write(&sv3, tuple, string3_desc, batch->tuple_data_pool());
+    {
+      string string3(string3_size, 'a');
+      StringValue sv3(string3);
+      RawValue::Write(&sv3, tuple, string3_desc, batch->tuple_data_pool());
+    }
 
     // Done with this row
     row->SetTuple(0, tuple);
