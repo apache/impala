@@ -180,6 +180,13 @@ if HIVE_MAJOR_VERSION >= 3:
    # (the default value is 5 mins which is way too long). Setting it to 2 seconds.
    'hive.compactor.wait.timeout': '2000',
 
+   # Hive keeps a Tez session (a 2GB YARN application master) open per session, and
+   # leaves it idle until Tez's default 300s idle timeout. The minicluster's YARN queue
+   # only has room for 3 AMs, so once tests have opened a few Hive sessions, new Tez
+   # sessions (e.g. for compactions) wait in YARN's ACCEPTED state until an idle AM
+   # times out. Release idle AMs quickly.
+   'tez.session.am.dag.submit.timeout.secs': '10',
+
    # No need to automatically compute stats after compactions. It might cause failures
    # if we trigger compaction on temp tables in tests. The stats computation is async and
    # will fail if the temp tables are removed. See an example in IMPALA-11756.
