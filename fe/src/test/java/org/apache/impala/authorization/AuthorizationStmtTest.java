@@ -351,6 +351,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
 
   @Test
   public void testCopyTestCasePrivileges() throws ImpalaException {
+    deferAssertions();
     // Used for select *, with, and union
     Set<String> expectedAuthorizables = Sets.newHashSet(
         "functional", // For including the DB related metadata in the testcase file.
@@ -440,10 +441,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
               onDatabase("functional", viewMetadataPrivileges()),
               onTable("functional", "alltypes", viewMetadataPrivileges()));
     }
+    runDeferredAssertions();
   }
 
   @Test
   public void testSelect() throws ImpalaException {
+    deferAssertions();
     for (AuthzTest authzTest: new AuthzTest[]{
         // Select a specific column on a table.
         authorize("select id from functional.alltypes"),
@@ -579,7 +582,9 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
             onTable("functional_seq_snap", "subquery_view", allExcept(
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.SELECT)));
 
-    // Select a UDF.
+    runDeferredAssertions();
+    // Select a UDF. These assertions depend on functions added to the catalog, so they
+    // are not deferred: deferred assertions could run after the functions are removed.
     ScalarFunction fn = addFunction("functional", "f");
     ScalarFunction fn2 = addFunction("functional", "f2");
     try {
@@ -622,6 +627,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
       removeFunction(fn);
       removeFunction(fn2);
     }
+    deferAssertions();
 
     // Select from non-existent database.
     authorize("select 1 from nodb.alltypes")
@@ -917,10 +923,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     // Union from non-existent tables.
     authorize("select id from functional.notbl union all " +
         "select id from functional.alltypesagg").error(selectError("functional.notbl"));
+    runDeferredAssertions();
   }
 
   @Test
   public void testInsert() throws ImpalaException {
+    deferAssertions();
     // Basic insert into a table.
     for (AuthzTest test: new AuthzTest[]{
         authorize("insert into functional.zipcode_incomes(id) values('123')"),
@@ -1122,10 +1130,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     // Inserting into a non-existent table.
     authorize("insert into functional.notbl(id) values(1)")
         .error(insertError("functional.notbl"));
+    runDeferredAssertions();
   }
 
   @Test
   public void testUseDb() throws ImpalaException {
+    deferAssertions();
     AuthzTest test = authorize("use functional");
     // We exclude TPrivilegeLevel.RWSTORAGE because we do not ask Ranger service to grant
     // the RWSTORAGE privilege on a resource if the resource is not a storage handler
@@ -1147,10 +1157,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
 
     // Use a non-existent database.
     authorize("use nodb").error(accessError("nodb"));
+    runDeferredAssertions();
   }
 
   @Test
   public void testTruncate() throws ImpalaException {
+    deferAssertions();
     // Truncate a table
     authorize("truncate table functional.alltypes")
         .ok(onServer(TPrivilegeLevel.ALL))
@@ -1182,10 +1194,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     // Truncating a view is not supported.
     authorize("truncate table functional.alltypes_view")
         .error(insertError("functional.alltypes_view"));
+    runDeferredAssertions();
   }
 
   @Test
   public void testLoad() throws ImpalaException {
+    deferAssertions();
     // Load into a table.
     authorize("load data inpath 'hdfs://localhost:20500/test-warehouse/tpch.lineitem' " +
         "into table functional.alltypes partition(month=10, year=2009)")
@@ -1258,10 +1272,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     authorize("load data inpath 'hdfs://localhost:20500/test-warehouse/tpch.lineitem' " +
         "into table functional.alltypes_view")
         .error(insertError("functional.alltypes_view"));
+    runDeferredAssertions();
   }
 
   @Test
   public void testResetMetadata() throws ImpalaException {
+    deferAssertions();
     // Invalidate metadata/refresh authorization on server.
     for (AuthzTest test: new AuthzTest[]{
         authorize("invalidate metadata"),
@@ -1310,10 +1326,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     authorize("invalidate metadata nodb").error(refreshError("default.nodb"));
     authorize("refresh nodb").error(refreshError("default.nodb"));
     authorize("refresh functions nodb").error(refreshError("nodb"));
+    runDeferredAssertions();
   }
 
   @Test
   public void testShow() throws ImpalaException {
+    deferAssertions();
     // Show databases should always be allowed.
     authorize("show databases").ok();
 
@@ -1443,10 +1461,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     // Show role grant group should always be allowed.
     authorize(String.format("show role grant group `%s`", user_.getName())).ok();
 
+    runDeferredAssertions();
     // Show grant role/user should always be allowed.
     try {
       authzCatalog_.addRole("test_role");
       authzCatalog_.addUser("test_user");
+      deferAssertions();
       for (String type : new String[]{"role test_role", "user test_user"}) {
         authorize(String.format("show grant %s", type)).ok();
         authorize(String.format("show grant %s on server", type)).ok();
@@ -1454,10 +1474,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
         authorize(String.format("show grant %s on table functional.alltypes", type)).ok();
         authorize(String.format("show grant %s on uri '/test-warehouse'", type)).ok();
       }
+      runDeferredAssertions();
     } finally {
       authzCatalog_.removeRole("test_role");
       authzCatalog_.removeUser("test_user");
     }
+    deferAssertions();
 
     // Show create table.
     test = authorize("show create table functional.alltypes");
@@ -1490,8 +1512,10 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     // IMPALA-7325: show create view that references built-in function(s) should not
     // require access to the _impala_builtins database this is because reading metadata
     // in system database should always be allowed.
+    runDeferredAssertions();
     addTestView(authzCatalog_, "create view functional.test_view as " +
         "select count(*) from functional.alltypes");
+    deferAssertions();
     test = authorize("show create view functional.test_view");
     for (TPrivilegeLevel privilege: viewMetadataPrivileges()) {
       test.ok(onServer(privilege, TPrivilegeLevel.SELECT))
@@ -1512,8 +1536,10 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
                 viewMetadataPrivileges())));
 
     // Show create function.
+    runDeferredAssertions();
     ScalarFunction fn = addFunction("functional", "f");
     try {
+      deferAssertions();
       test = authorize("show create function functional.f");
       for (TPrivilegeLevel privilege: viewMetadataPrivileges()) {
         test.ok(onServer(privilege))
@@ -1524,14 +1550,17 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
       authorize("show create function nodb.f").error(accessError("nodb"));
       // Show create function on non-existent function.
       authorize("show create function functional.nofn").error(accessError("functional"));
+      runDeferredAssertions();
     } finally {
       removeFunction(fn);
     }
+    deferAssertions();
     // Show create function in system database should always be allowed.
     authorize("show create function _impala_builtins.pi").ok();
 
     // Show data sources should always be allowed.
     authorize("show data sources").ok();
+    runDeferredAssertions();
   }
 
   /**
@@ -1541,6 +1570,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
    */
   @Test
   public void testDescribe() throws ImpalaException {
+    deferAssertions();
     // Describe database.
     AuthzTest authzTest = authorize("describe database functional");
     for (TPrivilegeLevel privilege: viewMetadataPrivileges()) {
@@ -1687,10 +1717,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
       test.error(accessError("functional.allcomplextypes"), onColumn("functional",
           "allcomplextypes", "id", TPrivilegeLevel.SELECT));
     }
+    runDeferredAssertions();
   }
 
   @Test
   public void testStats() throws ImpalaException {
+    deferAssertions();
     // Compute stats.
     authorize("compute stats functional.alltypes")
         .ok(onServer(TPrivilegeLevel.ALL))
@@ -1769,10 +1801,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.ALTER)))
         .error(alterError("functional.notbl"), onDatabase("functional", allExcept(
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.ALTER)));
+    runDeferredAssertions();
   }
 
   @Test
   public void testCreateDatabase() throws ImpalaException {
+    deferAssertions();
     for (AuthzTest test: new AuthzTest[]{
         authorize("create database newdb"),
         authorize("create database if not exists newdb")}) {
@@ -1815,10 +1849,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     authorize("create database if not exists _impala_builtins")
         .error(systemDbError(), onServer(TPrivilegeLevel.ALL))
         .error(systemDbError(), onServer(TPrivilegeLevel.OWNER));
+    runDeferredAssertions();
   }
 
   @Test
   public void testCreateTable() throws ImpalaException {
+    deferAssertions();
     for (AuthzTest test: new AuthzTest[]{
         authorize("create table functional.new_table(i int)"),
         authorize("create external table functional.new_table(i int)")}) {
@@ -2028,8 +2064,11 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
 
     // ALL/OWNER privileges on SERVER are not required to create external Kudu tables
     // when 'kudu.master_addresses' is not specified as long as the RWSTORAGE privilege
-    // is granted on the storage handler URI.
+    // is granted on the storage handler URI. The assertions deferred so far may depend
+    // on the backend config, so run them before changing it.
+    runDeferredAssertions();
     BackendConfig.INSTANCE.getBackendCfg().setKudu_master_hosts("127.0.0.1");
+    deferAssertions();
     authorize("create external table functional.kudu_tbl stored as kudu " +
         "tblproperties ('kudu.table_name'='tbl')")
         .ok(onDatabase("functional", TPrivilegeLevel.ALL),
@@ -2116,10 +2155,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.CREATE)))
         .error(createError("nodb"), onDatabase("functional", allExcept(
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.CREATE)));
+    runDeferredAssertions();
   }
 
   @Test
   public void testCreateView() throws ImpalaException {
+    deferAssertions();
     for (AuthzTest test: new AuthzTest[]{
         authorize("create view functional.new_view as " +
             "select int_col from functional.alltypes"),
@@ -2195,10 +2236,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.CREATE)))
         .error(createError("nodb"), onDatabase("functional", allExcept(
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.CREATE)));
+    runDeferredAssertions();
   }
 
   @Test
   public void testDropDatabase() throws ImpalaException {
+    deferAssertions();
     for (AuthzTest test: new AuthzTest[]{
         authorize("drop database functional"),
         authorize("drop database functional cascade"),
@@ -2248,10 +2291,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     authorize("drop database _impala_builtins")
         .error(systemDbError(), onServer(TPrivilegeLevel.ALL))
         .error(systemDbError(), onServer(TPrivilegeLevel.OWNER));
+    runDeferredAssertions();
   }
 
   @Test
   public void testDropTable() throws ImpalaException {
+    deferAssertions();
     authorize("drop table functional.alltypes")
         .ok(onServer(TPrivilegeLevel.ALL))
         .ok(onServer(TPrivilegeLevel.OWNER))
@@ -2311,10 +2356,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     authorize("drop table _impala_builtins.tbl")
         .error(systemDbError(), onServer(TPrivilegeLevel.ALL))
         .error(systemDbError(), onServer(TPrivilegeLevel.OWNER));
+    runDeferredAssertions();
   }
 
   @Test
   public void testDropView() throws ImpalaException {
+    deferAssertions();
     authorize("drop view functional.alltypes_view")
         .ok(onServer(TPrivilegeLevel.ALL))
         .ok(onServer(TPrivilegeLevel.OWNER))
@@ -2375,10 +2422,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     authorize("drop table _impala_builtins.v")
         .error(systemDbError(), onServer(TPrivilegeLevel.ALL))
         .error(systemDbError(), onServer(TPrivilegeLevel.OWNER));
+    runDeferredAssertions();
   }
 
   @Test
   public void testAlterTable() throws ImpalaException {
+    deferAssertions();
     for (AuthzTest test: new AuthzTest[]{
         authorize("alter table functional.alltypes add column c1 int"),
         authorize("alter table functional.alltypes add columns(c1 int)"),
@@ -2423,9 +2472,11 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
               TPrivilegeLevel.ALTER)));
     }
 
+    runDeferredAssertions();
     try {
       // We cannot set an owner to a role that doesn't exist
       authzCatalog_.addRole("foo_owner");
+      deferAssertions();
       // Alter table set owner.
       for (AuthzTest test : new AuthzTest[]{
           authorize("alter table functional.alltypes set owner user foo_owner"),
@@ -2448,9 +2499,11 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
         test.ok(onDatabase("functional", TPrivilegeLevel.values()));
         test.ok(onTable("functional", "alltypes", TPrivilegeLevel.values()));
       }
+      runDeferredAssertions();
     } finally {
       authzCatalog_.removeRole("foo_owner");
     }
+    deferAssertions();
 
     boolean exceptionThrown = false;
     try {
@@ -2593,8 +2646,10 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     // Alter table set fileformat avro on a table that already has avro.schema.url set
     // in its properties requires ALL privilege on the URI.
     String avroSetFmtTbl = "functional.avro_set_fmt_tbl";
+    runDeferredAssertions();
     addTestTable(authzCatalog_, "create table " + avroSetFmtTbl + " (id int) " +
         "stored as parquet tblproperties ('avro.schema.url'='" + avroSchemaUrl + "')");
+    deferAssertions();
     authorize("alter table " + avroSetFmtTbl + " set fileformat avro")
         .ok(onServer(TPrivilegeLevel.ALL))
         .ok(onServer(TPrivilegeLevel.OWNER))
@@ -2627,10 +2682,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.ALTER)))
         .error(alterError("functional.notbl"), onDatabase("functional", allExcept(
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.ALTER)));
+    runDeferredAssertions();
   }
 
   @Test
   public void testAlterView() throws ImpalaException {
+    deferAssertions();
     for (AuthzTest test: new AuthzTest[] {
         authorize("alter view functional.alltypes_view as " +
             "select int_col from functional.alltypes"),
@@ -2712,9 +2769,11 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
             "alltypes_view", allExcept(TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER,
             TPrivilegeLevel.ALTER)));
 
+    runDeferredAssertions();
     try {
       // We cannot set an owner to a role that doesn't exist
       authzCatalog_.addRole("foo_owner");
+      deferAssertions();
       // Alter view set owner.
       for (AuthzTest test : new AuthzTest[]{
           authorize("alter view functional.alltypes_view set owner user foo_owner"),
@@ -2737,9 +2796,11 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
         test.ok(onDatabase("functional", TPrivilegeLevel.values()));
         test.ok(onTable("functional", "alltypes_view", TPrivilegeLevel.values()));
       }
+      runDeferredAssertions();
     } finally {
       authzCatalog_.removeRole("foo_owner");
     }
+    deferAssertions();
 
     // check ALTER VIEW SET OWNER ROLE should throw an AnalysisException.
     // if role is removed
@@ -2766,6 +2827,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.ALTER)))
         .error(alterError("functional.noview"), onDatabase("functional", allExcept(
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER, TPrivilegeLevel.ALTER)));
+    runDeferredAssertions();
   }
 
   @Test
@@ -2773,6 +2835,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     try {
       // We cannot set an owner to a role that doesn't exist
       authzCatalog_.addRole("foo");
+      deferAssertions();
       // Alter database set owner.
       for (String ownerType : new String[]{"user", "role"}) {
         authorize(String.format("alter database functional set owner %s foo",
@@ -2798,6 +2861,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
             .error(accessError(true, "nodb"), onServer(true, allExcept(
                 TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER)));
       }
+      runDeferredAssertions();
     } finally { authzCatalog_.removeRole("foo"); }
     boolean exceptionThrown = false;
     try {
@@ -2812,6 +2876,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
 
   @Test
   public void testAlterDatabaseSetDbProperties() throws ImpalaException {
+    deferAssertions();
     authorize("alter database functional set dbproperties('a'='b')")
         .ok(onServer(TPrivilegeLevel.ALL))
         .ok(onServer(TPrivilegeLevel.OWNER))
@@ -2837,10 +2902,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
         .error(alterError("nodb"), onServer(allExcept(
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER,
             TPrivilegeLevel.ALTER)));
+    runDeferredAssertions();
   }
 
   @Test
   public void testUpdate() throws ImpalaException {
+    deferAssertions();
     // Update is only supported on Kudu tables.
     for (AuthzTest test: new AuthzTest[]{
         authorize("update functional_kudu.alltypes set int_col = 1"),
@@ -2876,10 +2943,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
         .error(selectError("functional_kudu.notbl"), onDatabase("functional_kudu",
             allExcept(TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER,
             TPrivilegeLevel.SELECT)));
+    runDeferredAssertions();
   }
 
   @Test
   public void testUpsert() throws ImpalaException {
+    deferAssertions();
     // Upsert is only supported on Kudu tables.
     for (AuthzTest test: new AuthzTest[]{
         authorize("upsert into table functional_kudu.testtbl(id, name) values(1, 'a')"),
@@ -2944,10 +3013,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
             TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER)))
         .error(accessError("functional_kudu.notbl"), onDatabase("functional_kudu",
             allExcept(TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER)));
+    runDeferredAssertions();
   }
 
   @Test
   public void testDelete() throws ImpalaException {
+    deferAssertions();
     // Delete is only supported on Kudu tables.
     for (AuthzTest test: new AuthzTest[]{
         authorize("delete from functional_kudu.alltypes"),
@@ -2982,10 +3053,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
         .error(selectError("functional_kudu.notbl"), onDatabase("functional_kudu",
             allExcept(TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER,
             TPrivilegeLevel.SELECT)));
+    runDeferredAssertions();
   }
 
   @Test
   public void testCommentOn() throws ImpalaException {
+    deferAssertions();
     // Comment on database.
     authorize("comment on database functional is 'comment'")
         .ok(onServer(TPrivilegeLevel.ALL))
@@ -3079,10 +3152,12 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
         .error(alterError("functional.alltypes_view"), onTable("functional",
             "alltypes_view", allExcept(TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER,
             TPrivilegeLevel.ALTER)));
+    runDeferredAssertions();
   }
 
   @Test
   public void testFunction() throws ImpalaException {
+    deferAssertions();
     // Create function.
     authorize("create function functional.f() returns int location " +
         "'/test-warehouse/libTestUdfs.so' symbol='NoArgs'")
@@ -3143,8 +3218,10 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
       test.error(systemDbError(), onServer(TPrivilegeLevel.ALL, TPrivilegeLevel.OWNER));
     }
 
+    runDeferredAssertions();
     ScalarFunction fn = addFunction("functional", "f");
     try {
+      deferAssertions();
       authorize("drop function functional.f()")
           .ok(onServer(TPrivilegeLevel.ALL))
           .ok(onServer(TPrivilegeLevel.OWNER))
@@ -3175,6 +3252,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
           .ok(onDatabase("functional", TPrivilegeLevel.ALTER))
           .ok(onDatabase("functional", TPrivilegeLevel.REFRESH))
           .error(accessFunctionError("functional.g()"));
+      runDeferredAssertions();
     } finally {
       removeFunction(fn);
     }
@@ -3188,6 +3266,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
         "/test-warehouse/libTestUdf.so",
         "_Z7ToLowerPN10impala_udf15FunctionContextERKNS_9StringValE");
     try {
+      deferAssertions();
       TQueryOptions options = new TQueryOptions();
       options.setEnable_expr_rewrites(true);
       for (AuthzTest test: new AuthzTest[] {
@@ -3214,6 +3293,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
                 onDatabase("functional", allExcept(viewMetadataPrivileges())),
                 onUdf("functional", "to_lower", TPrivilegeLevel.SELECT));
       }
+      runDeferredAssertions();
     } finally {
       removeFunction(fn);
     }
@@ -3223,6 +3303,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
     // database, and b) the SELECT privilege on the UDF in the database.
     fn = addFunction("functional", "f");
     try {
+      deferAssertions();
       TQueryOptions options = new TQueryOptions();
       options.setFallback_db_for_functions("functional");
       authorize(createAnalysisCtx(options, authzFactory_, user_.getName()), "select f()")
@@ -3252,6 +3333,7 @@ public class AuthorizationStmtTest extends AuthorizationTestBase {
           .error(accessError("functional"),
               onUdf("functional", "f", TPrivilegeLevel.SELECT),
               onDatabase("functional", allExcept(viewMetadataPrivileges())));
+      runDeferredAssertions();
     } finally {
       removeFunction(fn);
     }

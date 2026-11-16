@@ -49,18 +49,29 @@ import org.apache.ranger.plugin.util.RangerRESTClient;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.json.simple.parser.ParseException;
+import org.junit.After;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.ws.rs.core.Response.Status.Family;
+import java.io.IOException;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
@@ -113,6 +124,33 @@ public abstract class AuthorizationTestBase extends FrontendTestBase {
   protected final RangerImpalaPlugin rangerImpalaPlugin_;
   protected final RangerRESTClient rangerRestClient_;
 
+  // Granting and revoking a privilege each cost a REST round trip to Ranger admin, which
+  // dominated the runtime of the Ranger tests. So grants are left in place between
+  // assertions and WithRanger.init() only applies the difference to what the next
+  // assertion needs. This maps requestKey() to the requests currently granted in Ranger.
+  // Anything left over is revoked in revokeRemainingGrants().
+  private final Map<String, GrantRevokeRequest> grantedRequests_ = new LinkedHashMap<>();
+  // Flipped by orderedWithPrincipals() so that consecutive assertions test the
+  // principals in opposite order. The last principal of one assertion is then the first
+  // principal of the next, which makes it likely that the grants can be reused.
+  private boolean reversePrincipals_ = false;
+  // Whether rangerImpalaPlugin_ has refreshed its policies since this test started.
+  private boolean policiesRefreshed_ = false;
+  // Assertions recorded by AuthzTest while deferral is enabled, see deferAssertions().
+  private List<DeferredAssertion> deferredAssertions_ = null;
+
+  // Every assertion made through AuthzTest is logged to REGISTERED_LOG in the order it
+  // was written, and to RUN_LOG in the order it was checked, once per principal. The
+  // files are truncated the first time this JVM writes to them.
+  private static final Path ASSERTION_LOG_DIR =
+      Paths.get(System.getenv("IMPALA_FE_TEST_LOGS_DIR"), "authorization");
+  private static final Path REGISTERED_LOG =
+      ASSERTION_LOG_DIR.resolve("authz_assertions_registered.log");
+  private static final Path RUN_LOG =
+      ASSERTION_LOG_DIR.resolve("authz_assertions_run.log");
+  private static final Set<Path> truncatedLogs_ = new HashSet<>();
+  private static int numRegisteredAssertions_ = 0;
+
   protected final CatalogServiceTestCatalog testCatalog_;
 
   public AuthorizationTestBase(AuthorizationProvider authzProvider)
@@ -154,14 +192,21 @@ public abstract class AuthorizationTestBase extends FrontendTestBase {
   }
 
   protected abstract class WithRanger implements WithPrincipal {
-    private final List<GrantRevokeRequest> grants = new ArrayList<>();
     private final RangerCatalogdAuthorizationManager authzManager =
         new RangerCatalogdAuthorizationManager(() -> rangerImpalaPlugin_, null);
 
     @Override
     public void init(TPrivilege[]... privileges) throws ImpalaException {
+      syncGrants(buildRequests(privileges));
+    }
+
+    /**
+     * Returns the Ranger requests that grant 'privileges' to this principal.
+     */
+    List<GrantRevokeRequest> buildRequests(TPrivilege[]... privileges) {
+      List<GrantRevokeRequest> requests = new ArrayList<>();
       for (TPrivilege[] privilege : privileges) {
-        grants.addAll(buildRequest(Arrays.asList(privilege))
+        requests.addAll(buildRequest(Arrays.asList(privilege))
             .stream()
             .peek(r -> {
               r.setResource(updateUri(r.getResource()));
@@ -171,9 +216,45 @@ public abstract class AuthorizationTestBase extends FrontendTestBase {
               }
             }).collect(Collectors.toList()));
       }
+      return requests;
+    }
 
-      authzManager.grantPrivilege(grants, "", "127.0.0.1");
+    /**
+     * Makes the privileges granted in Ranger exactly 'requests'. Requests that are
+     * already granted are left alone.
+     */
+    private void syncGrants(List<GrantRevokeRequest> requests) throws ImpalaException {
+      Map<String, GrantRevokeRequest> desired = new LinkedHashMap<>();
+      for (GrantRevokeRequest r : requests) desired.putIfAbsent(requestKey(r), r);
+      List<GrantRevokeRequest> toRevoke = new ArrayList<>();
+      for (Map.Entry<String, GrantRevokeRequest> e : grantedRequests_.entrySet()) {
+        if (!desired.containsKey(e.getKey())) toRevoke.add(e.getValue());
+      }
+      List<GrantRevokeRequest> toGrant = new ArrayList<>();
+      for (Map.Entry<String, GrantRevokeRequest> e : desired.entrySet()) {
+        if (!grantedRequests_.containsKey(e.getKey())) toGrant.add(e.getValue());
+      }
+      // The first time, refresh even if there is nothing to change: this plugin may not
+      // have seen the revokes made at the end of the previous test.
+      if (toRevoke.isEmpty() && toGrant.isEmpty() && policiesRefreshed_) return;
+
+      // Revoke first, so that a request that replaces an overlapping one is not undone.
+      // For example, if the previous assertion granted SELECT on functional.alltypes
+      // with the grant option and the next one needs SELECT on it without, the two
+      // requests have different keys. Revoking the old request removes SELECT on the
+      // table from the grantee, so granting the new one first would leave the grantee
+      // without SELECT.
+      if (!toRevoke.isEmpty()) {
+        authzManager.revokePrivilege(toRevoke, "", "127.0.0.1");
+        grantedRequests_.keySet().removeIf(k -> !desired.containsKey(k));
+      }
+      if (!toGrant.isEmpty()) {
+        // Record the grants first so that they are revoked even if granting fails.
+        for (GrantRevokeRequest r : toGrant) grantedRequests_.put(requestKey(r), r);
+        authzManager.grantPrivilege(toGrant, "", "127.0.0.1");
+      }
       rangerImpalaPlugin_.refreshPoliciesAndTags();
+      policiesRefreshed_ = true;
     }
 
     /**
@@ -183,7 +264,7 @@ public abstract class AuthorizationTestBase extends FrontendTestBase {
 
     @Override
     public void cleanUp() throws ImpalaException {
-      authzManager.revokePrivilege(grants, "", "127.0.0.1");
+      // Grants stay in place for the next assertion, see syncGrants().
     }
 
     /**
@@ -224,6 +305,41 @@ public abstract class AuthorizationTestBase extends FrontendTestBase {
           // groups,
           rangerImpalaPlugin_.getClusterName(), "127.0.0.1", privileges,
           /*resourceOwner*/ null);
+    }
+  }
+
+  /**
+   * Identifies a grant request by what it grants, for comparing requests.
+   */
+  private static String requestKey(GrantRevokeRequest r) {
+    return String.join("|", new TreeMap<>(r.getResource()).toString(),
+        sorted(r.getUsers()), sorted(r.getGroups()), sorted(r.getRoles()),
+        sorted(r.getAccessTypes()), String.valueOf(r.getDelegateAdmin()),
+        String.valueOf(r.getIsRecursive()),
+        String.valueOf(r.getReplaceExistingPermissions()));
+  }
+
+  private static String sorted(Set<String> values) {
+    return values == null ? "" : new TreeSet<>(values).toString();
+  }
+
+  /**
+   * Revokes the privileges that WithRanger left granted after the last assertion.
+   */
+  @After
+  public void revokeRemainingGrants() throws ImpalaException {
+    int numUnrun = deferredAssertions_ == null ? 0 : deferredAssertions_.size();
+    deferredAssertions_ = null;
+    List<GrantRevokeRequest> remaining = new ArrayList<>(grantedRequests_.values());
+    grantedRequests_.clear();
+    if (!remaining.isEmpty()) {
+      new RangerCatalogdAuthorizationManager(() -> rangerImpalaPlugin_, null)
+          .revokePrivilege(remaining, "", "127.0.0.1");
+    }
+    // Don't let deferred assertions silently go unchecked.
+    if (numUnrun > 0) {
+      throw new IllegalStateException(numUnrun + " deferred assertions were never run, "
+          + "missing runDeferredAssertions()?");
     }
   }
 
@@ -295,6 +411,17 @@ public abstract class AuthorizationTestBase extends FrontendTestBase {
     return new DescribeOutput(style);
   }
 
+  /**
+   * Returns the principals to test an assertion with, alternating their order between
+   * calls (see 'reversePrincipals_').
+   */
+  private List<WithPrincipal> orderedWithPrincipals() {
+    List<WithPrincipal> withPrincipals = new ArrayList<>(buildWithPrincipals());
+    if (reversePrincipals_) Collections.reverse(withPrincipals);
+    reversePrincipals_ = !reversePrincipals_;
+    return withPrincipals;
+  }
+
   protected List<WithPrincipal> buildWithPrincipals() {
     List<WithPrincipal> withPrincipals = new ArrayList<>();
     switch (authzProvider_) {
@@ -337,18 +464,15 @@ public abstract class AuthorizationTestBase extends FrontendTestBase {
      */
     public AuthzTest ok(boolean expectAnalysisOk, TPrivilege[]... privileges)
         throws ImpalaException {
-      for (WithPrincipal withPrincipal: buildWithPrincipals()) {
-        try {
-          withPrincipal.init(privileges);
-          if (context_ != null) {
-            authzOk(context_, stmt_, withPrincipal, expectAnalysisOk);
-          } else {
-            authzOk(stmt_, withPrincipal, expectAnalysisOk);
-          }
-        } finally {
-          withPrincipal.cleanUp();
+      String description =
+          (expectAnalysisOk ? "ok: " : "ok (analysis may fail): ") + stmt_;
+      runAssertion(description, privileges, withPrincipal -> {
+        if (context_ != null) {
+          authzOk(context_, stmt_, withPrincipal, expectAnalysisOk);
+        } else {
+          authzOk(stmt_, withPrincipal, expectAnalysisOk);
         }
-      }
+      });
       return this;
     }
 
@@ -357,19 +481,14 @@ public abstract class AuthorizationTestBase extends FrontendTestBase {
      */
     public AuthzTest okDescribe(TTableName table, DescribeOutput output,
         TPrivilege[]... privileges) throws ImpalaException {
-      for (WithPrincipal withPrincipal: buildWithPrincipals()) {
-        try {
-          withPrincipal.init(privileges);
-          if (context_ != null) {
-            authzOk(context_, stmt_, withPrincipal);
-          } else {
-            authzOk(stmt_, withPrincipal);
-          }
-          output.validate(table);
-        } finally {
-          withPrincipal.cleanUp();
+      runAssertion("okDescribe: " + stmt_, privileges, withPrincipal -> {
+        if (context_ != null) {
+          authzOk(context_, stmt_, withPrincipal);
+        } else {
+          authzOk(stmt_, withPrincipal);
         }
-      }
+        output.validate(table);
+      });
       return this;
     }
 
@@ -378,19 +497,190 @@ public abstract class AuthorizationTestBase extends FrontendTestBase {
      */
     public AuthzTest error(String expectedError, TPrivilege[]... privileges)
         throws ImpalaException {
-      for (WithPrincipal withPrincipal: buildWithPrincipals()) {
-        try {
-          withPrincipal.init(privileges);
-          if (context_ != null) {
-            authzError(context_, stmt_, expectedError, withPrincipal);
-          } else {
-            authzError(stmt_, expectedError, withPrincipal);
+      // Insert the user name into the error like authzError() does.
+      AnalysisContext ctx = context_ != null ? context_ : authzCtx_;
+      String description = "error: " + stmt_ + " => "
+          + String.format(expectedError, ctx.getUser());
+      runAssertion(description, privileges, withPrincipal -> {
+        if (context_ != null) {
+          authzError(context_, stmt_, expectedError, withPrincipal);
+        } else {
+          authzError(stmt_, expectedError, withPrincipal);
+        }
+      });
+      return this;
+    }
+  }
+
+  /**
+   * One check of a statement, run once for each principal after granting it the
+   * privileges of the assertion.
+   */
+  private interface AuthzCheck {
+    void run(WithPrincipal withPrincipal) throws ImpalaException;
+  }
+
+  private static class DeferredAssertion {
+    final TPrivilege[][] privileges_;
+    final AuthzCheck check_;
+    final boolean asOwner_;
+    // Identifies the assertion in RUN_LOG, see registerAssertion().
+    final String label_;
+    // Where the assertion was written, to report when it fails after being deferred.
+    final Throwable callSite_ = new Throwable("Deferred assertion registered here");
+
+    DeferredAssertion(TPrivilege[][] privileges, AuthzCheck check, boolean asOwner,
+        String label) {
+      privileges_ = privileges;
+      check_ = check;
+      asOwner_ = asOwner;
+      label_ = label;
+    }
+  }
+
+  /**
+   * Runs 'check' for each principal with 'privileges' granted, or records it if
+   * deferAssertions() was called. 'description' identifies the assertion in the logs.
+   */
+  private void runAssertion(String description, TPrivilege[][] privileges,
+      AuthzCheck check) throws ImpalaException {
+    String label = registerAssertion(description, privileges);
+    if (deferredAssertions_ != null) {
+      deferredAssertions_.add(new DeferredAssertion(privileges, check, as_owner_, label));
+      return;
+    }
+    runCheck(privileges, check, label);
+  }
+
+  /**
+   * Logs an assertion to REGISTERED_LOG and returns the label that identifies it in
+   * RUN_LOG: its registration number, the test method and line that made it, and
+   * 'description'.
+   */
+  private String registerAssertion(String description, TPrivilege[][] privileges) {
+    String testClass = getClass().getName();
+    StackTraceElement site = null;
+    for (StackTraceElement frame : new Throwable().getStackTrace()) {
+      if (frame.getClassName().equals(testClass)
+          || frame.getClassName().startsWith(testClass + "$")) {
+        site = frame;
+        break;
+      }
+    }
+    String label = String.format("#%d\t%s.%s\t%s\t%s", ++numRegisteredAssertions_,
+        getClass().getSimpleName(), site == null ? "?" : site.getMethodName(),
+        site == null ? "?" : site.getFileName() + ":" + site.getLineNumber(),
+        description);
+    appendToLog(REGISTERED_LOG, String.format("%s\tdeferred=%b\tasOwner=%b\t%s", label,
+        deferredAssertions_ != null, as_owner_, describePrivileges(privileges)));
+    return label;
+  }
+
+  /**
+   * Returns 'privileges' in a short form, e.g. "SELECT@TABLE:functional.alltypes".
+   */
+  private static String describePrivileges(TPrivilege[][] privileges) {
+    List<String> parts = new ArrayList<>();
+    for (TPrivilege[] group : privileges) {
+      for (TPrivilege p : group) {
+        List<String> names = new ArrayList<>();
+        for (String name : new String[] {p.getDb_name(), p.getTable_name(),
+            p.getColumn_name(), p.getFn_name(), p.getUri(), p.getStorage_type(),
+            p.getStorage_url()}) {
+          if (name != null) names.add(name);
+        }
+        parts.add(p.getPrivilege_level() + "@" + p.getScope()
+            + (names.isEmpty() ? "" : ":" + String.join(".", names))
+            + (p.isHas_grant_opt() ? "+GRANT_OPTION" : ""));
+      }
+    }
+    return parts.isEmpty() ? "no privileges" : String.join(", ", parts);
+  }
+
+  private static synchronized void appendToLog(Path log, String line) {
+    try {
+      Files.createDirectories(log.getParent());
+      StandardOpenOption mode = truncatedLogs_.add(log) ?
+          StandardOpenOption.TRUNCATE_EXISTING : StandardOpenOption.APPEND;
+      Files.write(log, (line + "\n").getBytes(StandardCharsets.UTF_8),
+          StandardOpenOption.CREATE, StandardOpenOption.WRITE, mode);
+    } catch (IOException e) {
+      LOG.warn("Failed to write to " + log, e);
+    }
+  }
+
+  private static void logRun(String label, WithPrincipal withPrincipal) {
+    appendToLog(RUN_LOG, label + "\t" + withPrincipal.getClass().getSimpleName());
+  }
+
+  private void runCheck(TPrivilege[][] privileges, AuthzCheck check, String label)
+      throws ImpalaException {
+    for (WithPrincipal withPrincipal: orderedWithPrincipals()) {
+      try {
+        withPrincipal.init(privileges);
+        logRun(label, withPrincipal);
+        check.run(withPrincipal);
+      } finally {
+        withPrincipal.cleanUp();
+      }
+    }
+  }
+
+  /**
+   * Starts recording the assertions made through AuthzTest.ok(), okDescribe() and
+   * error() instead of running them. runDeferredAssertions() then runs them grouped by
+   * the privileges they need, so each set of privileges is granted in Ranger once instead
+   * of once per assertion. The tests repeat the same ladder of privileges for each
+   * statement, so this saves most of the Ranger round trips that dominate their runtime.
+   *
+   * This reorders the assertions, so it is only for test methods that are a sequence of
+   * independent assertions: nothing may change the catalog, 'as_owner_' or other state
+   * that an assertion depends on between assertions, unless runDeferredAssertions() is
+   * called first. A method that calls this must end with runDeferredAssertions().
+   * Calling this while already deferring has no effect.
+   */
+  protected void deferAssertions() {
+    if (deferredAssertions_ == null) deferredAssertions_ = new ArrayList<>();
+  }
+
+  /**
+   * Runs the assertions recorded since deferAssertions(), and goes back to running
+   * assertions immediately. A failure carries the location where the assertion was
+   * written as a suppressed exception.
+   */
+  protected void runDeferredAssertions() throws ImpalaException {
+    Preconditions.checkState(deferredAssertions_ != null);
+    List<DeferredAssertion> assertions = deferredAssertions_;
+    deferredAssertions_ = null;
+    // Group by the grants an assertion needs, in order of first appearance.
+    Map<String, List<DeferredAssertion>> groups = new LinkedHashMap<>();
+    WithRanger keyBuilder = new WithRangerUser();
+    for (DeferredAssertion a : assertions) {
+      Preconditions.checkState(a.asOwner_ == as_owner_,
+          "'as_owner_' changed since the assertion was deferred");
+      List<String> keys = new ArrayList<>();
+      for (GrantRevokeRequest r : keyBuilder.buildRequests(a.privileges_)) {
+        keys.add(requestKey(r));
+      }
+      Collections.sort(keys);
+      groups.computeIfAbsent(String.join("&&", keys), k -> new ArrayList<>()).add(a);
+    }
+    for (List<DeferredAssertion> group : groups.values()) {
+      for (WithPrincipal withPrincipal : orderedWithPrincipals()) {
+        // All assertions in the group need the same grants.
+        withPrincipal.init(group.get(0).privileges_);
+        for (DeferredAssertion a : group) {
+          try {
+            logRun(a.label_, withPrincipal);
+            a.check_.run(withPrincipal);
+          } catch (ImpalaException | RuntimeException | Error e) {
+            // The stack trace of 'e' leads to runDeferredAssertions(), not to the
+            // assertion that failed, so add where the assertion was written.
+            e.addSuppressed(a.callSite_);
+            throw e;
           }
-        } finally {
-          withPrincipal.cleanUp();
         }
       }
-      return this;
     }
   }
 
