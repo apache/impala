@@ -193,7 +193,7 @@ ImpalaProjectRel(I_CATEGORY=[$0], I_CLASS=[$1], I_BRAND=[$2], S_STORE_NAME=[$3],
                   ImpalaProjectRel(s_store_sk=[$0], s_store_name=[$5], s_company_name=[$17])
                     ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, store]])
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.14MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.15MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[852] cpu-comparison-result=80 [max(1 (self) vs 80 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.item.i_category, tpcds_partitioned_parquet_snap.item.i_class, tpcds_partitioned_parquet_snap.item.i_brand, tpcds_partitioned_parquet_snap.store.s_store_name, tpcds_partitioned_parquet_snap.store.s_company_name, tpcds_partitioned_parquet_snap.date_dim.d_moy, sum(tpcds_partitioned_parquet_snap.store_sales.ss_sales_price), avg(sum(tpcds_partitioned_parquet_snap.store_sales.ss_sales_price))
@@ -202,7 +202,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: subtract(sum(tpcds_partitioned_parquet_snap.store_sales.ss_sales_price), avg(sum(tpcds_partitioned_parquet_snap.store_sales.ss_sales_price))) ASC NULLS LAST, tpcds_partitioned_parquet_snap.store.s_store_name ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=138.84KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=150.86KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=137B cardinality=100 cost=52
 |  in pipelines: 11(GETNEXT)
 |
@@ -420,7 +420,7 @@ ImpalaProjectRel(I_CATEGORY=[$0], I_CLASS=[$1], I_BRAND=[$2], S_STORE_NAME=[$3],
                   ImpalaProjectRel(s_store_sk=[$0], s_store_name=[$5], s_company_name=[$17])
                     ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, store]])
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.14MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.15MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[852] cpu-comparison-result=80 [max(1 (self) vs 80 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.item.i_category, tpcds_partitioned_parquet_snap.item.i_class, tpcds_partitioned_parquet_snap.item.i_brand, tpcds_partitioned_parquet_snap.store.s_store_name, tpcds_partitioned_parquet_snap.store.s_company_name, tpcds_partitioned_parquet_snap.date_dim.d_moy, sum(tpcds_partitioned_parquet_snap.store_sales.ss_sales_price), avg(sum(tpcds_partitioned_parquet_snap.store_sales.ss_sales_price))
@@ -429,7 +429,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: subtract(sum(tpcds_partitioned_parquet_snap.store_sales.ss_sales_price), avg(sum(tpcds_partitioned_parquet_snap.store_sales.ss_sales_price))) ASC NULLS LAST, tpcds_partitioned_parquet_snap.store.s_store_name ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=138.84KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=150.86KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=137B cardinality=100 cost=52
 |  in pipelines: 11(GETNEXT)
 |

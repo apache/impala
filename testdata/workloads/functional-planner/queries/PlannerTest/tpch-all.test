@@ -649,7 +649,7 @@ PLAN-ROOT SINK
    row-size=46B cardinality=600.12K
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=87.62MB Threads=9
-Per-Host Resource Estimates: Memory=395MB
+Per-Host Resource Estimates: Memory=394MB
 PLAN-ROOT SINK
 |
 11:MERGING-EXCHANGE [UNPARTITIONED]
@@ -765,7 +765,7 @@ PLAN-ROOT SINK
    row-size=52B cardinality=600.12K
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=42.69MB Threads=7
-Per-Host Resource Estimates: Memory=498MB
+Per-Host Resource Estimates: Memory=497MB
 PLAN-ROOT SINK
 |
 09:MERGING-EXCHANGE [UNPARTITIONED]
@@ -808,7 +808,7 @@ PLAN-ROOT SINK
    row-size=52B cardinality=600.12K
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=68.62MB Threads=10
-Per-Host Resource Estimates: Memory=374MB
+Per-Host Resource Estimates: Memory=359MB
 PLAN-ROOT SINK
 |
 09:MERGING-EXCHANGE [UNPARTITIONED]
@@ -1323,7 +1323,7 @@ PLAN-ROOT SINK
    row-size=54B cardinality=600.12K
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=100.64MB Threads=16
-Per-Host Resource Estimates: Memory=716MB
+Per-Host Resource Estimates: Memory=713MB
 PLAN-ROOT SINK
 |
 22:MERGING-EXCHANGE [UNPARTITIONED]
@@ -1417,7 +1417,7 @@ PLAN-ROOT SINK
    row-size=54B cardinality=600.12K
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=134.39MB Threads=21
-Per-Host Resource Estimates: Memory=537MB
+Per-Host Resource Estimates: Memory=511MB
 PLAN-ROOT SINK
 |
 22:MERGING-EXCHANGE [UNPARTITIONED]
@@ -1659,7 +1659,7 @@ PLAN-ROOT SINK
    row-size=10B cardinality=150.00K
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=78.27MB Threads=21
-Per-Host Resource Estimates: Memory=767MB
+Per-Host Resource Estimates: Memory=765MB
 PLAN-ROOT SINK
 |
 29:MERGING-EXCHANGE [UNPARTITIONED]
@@ -1777,7 +1777,7 @@ PLAN-ROOT SINK
    row-size=40B cardinality=6.00M
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=111.90MB Threads=28
-Per-Host Resource Estimates: Memory=531MB
+Per-Host Resource Estimates: Memory=523MB
 PLAN-ROOT SINK
 |
 29:MERGING-EXCHANGE [UNPARTITIONED]
@@ -2023,7 +2023,7 @@ PLAN-ROOT SINK
    row-size=48B cardinality=6.00M
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=147.63MB Threads=15
-Per-Host Resource Estimates: Memory=912MB
+Per-Host Resource Estimates: Memory=913MB
 PLAN-ROOT SINK
 |
 21:MERGING-EXCHANGE [UNPARTITIONED]
@@ -2111,7 +2111,7 @@ PLAN-ROOT SINK
    row-size=48B cardinality=6.00M
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=217.38MB Threads=18
-Per-Host Resource Estimates: Memory=680MB
+Per-Host Resource Estimates: Memory=675MB
 PLAN-ROOT SINK
 |
 21:MERGING-EXCHANGE [UNPARTITIONED]
@@ -2303,7 +2303,7 @@ PLAN-ROOT SINK
    row-size=197B cardinality=150.00K
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=102.95MB Threads=11
-Per-Host Resource Estimates: Memory=649MB
+Per-Host Resource Estimates: Memory=648MB
 PLAN-ROOT SINK
 |
 15:MERGING-EXCHANGE [UNPARTITIONED]
@@ -2371,7 +2371,7 @@ PLAN-ROOT SINK
    row-size=37B cardinality=2.00M
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=132.88MB Threads=14
-Per-Host Resource Estimates: Memory=496MB
+Per-Host Resource Estimates: Memory=475MB
 PLAN-ROOT SINK
 |
 15:MERGING-EXCHANGE [UNPARTITIONED]
@@ -2873,7 +2873,7 @@ PLAN-ROOT SINK
    row-size=90B cardinality=320.78K
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=99.88MB Threads=10
-Per-Host Resource Estimates: Memory=419MB
+Per-Host Resource Estimates: Memory=403MB
 PLAN-ROOT SINK
 |
 09:MERGING-EXCHANGE [UNPARTITIONED]
@@ -2975,7 +2975,7 @@ PLAN-ROOT SINK
    row-size=77B cardinality=150.00K
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=58.50MB Threads=7
-Per-Host Resource Estimates: Memory=299MB
+Per-Host Resource Estimates: Memory=303MB
 PLAN-ROOT SINK
 |
 10:MERGING-EXCHANGE [UNPARTITIONED]
@@ -3022,7 +3022,7 @@ PLAN-ROOT SINK
    row-size=77B cardinality=150.00K
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=58.50MB Threads=6
-Per-Host Resource Estimates: Memory=180MB
+Per-Host Resource Estimates: Memory=184MB
 PLAN-ROOT SINK
 |
 10:MERGING-EXCHANGE [UNPARTITIONED]
@@ -3112,7 +3112,7 @@ PLAN-ROOT SINK
    row-size=46B cardinality=600.12K
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=26.50MB Threads=6
-Per-Host Resource Estimates: Memory=356MB
+Per-Host Resource Estimates: Memory=351MB
 PLAN-ROOT SINK
 |
 07:AGGREGATE [FINALIZE]
@@ -3145,7 +3145,7 @@ PLAN-ROOT SINK
    row-size=46B cardinality=600.12K
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=36.50MB Threads=8
-Per-Host Resource Estimates: Memory=258MB
+Per-Host Resource Estimates: Memory=236MB
 PLAN-ROOT SINK
 |
 07:AGGREGATE [FINALIZE]
@@ -3334,7 +3334,7 @@ PLAN-ROOT SINK
    row-size=46B cardinality=600.12K
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=88.50MB Threads=14
-Per-Host Resource Estimates: Memory=495MB
+Per-Host Resource Estimates: Memory=493MB
 PLAN-ROOT SINK
 |
 17:MERGING-EXCHANGE [UNPARTITIONED]
@@ -3734,7 +3734,7 @@ PLAN-ROOT SINK
    row-size=16B cardinality=6.00M
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=74.62MB Threads=11
-Per-Host Resource Estimates: Memory=456MB
+Per-Host Resource Estimates: Memory=450MB
 PLAN-ROOT SINK
 |
 12:AGGREGATE [FINALIZE]
@@ -3963,7 +3963,7 @@ PLAN-ROOT SINK
    row-size=16B cardinality=6.00M
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=359.75MB Threads=16
-Per-Host Resource Estimates: Memory=876MB
+Per-Host Resource Estimates: Memory=873MB
 PLAN-ROOT SINK
 |
 17:MERGING-EXCHANGE [UNPARTITIONED]
@@ -4288,7 +4288,7 @@ PLAN-ROOT SINK
    row-size=46B cardinality=600.12K
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=90.57MB Threads=13
-Per-Host Resource Estimates: Memory=660MB
+Per-Host Resource Estimates: Memory=659MB
 PLAN-ROOT SINK
 |
 20:MERGING-EXCHANGE [UNPARTITIONED]
@@ -4376,7 +4376,7 @@ PLAN-ROOT SINK
    row-size=46B cardinality=600.12K
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=111.38MB Threads=15
-Per-Host Resource Estimates: Memory=462MB
+Per-Host Resource Estimates: Memory=454MB
 PLAN-ROOT SINK
 |
 20:MERGING-EXCHANGE [UNPARTITIONED]
@@ -4686,7 +4686,7 @@ PLAN-ROOT SINK
    row-size=60B cardinality=600.12K
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=104.88MB Threads=22
-Per-Host Resource Estimates: Memory=810MB
+Per-Host Resource Estimates: Memory=786MB
 PLAN-ROOT SINK
 |
 21:MERGING-EXCHANGE [UNPARTITIONED]

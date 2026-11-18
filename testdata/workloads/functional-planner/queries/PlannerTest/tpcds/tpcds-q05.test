@@ -407,7 +407,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=80.53MB Threads=25
 Per-Host Resource Estimates: Memory=930MB
 F22:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.02MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: CASE valid_tid(27,28,29) WHEN 27 THEN channel WHEN 28 THEN channel WHEN 29 THEN NULL END, CASE valid_tid(27,28,29) WHEN 27 THEN id WHEN 28 THEN NULL WHEN 29 THEN NULL END, aggif(valid_tid(27,28,29) IN (27, 28, 29), CASE valid_tid(27,28,29) WHEN 27 THEN sum(sales) WHEN 28 THEN sum(sales) WHEN 29 THEN sum(sales) END), aggif(valid_tid(27,28,29) IN (27, 28, 29), CASE valid_tid(27,28,29) WHEN 27 THEN sum(`returns`) WHEN 28 THEN sum(`returns`) WHEN 29 THEN sum(`returns`) END), aggif(valid_tid(27,28,29) IN (27, 28, 29), CASE valid_tid(27,28,29) WHEN 27 THEN sum(profit) WHEN 28 THEN sum(profit) WHEN 29 THEN sum(profit) END)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -415,7 +415,7 @@ PLAN-ROOT SINK
 46:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(27,28,29) WHEN 27 THEN channel WHEN 28 THEN channel WHEN 29 THEN NULL END ASC, CASE valid_tid(27,28,29) WHEN 27 THEN id WHEN 28 THEN NULL WHEN 29 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=24.61KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=29.30KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=31 row-size=72B cardinality=100
 |  in pipelines: 29(GETNEXT)
 |
@@ -564,7 +564,7 @@ Per-Host Resources: mem-estimate=43.97MB mem-reservation=8.88MB thread-reservati
 |  |  |  in pipelines: 20(GETNEXT), 19(OPEN)
 |  |  |
 |  |  |--39:EXCHANGE [HASH(wr_item_sk,wr_order_number)]
-|  |  |  |  mem-estimate=1.95MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=1013.13KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=17 row-size=28B cardinality=71.76K
 |  |  |  |  in pipelines: 19(GETNEXT)
 |  |  |  |
@@ -814,7 +814,7 @@ Per-Host Resources: mem-estimate=113.00MB mem-reservation=11.88MB thread-reserva
    in pipelines: 02(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=121.78MB Threads=24
-Per-Host Resource Estimates: Memory=547MB
+Per-Host Resource Estimates: Memory=545MB
 F22:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
@@ -824,7 +824,7 @@ PLAN-ROOT SINK
 46:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(27,28,29) WHEN 27 THEN channel WHEN 28 THEN channel WHEN 29 THEN NULL END ASC, CASE valid_tid(27,28,29) WHEN 27 THEN id WHEN 28 THEN NULL WHEN 29 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=46.88KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=51.56KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=31 row-size=72B cardinality=100
 |  in pipelines: 29(GETNEXT)
 |
@@ -858,12 +858,12 @@ Per-Instance Resources: mem-estimate=40.00MB mem-reservation=7.75MB thread-reser
 |  in pipelines: 45(GETNEXT), 33(OPEN), 37(OPEN), 43(OPEN)
 |
 44:EXCHANGE [HASH(CASE valid_tid(27,28,29) WHEN 27 THEN murmur_hash(channel) WHEN 28 THEN murmur_hash(channel) WHEN 29 THEN murmur_hash(NULL) END,CASE valid_tid(27,28,29) WHEN 27 THEN murmur_hash(id) WHEN 28 THEN murmur_hash(NULL) WHEN 29 THEN murmur_hash(NULL) END)]
-|  mem-estimate=2.13MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.73MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=27N,28N,29N row-size=216B cardinality=11.58K
 |  in pipelines: 33(GETNEXT), 37(GETNEXT), 43(GETNEXT)
 |
 F20:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=46.64MB mem-reservation=7.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=46.13MB mem-reservation=7.94MB thread-reservation=1
 27:AGGREGATE [STREAMING]
 |  Class 0
 |    output: sum(sales), sum(returns), sum(profit)
@@ -990,7 +990,7 @@ Per-Instance Resources: mem-estimate=46.64MB mem-reservation=7.94MB thread-reser
 |  |  |  in pipelines: 20(GETNEXT), 19(OPEN)
 |  |  |
 |  |  |--F29:PLAN FRAGMENT [RANDOM] hosts=2 instances=2
-|  |  |  |  Per-Instance Resources: mem-estimate=6.82MB mem-reservation=4.88MB thread-reservation=1 runtime-filters-memory=2.00MB
+|  |  |  |  Per-Instance Resources: mem-estimate=5.86MB mem-reservation=4.88MB thread-reservation=1 runtime-filters-memory=2.00MB
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=06 plan-id=07 cohort-id=03
 |  |  |  |  build expressions: wr_item_sk, wr_order_number
@@ -998,7 +998,7 @@ Per-Instance Resources: mem-estimate=46.64MB mem-reservation=7.94MB thread-reser
 |  |  |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0
 |  |  |  |
 |  |  |  39:EXCHANGE [HASH(wr_item_sk,wr_order_number)]
-|  |  |  |  mem-estimate=1.95MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=1013.13KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=17 row-size=28B cardinality=71.76K
 |  |  |  |  in pipelines: 19(GETNEXT)
 |  |  |  |
@@ -1054,7 +1054,7 @@ Per-Instance Resources: mem-estimate=46.64MB mem-reservation=7.94MB thread-reser
 |  |  in pipelines: 37(GETNEXT), 10(OPEN), 11(OPEN)
 |  |
 |  36:EXCHANGE [HASH(cp_catalog_page_id)]
-|  |  mem-estimate=1.29MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=806.35KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=14 row-size=92B cardinality=34.62K
 |  |  in pipelines: 10(GETNEXT), 11(GETNEXT)
 |  |
@@ -1172,7 +1172,7 @@ Per-Instance Resources: mem-estimate=46.64MB mem-reservation=7.94MB thread-reser
 |  in pipelines: 33(GETNEXT), 02(OPEN), 03(OPEN)
 |
 32:EXCHANGE [HASH(s_store_id)]
-|  mem-estimate=21.33KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=20.79KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=92B cardinality=36
 |  in pipelines: 02(GETNEXT), 03(GETNEXT)
 |

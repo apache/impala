@@ -224,9 +224,9 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=1.53GB Threads=85
-Per-Host Resource Estimates: Memory=21.37GB
+Per-Host Resource Estimates: Memory=21.29GB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=7.16MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=7.18MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1079] cpu-comparison-result=284 [max(1 (self) vs 284 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: s_store_name1, s_store_id1, d_week_seq1, sun_sales1 / sun_sales2, mon_sales1 / mon_sales2, tue_sales1 / tue_sales2, wed_sales1 / wed_sales2, thu_sales1 / thu_sales2, fri_sales1 / fri_sales2, sat_sales1 / sat_sales2
@@ -235,12 +235,12 @@ PLAN-ROOT SINK
 30:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: s_store_name1 ASC, s_store_id1 ASC, d_week_seq1 ASC
 |  limit: 100
-|  mem-estimate=3.16MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=3.18MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=272B cardinality=100 cost=79
 |  in pipelines: 17(GETNEXT)
 |
 F10:PLAN FRAGMENT [HASH(d_week_seq,s_store_id)] hosts=10 instances=120
-Per-Instance Resources: mem-estimate=32.05MB mem-reservation=0B thread-reservation=1
+Per-Instance Resources: mem-estimate=28.72MB mem-reservation=0B thread-reservation=1
 max-parallelism=66780 segment-costs=[667707901963, 743] cpu-comparison-result=284 [max(120 (self) vs 284 (sum children))]
 17:TOP-N [LIMIT=100]
 |  order by: s_store_name1 ASC, s_store_id1 ASC, d_week_seq1 ASC
@@ -257,7 +257,7 @@ max-parallelism=66780 segment-costs=[667707901963, 743] cpu-comparison-result=28
 |  in pipelines: 20(GETNEXT), 25(OPEN)
 |
 |--F12:PLAN FRAGMENT [HASH(d_week_seq,s_store_id)] hosts=10 instances=120
-|  |  Per-Instance Resources: mem-estimate=40.66MB mem-reservation=10.50MB thread-reservation=1 runtime-filters-memory=2.00MB
+|  |  Per-Instance Resources: mem-estimate=36.72MB mem-reservation=10.50MB thread-reservation=1 runtime-filters-memory=2.00MB
 |  |  max-parallelism=66780 segment-costs=[9162055] cpu-comparison-result=142 [max(120 (self) vs 142 (sum children))]
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
@@ -266,7 +266,7 @@ max-parallelism=66780 segment-costs=[667707901963, 743] cpu-comparison-result=28
 |  |  mem-estimate=8.50MB mem-reservation=8.50MB spill-buffer=512.00KB thread-reservation=0 cost=4770165
 |  |
 |  29:EXCHANGE [HASH(d_week_seq - 52,s_store_id)]
-|  |  mem-estimate=30.16MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=26.22MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=9,12,11 row-size=160B cardinality=4.77M cost=4391890
 |  |  in pipelines: 25(GETNEXT)
 |  |
@@ -419,7 +419,7 @@ max-parallelism=66780 segment-costs=[667707901963, 743] cpu-comparison-result=28
 |     in pipelines: 08(GETNEXT)
 |
 28:EXCHANGE [HASH(d_week_seq,s_store_id)]
-|  mem-estimate=32.02MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=28.69MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=2,5,4 row-size=176B cardinality=4.77M cost=4741634
 |  in pipelines: 20(GETNEXT)
 |
@@ -576,9 +576,9 @@ max-parallelism=1824 segment-costs=[24551817547, 6873846540] cpu-comparison-resu
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=1.53GB Threads=85
-Per-Host Resource Estimates: Memory=21.37GB
+Per-Host Resource Estimates: Memory=21.29GB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=7.16MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=7.18MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1079] cpu-comparison-result=284 [max(1 (self) vs 284 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: s_store_name1, s_store_id1, d_week_seq1, sun_sales1 / sun_sales2, mon_sales1 / mon_sales2, tue_sales1 / tue_sales2, wed_sales1 / wed_sales2, thu_sales1 / thu_sales2, fri_sales1 / fri_sales2, sat_sales1 / sat_sales2
@@ -587,12 +587,12 @@ PLAN-ROOT SINK
 30:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: s_store_name1 ASC, s_store_id1 ASC, d_week_seq1 ASC
 |  limit: 100
-|  mem-estimate=3.16MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=3.18MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=272B cardinality=100 cost=79
 |  in pipelines: 17(GETNEXT)
 |
 F10:PLAN FRAGMENT [HASH(d_week_seq,s_store_id)] hosts=10 instances=120
-Per-Instance Resources: mem-estimate=32.05MB mem-reservation=0B thread-reservation=1
+Per-Instance Resources: mem-estimate=28.72MB mem-reservation=0B thread-reservation=1
 max-parallelism=66780 segment-costs=[667707901963, 743] cpu-comparison-result=284 [max(120 (self) vs 284 (sum children))]
 17:TOP-N [LIMIT=100]
 |  order by: s_store_name1 ASC, s_store_id1 ASC, d_week_seq1 ASC
@@ -609,7 +609,7 @@ max-parallelism=66780 segment-costs=[667707901963, 743] cpu-comparison-result=28
 |  in pipelines: 20(GETNEXT), 25(OPEN)
 |
 |--F12:PLAN FRAGMENT [HASH(d_week_seq,s_store_id)] hosts=10 instances=120
-|  |  Per-Instance Resources: mem-estimate=40.66MB mem-reservation=10.50MB thread-reservation=1 runtime-filters-memory=2.00MB
+|  |  Per-Instance Resources: mem-estimate=36.72MB mem-reservation=10.50MB thread-reservation=1 runtime-filters-memory=2.00MB
 |  |  max-parallelism=66780 segment-costs=[9162055] cpu-comparison-result=142 [max(120 (self) vs 142 (sum children))]
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
@@ -618,7 +618,7 @@ max-parallelism=66780 segment-costs=[667707901963, 743] cpu-comparison-result=28
 |  |  mem-estimate=8.50MB mem-reservation=8.50MB spill-buffer=512.00KB thread-reservation=0 cost=4770165
 |  |
 |  29:EXCHANGE [HASH(d_week_seq - 52,s_store_id)]
-|  |  mem-estimate=30.16MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=26.22MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=9,12,11 row-size=160B cardinality=4.77M cost=4391890
 |  |  in pipelines: 25(GETNEXT)
 |  |
@@ -771,7 +771,7 @@ max-parallelism=66780 segment-costs=[667707901963, 743] cpu-comparison-result=28
 |     in pipelines: 08(GETNEXT)
 |
 28:EXCHANGE [HASH(d_week_seq,s_store_id)]
-|  mem-estimate=32.02MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=28.69MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=2,5,4 row-size=176B cardinality=4.77M cost=4741634
 |  in pipelines: 20(GETNEXT)
 |

@@ -1366,7 +1366,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 116(GETNEXT)
 |  |
 |  F39:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  116:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -1375,7 +1375,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 116(GETNEXT), 63(OPEN)
 |  |
 |  115:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=46 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 63(GETNEXT)
 |  |
@@ -1588,7 +1588,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 110(GETNEXT)
 |  |
 |  F34:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  110:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -1597,7 +1597,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 110(GETNEXT), 55(OPEN)
 |  |
 |  109:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=40 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 55(GETNEXT)
 |  |
@@ -1810,7 +1810,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 104(GETNEXT)
 |  |
 |  F29:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  104:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -1819,7 +1819,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 104(GETNEXT), 47(OPEN)
 |  |
 |  103:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=34 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 47(GETNEXT)
 |  |
@@ -2032,7 +2032,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 98(GETNEXT)
 |  |
 |  F24:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  98:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -2041,7 +2041,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 98(GETNEXT), 39(OPEN)
 |  |
 |  97:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=28 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 39(GETNEXT)
 |  |
@@ -2254,7 +2254,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 92(GETNEXT)
 |  |
 |  F19:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  92:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -2263,7 +2263,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 92(GETNEXT), 31(OPEN)
 |  |
 |  91:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=22 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 31(GETNEXT)
 |  |
@@ -2476,7 +2476,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 86(GETNEXT)
 |  |
 |  F14:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  86:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -2485,7 +2485,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 86(GETNEXT), 23(OPEN)
 |  |
 |  85:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=16 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 23(GETNEXT)
 |  |
@@ -2710,7 +2710,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 80(GETNEXT)
 |  |
 |  F09:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  80:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -2719,7 +2719,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 80(GETNEXT), 15(OPEN)
 |  |
 |  79:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=10 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 15(GETNEXT)
 |  |
@@ -2932,7 +2932,7 @@ PLAN-ROOT SINK
 |  in pipelines: 75(GETNEXT), 07(OPEN)
 |
 74:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=8B cardinality=120 cost=17
 |  in pipelines: 07(GETNEXT)
 |
@@ -3166,7 +3166,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 116(GETNEXT)
 |  |
 |  F39:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  116:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -3175,7 +3175,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 116(GETNEXT), 63(OPEN)
 |  |
 |  115:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=46 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 63(GETNEXT)
 |  |
@@ -3388,7 +3388,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 110(GETNEXT)
 |  |
 |  F34:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  110:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -3397,7 +3397,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 110(GETNEXT), 55(OPEN)
 |  |
 |  109:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=40 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 55(GETNEXT)
 |  |
@@ -3610,7 +3610,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 104(GETNEXT)
 |  |
 |  F29:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  104:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -3619,7 +3619,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 104(GETNEXT), 47(OPEN)
 |  |
 |  103:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=34 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 47(GETNEXT)
 |  |
@@ -3832,7 +3832,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 98(GETNEXT)
 |  |
 |  F24:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  98:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -3841,7 +3841,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 98(GETNEXT), 39(OPEN)
 |  |
 |  97:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=28 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 39(GETNEXT)
 |  |
@@ -4054,7 +4054,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 92(GETNEXT)
 |  |
 |  F19:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  92:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -4063,7 +4063,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 92(GETNEXT), 31(OPEN)
 |  |
 |  91:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=22 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 31(GETNEXT)
 |  |
@@ -4276,7 +4276,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 86(GETNEXT)
 |  |
 |  F14:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  86:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -4285,7 +4285,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 86(GETNEXT), 23(OPEN)
 |  |
 |  85:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=16 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 23(GETNEXT)
 |  |
@@ -4510,7 +4510,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 80(GETNEXT)
 |  |
 |  F09:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  80:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -4519,7 +4519,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 80(GETNEXT), 15(OPEN)
 |  |
 |  79:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=10 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 15(GETNEXT)
 |  |
@@ -4732,7 +4732,7 @@ PLAN-ROOT SINK
 |  in pipelines: 75(GETNEXT), 07(OPEN)
 |
 74:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=8B cardinality=120 cost=17
 |  in pipelines: 07(GETNEXT)
 |

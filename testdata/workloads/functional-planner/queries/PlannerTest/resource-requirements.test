@@ -183,13 +183,13 @@ Codegen disabled by planner
 Analyzed query: SELECT * FROM functional.alltypes
 
 F01:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.48MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.89MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: functional.alltypes.id, functional.alltypes.bool_col, functional.alltypes.tinyint_col, functional.alltypes.smallint_col, functional.alltypes.int_col, functional.alltypes.bigint_col, functional.alltypes.float_col, functional.alltypes.double_col, functional.alltypes.date_string_col, functional.alltypes.string_col, functional.alltypes.timestamp_col, functional.alltypes.year, functional.alltypes.month
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 01:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=490.49KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=913.47KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0 row-size=89B cardinality=7.30K
 |  in pipelines: 00(GETNEXT)
 |
@@ -207,18 +207,18 @@ Per-Host Resources: mem-estimate=16.36MB mem-reservation=32.00KB thread-reservat
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=4.06MB Threads=3
-Per-Host Resource Estimates: Memory=37MB
+Per-Host Resource Estimates: Memory=38MB
 Codegen disabled by planner
 Analyzed query: SELECT * FROM functional.alltypes
 
 F01:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.75MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=5.16MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: functional.alltypes.id, functional.alltypes.bool_col, functional.alltypes.tinyint_col, functional.alltypes.smallint_col, functional.alltypes.int_col, functional.alltypes.bigint_col, functional.alltypes.float_col, functional.alltypes.double_col, functional.alltypes.date_string_col, functional.alltypes.string_col, functional.alltypes.timestamp_col, functional.alltypes.year, functional.alltypes.month
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 01:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=769.49KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.16MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0 row-size=89B cardinality=7.30K
 |  in pipelines: 00(GETNEXT)
 |
@@ -493,19 +493,19 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=40.00MB Threads=4
-Per-Host Resource Estimates: Memory=121MB
+Per-Host Resource Estimates: Memory=122MB
 Analyzed query: SELECT * FROM (SELECT l_shipdate, l_quantity, l_orderkey, rank()
 OVER (PARTITION BY l_shipdate ORDER BY l_orderkey DESC) rk FROM tpch.lineitem)
 dt WHERE rk <= CAST(10 AS BIGINT)
 
 F02:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.54MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=5.31MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: l_shipdate, l_quantity, l_orderkey, rank()
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 06:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=555.67KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.31MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6,5 row-size=46B cardinality=26.29K
 |  in pipelines: 05(GETNEXT)
 |
@@ -567,18 +567,18 @@ OVER (PARTITION BY l_shipdate ORDER BY l_orderkey DESC) rk FROM tpch.lineitem)
 dt WHERE rk <= CAST(10 AS BIGINT)
 
 F02:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.70MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=5.47MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: l_shipdate, l_quantity, l_orderkey, rank()
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 06:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=717.67KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.47MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6,5 row-size=46B cardinality=26.29K
 |  in pipelines: 05(GETNEXT)
 |
 F01:PLAN FRAGMENT [HASH(l_shipdate)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=16.56MB mem-reservation=16.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=16.40MB mem-reservation=16.00MB thread-reservation=1
 03:SELECT
 |  predicates: rank() <= CAST(10 AS BIGINT)
 |  mem-estimate=0B mem-reservation=0B thread-reservation=0
@@ -603,7 +603,7 @@ Per-Instance Resources: mem-estimate=16.56MB mem-reservation=16.00MB thread-rese
 |  in pipelines: 05(GETNEXT), 01(OPEN)
 |
 04:EXCHANGE [HASH(l_shipdate)]
-|  mem-estimate=577.20KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=414.60KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=38B cardinality=26.29K
 |  in pipelines: 01(GETNEXT)
 |
@@ -1206,13 +1206,13 @@ Analyzed query: SELECT max(tinyint_col) OVER (PARTITION BY int_col) FROM
 functional.alltypes
 
 F02:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.08MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: max(tinyint_col)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 04:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=56.26KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=84.77KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=3,2 row-size=6B cardinality=7.30K
 |  in pipelines: 01(GETNEXT)
 |
@@ -1256,13 +1256,13 @@ Analyzed query: SELECT max(tinyint_col) OVER (PARTITION BY int_col) FROM
 functional.alltypes
 
 F02:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.10MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.12MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: max(tinyint_col)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 04:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=98.26KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=126.77KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=3,2 row-size=6B cardinality=7.30K
 |  in pipelines: 01(GETNEXT)
 |
@@ -1282,7 +1282,7 @@ Per-Instance Resources: mem-estimate=10.06MB mem-reservation=10.00MB thread-rese
 |  in pipelines: 01(GETNEXT), 00(OPEN)
 |
 03:EXCHANGE [HASH(int_col)]
-|  mem-estimate=65.88KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=59.94KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0 row-size=5B cardinality=7.30K
 |  in pipelines: 00(GETNEXT)
 |
@@ -1448,7 +1448,7 @@ c_custkey, o_orderkey, o_orderdate, o_totalprice ORDER BY o_totalprice DESC,
 o_orderdate ASC LIMIT CAST(100 AS TINYINT)
 
 F07:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: c_name, c_custkey, o_orderkey, o_orderdate, o_totalprice, sum(l_quantity)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -1456,7 +1456,7 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: o_totalprice DESC, o_orderdate ASC
 |  limit: 100
-|  mem-estimate=31.12KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=37.11KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=92B cardinality=100
 |  in pipelines: 09(GETNEXT)
 |
@@ -1598,7 +1598,7 @@ Per-Host Resources: mem-estimate=91.23MB mem-reservation=11.00MB thread-reservat
    in pipelines: 02(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=359.75MB Threads=16
-Per-Host Resource Estimates: Memory=876MB
+Per-Host Resource Estimates: Memory=873MB
 Analyzed query: SELECT c_name, c_custkey, o_orderkey, o_orderdate, o_totalprice,
 sum(l_quantity) FROM tpch.customer, tpch.orders, tpch.lineitem LEFT SEMI JOIN
 (SELECT l_orderkey FROM tpch.lineitem GROUP BY l_orderkey HAVING sum(l_quantity)
@@ -1616,12 +1616,12 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: o_totalprice DESC, o_orderdate ASC
 |  limit: 100
-|  mem-estimate=59.24KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=65.23KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=92B cardinality=100
 |  in pipelines: 09(GETNEXT)
 |
 F06:PLAN FRAGMENT [HASH(c_name,c_custkey,o_orderkey,o_orderdate,o_totalprice)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=27.56MB mem-reservation=17.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=26.34MB mem-reservation=17.00MB thread-reservation=1
 09:TOP-N [LIMIT=100]
 |  order by: o_totalprice DESC, o_orderdate ASC
 |  mem-estimate=8.98KB mem-reservation=0B thread-reservation=0
@@ -1636,7 +1636,7 @@ Per-Instance Resources: mem-estimate=27.56MB mem-reservation=17.00MB thread-rese
 |  in pipelines: 16(GETNEXT), 02(OPEN)
 |
 15:EXCHANGE [HASH(c_name,c_custkey,o_orderkey,o_orderdate,o_totalprice)]
-|  mem-estimate=10.56MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=9.34MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=92B cardinality=600.12K
 |  in pipelines: 02(GETNEXT)
 |

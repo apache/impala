@@ -207,7 +207,7 @@ Per-Host Resources: mem-estimate=22.30MB mem-reservation=8.69MB thread-reservati
 |  in pipelines: 04(GETNEXT), 05(OPEN)
 |
 |--19:EXCHANGE [HASH(cr1.cr_order_number)]
-|  |  mem-estimate=1.11MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=387.17KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=6 row-size=8B cardinality=144.07K
 |  |  in pipelines: 05(GETNEXT)
 |  |
@@ -352,7 +352,7 @@ Per-Host Resources: mem-estimate=97.19MB mem-reservation=5.00MB thread-reservati
    in pipelines: 04(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=50.58MB Threads=13
-Per-Host Resource Estimates: Memory=214MB
+Per-Host Resource Estimates: Memory=213MB
 F07:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=32.00KB mem-reservation=0B thread-reservation=1
 PLAN-ROOT SINK
@@ -399,14 +399,14 @@ Per-Instance Resources: mem-estimate=15.55MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 04(GETNEXT), 05(OPEN)
 |
 |--F08:PLAN FRAGMENT [HASH(cs1.cs_order_number)] hosts=3 instances=3
-|  |  Per-Instance Resources: mem-estimate=3.99MB mem-reservation=2.88MB thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=3.25MB mem-reservation=2.88MB thread-reservation=1
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
 |  |  build expressions: cr1.cr_order_number
 |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0
 |  |
 |  19:EXCHANGE [HASH(cr1.cr_order_number)]
-|  |  mem-estimate=1.11MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=387.17KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=6 row-size=8B cardinality=144.07K
 |  |  in pipelines: 05(GETNEXT)
 |  |

@@ -169,7 +169,7 @@ ImpalaProjectRel(TOTAL_SUM=[$0], I_CATEGORY=[$1], I_CLASS=[$2], LOCHIERARCHY=[$3
                 ImpalaProjectRel(d_date_sk=[$0], d_month_seq=[$3])
                   ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F05:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.06MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[535] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN sum(tpcds_partitioned_parquet_snap.web_sales.ws_net_paid) WHEN 7 THEN sum(tpcds_partitioned_parquet_snap.web_sales.ws_net_paid) WHEN 8 THEN sum(tpcds_partitioned_parquet_snap.web_sales.ws_net_paid) END), CASE valid_tid(6,7,8) WHEN 6 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 7 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 8 THEN NULL END, CASE valid_tid(6,7,8) WHEN 6 THEN tpcds_partitioned_parquet_snap.item.i_class WHEN 7 THEN NULL WHEN 8 THEN NULL END, add(CAST(aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 0 WHEN 8 THEN 1 END) AS SMALLINT), CAST(aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 1 WHEN 8 THEN 1 END) AS SMALLINT)), rank()
@@ -178,7 +178,7 @@ PLAN-ROOT SINK
 15:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: add(aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 0 WHEN 8 THEN 1 END), aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 1 WHEN 8 THEN 1 END)) DESC NULLS FIRST, CASE WHEN add(aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 0 WHEN 8 THEN 1 END), aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 1 WHEN 8 THEN 1 END)) = 0 THEN CASE valid_tid(6,7,8) WHEN 6 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 7 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 8 THEN NULL END ELSE NULL END ASC NULLS LAST, rank() ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=53.22KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=57.62KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=16 row-size=50B cardinality=100 cost=35
 |  in pipelines: 09(GETNEXT)
 |
@@ -370,7 +370,7 @@ ImpalaProjectRel(TOTAL_SUM=[$0], I_CATEGORY=[$1], I_CLASS=[$2], LOCHIERARCHY=[$3
                 ImpalaProjectRel(d_date_sk=[$0], d_month_seq=[$3])
                   ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F05:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.06MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[535] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN sum(tpcds_partitioned_parquet_snap.web_sales.ws_net_paid) WHEN 7 THEN sum(tpcds_partitioned_parquet_snap.web_sales.ws_net_paid) WHEN 8 THEN sum(tpcds_partitioned_parquet_snap.web_sales.ws_net_paid) END), CASE valid_tid(6,7,8) WHEN 6 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 7 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 8 THEN NULL END, CASE valid_tid(6,7,8) WHEN 6 THEN tpcds_partitioned_parquet_snap.item.i_class WHEN 7 THEN NULL WHEN 8 THEN NULL END, add(CAST(aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 0 WHEN 8 THEN 1 END) AS SMALLINT), CAST(aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 1 WHEN 8 THEN 1 END) AS SMALLINT)), rank()
@@ -379,7 +379,7 @@ PLAN-ROOT SINK
 15:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: add(aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 0 WHEN 8 THEN 1 END), aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 1 WHEN 8 THEN 1 END)) DESC NULLS FIRST, CASE WHEN add(aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 0 WHEN 8 THEN 1 END), aggif(valid_tid(6,7,8) IN (6, 7, 8), CASE valid_tid(6,7,8) WHEN 6 THEN 0 WHEN 7 THEN 1 WHEN 8 THEN 1 END)) = 0 THEN CASE valid_tid(6,7,8) WHEN 6 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 7 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 8 THEN NULL END ELSE NULL END ASC NULLS LAST, rank() ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=53.22KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=57.62KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=16 row-size=50B cardinality=100 cost=35
 |  in pipelines: 09(GETNEXT)
 |

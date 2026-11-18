@@ -111,7 +111,7 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(ss_ext_sales_price) DESC, dt.d_year ASC, item.i_category_id ASC, item.i_category ASC
 |  limit: 100
-|  mem-estimate=16.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=17.54KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=42B cardinality=100
 |  in pipelines: 06(GETNEXT)
 |
@@ -223,12 +223,12 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(ss_ext_sales_price) DESC, dt.d_year ASC, item.i_category_id ASC, item.i_category ASC
 |  limit: 100
-|  mem-estimate=28.26KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.99KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=42B cardinality=100
 |  in pipelines: 06(GETNEXT)
 |
 F03:PLAN FRAGMENT [HASH(dt.d_year,item.i_category_id,item.i_category)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=10.16MB mem-reservation=1.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=10.15MB mem-reservation=1.94MB thread-reservation=1
 06:TOP-N [LIMIT=100]
 |  order by: sum(ss_ext_sales_price) DESC, dt.d_year ASC, item.i_category_id ASC, item.i_category ASC
 |  mem-estimate=4.09KB mem-reservation=0B thread-reservation=0
@@ -243,7 +243,7 @@ Per-Instance Resources: mem-estimate=10.16MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 10(GETNEXT), 01(OPEN)
 |
 09:EXCHANGE [HASH(dt.d_year,item.i_category_id,item.i_category)]
-|  mem-estimate=161.05KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=157.17KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=3 row-size=42B cardinality=570
 |  in pipelines: 01(GETNEXT)
 |

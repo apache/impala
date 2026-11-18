@@ -432,7 +432,7 @@ PLAN-ROOT SINK
 62:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(total_sales) ASC
 |  limit: 100
-|  mem-estimate=23.63KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=25.39KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=27 row-size=20B cardinality=100 cost=29
 |  in pipelines: 35(GETNEXT)
 |
@@ -458,7 +458,7 @@ max-parallelism=10 segment-costs=[3917, 5342, 83] cpu-comparison-result=170 [max
 |  in pipelines: 43(GETNEXT), 51(GETNEXT), 59(GETNEXT)
 |
 F21:PLAN FRAGMENT [RANDOM] hosts=10 instances=60 (adjusted from 120)
-Per-Instance Resources: mem-estimate=22.56MB mem-reservation=3.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=22.38MB mem-reservation=3.94MB thread-reservation=1
 max-parallelism=60 segment-costs=[59409, 59409, 59409, 8580, 5176] cpu-comparison-result=170 [max(60 (self) vs 170 (sum children))]
 34:AGGREGATE [STREAMING]
 |  output: sum(total_sales)
@@ -480,7 +480,7 @@ max-parallelism=60 segment-costs=[59409, 59409, 59409, 8580, 5176] cpu-compariso
 |  |  in pipelines: 59(GETNEXT), 23(OPEN)
 |  |
 |  58:EXCHANGE [HASH(i_manufact_id)]
-|  |  mem-estimate=704.30KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=517.38KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=22 row-size=20B cardinality=114.84K cost=23324
 |  |  in pipelines: 23(GETNEXT)
 |  |
@@ -684,7 +684,7 @@ max-parallelism=60 segment-costs=[59409, 59409, 59409, 8580, 5176] cpu-compariso
 |  |  in pipelines: 51(GETNEXT), 12(OPEN)
 |  |
 |  50:EXCHANGE [HASH(i_manufact_id)]
-|  |  mem-estimate=944.30KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=757.38KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=14 row-size=20B cardinality=114.84K cost=23324
 |  |  in pipelines: 12(GETNEXT)
 |  |
@@ -888,7 +888,7 @@ max-parallelism=60 segment-costs=[59409, 59409, 59409, 8580, 5176] cpu-compariso
 |  in pipelines: 43(GETNEXT), 01(OPEN)
 |
 42:EXCHANGE [HASH(i_manufact_id)]
-|  mem-estimate=1.63MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.44MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=20B cardinality=114.84K cost=23324
 |  in pipelines: 01(GETNEXT)
 |
@@ -1097,7 +1097,7 @@ PLAN-ROOT SINK
 62:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(total_sales) ASC
 |  limit: 100
-|  mem-estimate=23.63KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=25.39KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=27 row-size=20B cardinality=100 cost=29
 |  in pipelines: 35(GETNEXT)
 |
@@ -1123,7 +1123,7 @@ max-parallelism=10 segment-costs=[3917, 5342, 83] cpu-comparison-result=170 [max
 |  in pipelines: 43(GETNEXT), 51(GETNEXT), 59(GETNEXT)
 |
 F21:PLAN FRAGMENT [RANDOM] hosts=10 instances=60 (adjusted from 120)
-Per-Instance Resources: mem-estimate=22.56MB mem-reservation=3.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=22.38MB mem-reservation=3.94MB thread-reservation=1
 max-parallelism=60 segment-costs=[59409, 59409, 59409, 8580, 5176] cpu-comparison-result=170 [max(60 (self) vs 170 (sum children))]
 34:AGGREGATE [STREAMING]
 |  output: sum(total_sales)
@@ -1145,7 +1145,7 @@ max-parallelism=60 segment-costs=[59409, 59409, 59409, 8580, 5176] cpu-compariso
 |  |  in pipelines: 59(GETNEXT), 23(OPEN)
 |  |
 |  58:EXCHANGE [HASH(i_manufact_id)]
-|  |  mem-estimate=704.30KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=517.38KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=22 row-size=20B cardinality=114.84K cost=23324
 |  |  in pipelines: 23(GETNEXT)
 |  |
@@ -1349,7 +1349,7 @@ max-parallelism=60 segment-costs=[59409, 59409, 59409, 8580, 5176] cpu-compariso
 |  |  in pipelines: 51(GETNEXT), 12(OPEN)
 |  |
 |  50:EXCHANGE [HASH(i_manufact_id)]
-|  |  mem-estimate=944.30KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=757.38KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=14 row-size=20B cardinality=114.84K cost=23324
 |  |  in pipelines: 12(GETNEXT)
 |  |
@@ -1553,7 +1553,7 @@ max-parallelism=60 segment-costs=[59409, 59409, 59409, 8580, 5176] cpu-compariso
 |  in pipelines: 43(GETNEXT), 01(OPEN)
 |
 42:EXCHANGE [HASH(i_manufact_id)]
-|  mem-estimate=1.63MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.44MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=20B cardinality=114.84K cost=23324
 |  in pipelines: 01(GETNEXT)
 |

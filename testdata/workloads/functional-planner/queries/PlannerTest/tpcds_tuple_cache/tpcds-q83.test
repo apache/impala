@@ -616,7 +616,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=1.01GB Threads=49
 Per-Host Resource Estimates: Memory=1.77GB
 F18:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.06MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[835] cpu-comparison-result=216 [max(1 (self) vs 216 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: item_id, sr_item_qty, CAST(CAST(sr_item_qty AS DOUBLE) / CAST((sr_item_qty + cr_item_qty + wr_item_qty) AS DOUBLE) AS DECIMAL(38,17)) / CAST(3.0 AS DECIMAL(2,1)) * CAST(100 AS DECIMAL(3,0)), cr_item_qty, CAST(CAST(cr_item_qty AS DOUBLE) / CAST((sr_item_qty + cr_item_qty + wr_item_qty) AS DOUBLE) AS DECIMAL(38,17)) / CAST(3.0 AS DECIMAL(2,1)) * CAST(100 AS DECIMAL(3,0)), wr_item_qty, CAST(CAST(wr_item_qty AS DOUBLE) / CAST((sr_item_qty + cr_item_qty + wr_item_qty) AS DOUBLE) AS DECIMAL(38,17)) / CAST(3.0 AS DECIMAL(2,1)) * CAST(100 AS DECIMAL(3,0)), CAST((sr_item_qty + cr_item_qty + wr_item_qty) AS DECIMAL(19,0)) / CAST(3.0 AS DECIMAL(2,1))
@@ -625,7 +625,7 @@ PLAN-ROOT SINK
 51:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: item_id ASC, sr_item_qty ASC
 |  limit: 100
-|  mem-estimate=55.20KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=59.77KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=27 row-size=52B cardinality=100 cost=35
 |  in pipelines: 32(GETNEXT)
 |
@@ -1361,7 +1361,7 @@ max-parallelism=120 segment-costs=[1127582378, 758271] cpu-comparison-result=120
 Max Per-Host Resource Reservation: Memory=1.01GB Threads=49
 Per-Host Resource Estimates: Memory=1.77GB
 F18:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.06MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[835] cpu-comparison-result=216 [max(1 (self) vs 216 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: item_id, sr_item_qty, CAST(CAST(sr_item_qty AS DOUBLE) / CAST((sr_item_qty + cr_item_qty + wr_item_qty) AS DOUBLE) AS DECIMAL(38,17)) / CAST(3.0 AS DECIMAL(2,1)) * CAST(100 AS DECIMAL(3,0)), cr_item_qty, CAST(CAST(cr_item_qty AS DOUBLE) / CAST((sr_item_qty + cr_item_qty + wr_item_qty) AS DOUBLE) AS DECIMAL(38,17)) / CAST(3.0 AS DECIMAL(2,1)) * CAST(100 AS DECIMAL(3,0)), wr_item_qty, CAST(CAST(wr_item_qty AS DOUBLE) / CAST((sr_item_qty + cr_item_qty + wr_item_qty) AS DOUBLE) AS DECIMAL(38,17)) / CAST(3.0 AS DECIMAL(2,1)) * CAST(100 AS DECIMAL(3,0)), CAST((sr_item_qty + cr_item_qty + wr_item_qty) AS DECIMAL(19,0)) / CAST(3.0 AS DECIMAL(2,1))
@@ -1370,7 +1370,7 @@ PLAN-ROOT SINK
 51:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: item_id ASC, sr_item_qty ASC
 |  limit: 100
-|  mem-estimate=55.20KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=59.77KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=27 row-size=52B cardinality=100 cost=35
 |  in pipelines: 32(GETNEXT)
 |

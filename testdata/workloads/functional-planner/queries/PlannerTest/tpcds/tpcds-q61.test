@@ -328,7 +328,7 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=49.25MB Threads=30
-Per-Host Resource Estimates: Memory=608MB
+Per-Host Resource Estimates: Memory=607MB
 F08:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Host Resources: mem-estimate=4.00MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
@@ -365,7 +365,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 25(GETNEXT)
 |  |
 |  F14:PLAN FRAGMENT [HASH(ss_customer_sk)] hosts=3 instances=3
-|  Per-Host Resources: mem-estimate=8.29MB mem-reservation=6.81MB thread-reservation=1 runtime-filters-memory=2.00MB
+|  Per-Host Resources: mem-estimate=7.78MB mem-reservation=6.81MB thread-reservation=1 runtime-filters-memory=2.00MB
 |  25:AGGREGATE
 |  |  output: sum(ss_ext_sales_price)
 |  |  mem-estimate=16.00KB mem-reservation=0B spill-buffer=2.00MB thread-reservation=0
@@ -409,7 +409,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 14(GETNEXT), 17(OPEN)
 |  |
 |  |--41:EXCHANGE [HASH(c_customer_sk)]
-|  |  |  mem-estimate=793.25KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=272.42KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=12 row-size=8B cardinality=100.00K
 |  |  |  in pipelines: 17(GETNEXT)
 |  |  |
@@ -541,7 +541,7 @@ PLAN-ROOT SINK
 |  in pipelines: 13(GETNEXT)
 |
 F06:PLAN FRAGMENT [HASH(ss_customer_sk)] hosts=3 instances=3
-Per-Host Resources: mem-estimate=8.69MB mem-reservation=6.81MB thread-reservation=1 runtime-filters-memory=2.00MB
+Per-Host Resources: mem-estimate=8.18MB mem-reservation=6.81MB thread-reservation=1 runtime-filters-memory=2.00MB
 13:AGGREGATE
 |  output: sum(ss_ext_sales_price)
 |  mem-estimate=16.00KB mem-reservation=0B spill-buffer=2.00MB thread-reservation=0
@@ -585,7 +585,7 @@ Per-Host Resources: mem-estimate=8.69MB mem-reservation=6.81MB thread-reservatio
 |  in pipelines: 00(GETNEXT), 04(OPEN)
 |
 |--33:EXCHANGE [HASH(c_customer_sk)]
-|  |  mem-estimate=793.25KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=272.42KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=4 row-size=8B cardinality=100.00K
 |  |  in pipelines: 04(GETNEXT)
 |  |
@@ -732,7 +732,7 @@ Per-Host Resources: mem-estimate=94.35MB mem-reservation=14.75MB thread-reservat
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=80.69MB Threads=35
-Per-Host Resource Estimates: Memory=329MB
+Per-Host Resource Estimates: Memory=325MB
 F08:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=4.00MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
@@ -776,7 +776,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 25(GETNEXT)
 |  |
 |  F14:PLAN FRAGMENT [HASH(ss_customer_sk)] hosts=3 instances=6
-|  Per-Instance Resources: mem-estimate=918.57KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=724.97KB mem-reservation=0B thread-reservation=1
 |  25:AGGREGATE
 |  |  output: sum(ss_ext_sales_price)
 |  |  mem-estimate=16.00KB mem-reservation=0B spill-buffer=2.00MB thread-reservation=0
@@ -828,7 +828,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 14(GETNEXT), 17(OPEN)
 |  |
 |  |--F19:PLAN FRAGMENT [HASH(ss_customer_sk)] hosts=3 instances=6
-|  |  |  Per-Instance Resources: mem-estimate=3.71MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
+|  |  |  Per-Instance Resources: mem-estimate=3.08MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
 |  |  JOIN BUILD
 |  |  |  join-table-id=02 plan-id=03 cohort-id=02
 |  |  |  build expressions: c_customer_sk
@@ -836,7 +836,7 @@ PLAN-ROOT SINK
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |
 |  |  41:EXCHANGE [HASH(c_customer_sk)]
-|  |  |  mem-estimate=793.25KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=142.21KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=12 row-size=8B cardinality=100.00K
 |  |  |  in pipelines: 17(GETNEXT)
 |  |  |
@@ -855,7 +855,7 @@ PLAN-ROOT SINK
 |  |     in pipelines: 17(GETNEXT)
 |  |
 |  40:EXCHANGE [HASH(ss_customer_sk)]
-|  |  mem-estimate=902.57KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=708.97KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=9,11,14,10 row-size=70B cardinality=17.02K
 |  |  in pipelines: 14(GETNEXT)
 |  |
@@ -994,7 +994,7 @@ PLAN-ROOT SINK
 |  in pipelines: 13(GETNEXT)
 |
 F06:PLAN FRAGMENT [HASH(ss_customer_sk)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=1.45MB mem-reservation=0B thread-reservation=1
+Per-Instance Resources: mem-estimate=1.13MB mem-reservation=0B thread-reservation=1
 13:AGGREGATE
 |  output: sum(ss_ext_sales_price)
 |  mem-estimate=16.00KB mem-reservation=0B spill-buffer=2.00MB thread-reservation=0
@@ -1046,7 +1046,7 @@ Per-Instance Resources: mem-estimate=1.45MB mem-reservation=0B thread-reservatio
 |  in pipelines: 00(GETNEXT), 04(OPEN)
 |
 |--F24:PLAN FRAGMENT [HASH(ss_customer_sk)] hosts=3 instances=6
-|  |  Per-Instance Resources: mem-estimate=3.71MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
+|  |  Per-Instance Resources: mem-estimate=3.08MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
 |  JOIN BUILD
 |  |  join-table-id=07 plan-id=08 cohort-id=01
 |  |  build expressions: c_customer_sk
@@ -1054,7 +1054,7 @@ Per-Instance Resources: mem-estimate=1.45MB mem-reservation=0B thread-reservatio
 |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |
 |  33:EXCHANGE [HASH(c_customer_sk)]
-|  |  mem-estimate=793.25KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=142.21KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=4 row-size=8B cardinality=100.00K
 |  |  in pipelines: 04(GETNEXT)
 |  |
@@ -1073,7 +1073,7 @@ Per-Instance Resources: mem-estimate=1.45MB mem-reservation=0B thread-reservatio
 |     in pipelines: 04(GETNEXT)
 |
 32:EXCHANGE [HASH(ss_customer_sk)]
-|  mem-estimate=1.43MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.12MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0,3,6,2,1 row-size=117B cardinality=16.91K
 |  in pipelines: 00(GETNEXT)
 |

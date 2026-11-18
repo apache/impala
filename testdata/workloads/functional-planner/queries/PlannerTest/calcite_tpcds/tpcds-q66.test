@@ -567,7 +567,7 @@ ImpalaSortRel(sort0=[$0], dir0=[ASC], fetch=[100:TINYINT])
                   ImpalaProjectRel(w_warehouse_sk=[$0], w_warehouse_name=[$2], w_warehouse_sq_ft=[$3], w_city=[$8], w_county=[$9], w_state=[$10], w_country=[$12])
                     ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, warehouse]])
 F14:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.30MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.32MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[2008] cpu-comparison-result=104 [max(1 (self) vs 104 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: W_WAREHOUSE_NAME, W_WAREHOUSE_SQ_FT, W_CITY, W_COUNTY, W_STATE, W_COUNTRY, 'HARMSTORF,USPS', CAST(2002 AS INT), sum(JAN_SALES), sum(FEB_SALES), sum(MAR_SALES), sum(APR_SALES), sum(MAY_SALES), sum(JUN_SALES), sum(JUL_SALES), sum(AUG_SALES), sum(SEP_SALES), sum(OCT_SALES), sum(NOV_SALES), sum(DEC_SALES), sum(divide(JAN_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(FEB_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(MAR_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(APR_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(MAY_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(JUN_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(JUL_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(AUG_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(SEP_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(OCT_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(NOV_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(DEC_SALES, W_WAREHOUSE_SQ_FT)), sum(JAN_NET), sum(FEB_NET), sum(MAR_NET), sum(APR_NET), sum(MAY_NET), sum(JUN_NET), sum(JUL_NET), sum(AUG_NET), sum(SEP_NET), sum(OCT_NET), sum(NOV_NET), sum(DEC_NET)
@@ -576,7 +576,7 @@ PLAN-ROOT SINK
 37:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: W_WAREHOUSE_NAME ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=303.45KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=330.33KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=24 row-size=695B cardinality=44 cost=72
 |  in pipelines: 22(GETNEXT)
 |
@@ -602,7 +602,7 @@ max-parallelism=10 segment-costs=[512, 135, 815] cpu-comparison-result=104 [max(
 |  in pipelines: 28(GETNEXT), 34(GETNEXT)
 |
 F12:PLAN FRAGMENT [RANDOM] hosts=10 instances=60 (adjusted from 120)
-Per-Instance Resources: mem-estimate=77.16MB mem-reservation=3.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=77.06MB mem-reservation=3.94MB thread-reservation=1
 max-parallelism=60 segment-costs=[14381, 14381, 367, 1992] cpu-comparison-result=104 [max(60 (self) vs 104 (sum children))]
 21:AGGREGATE [STREAMING]
 |  output: sum(JAN_SALES), sum(FEB_SALES), sum(MAR_SALES), sum(APR_SALES), sum(MAY_SALES), sum(JUN_SALES), sum(JUL_SALES), sum(AUG_SALES), sum(SEP_SALES), sum(OCT_SALES), sum(NOV_SALES), sum(DEC_SALES), sum(divide(JAN_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(FEB_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(MAR_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(APR_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(MAY_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(JUN_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(JUL_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(AUG_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(SEP_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(OCT_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(NOV_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(DEC_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(JAN_NET), sum(FEB_NET), sum(MAR_NET), sum(APR_NET), sum(MAY_NET), sum(JUN_NET), sum(JUL_NET), sum(AUG_NET), sum(SEP_NET), sum(OCT_NET), sum(NOV_NET), sum(DEC_NET)
@@ -625,7 +625,7 @@ max-parallelism=60 segment-costs=[14381, 14381, 367, 1992] cpu-comparison-result
 |  |  in pipelines: 34(GETNEXT), 11(OPEN)
 |  |
 |  33:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.warehouse_0.w_warehouse_name,tpcds_partitioned_parquet_snap.warehouse_0.w_warehouse_sq_ft,tpcds_partitioned_parquet_snap.warehouse_0.w_city,tpcds_partitioned_parquet_snap.warehouse_0.w_county,tpcds_partitioned_parquet_snap.warehouse_0.w_state,tpcds_partitioned_parquet_snap.warehouse_0.w_country)]
-|  |  mem-estimate=29.85MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=29.74MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=21 row-size=503B cardinality=2.64K cost=6404
 |  |  in pipelines: 11(GETNEXT)
 |  |
@@ -814,7 +814,7 @@ max-parallelism=60 segment-costs=[14381, 14381, 367, 1992] cpu-comparison-result
 |  in pipelines: 28(GETNEXT), 01(OPEN)
 |
 27:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.warehouse.w_warehouse_name,tpcds_partitioned_parquet_snap.warehouse.w_warehouse_sq_ft,tpcds_partitioned_parquet_snap.warehouse.w_city,tpcds_partitioned_parquet_snap.warehouse.w_county,tpcds_partitioned_parquet_snap.warehouse.w_state,tpcds_partitioned_parquet_snap.warehouse.w_country)]
-|  mem-estimate=19.94MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=19.83MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=10 row-size=503B cardinality=2.64K cost=6404
 |  in pipelines: 01(GETNEXT)
 |
@@ -1051,7 +1051,7 @@ ImpalaSortRel(sort0=[$0], dir0=[ASC], fetch=[100:TINYINT])
                   ImpalaProjectRel(w_warehouse_sk=[$0], w_warehouse_name=[$2], w_warehouse_sq_ft=[$3], w_city=[$8], w_county=[$9], w_state=[$10], w_country=[$12])
                     ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, warehouse]])
 F14:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.30MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.32MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[2008] cpu-comparison-result=104 [max(1 (self) vs 104 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: W_WAREHOUSE_NAME, W_WAREHOUSE_SQ_FT, W_CITY, W_COUNTY, W_STATE, W_COUNTRY, 'HARMSTORF,USPS', CAST(2002 AS INT), sum(JAN_SALES), sum(FEB_SALES), sum(MAR_SALES), sum(APR_SALES), sum(MAY_SALES), sum(JUN_SALES), sum(JUL_SALES), sum(AUG_SALES), sum(SEP_SALES), sum(OCT_SALES), sum(NOV_SALES), sum(DEC_SALES), sum(divide(JAN_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(FEB_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(MAR_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(APR_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(MAY_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(JUN_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(JUL_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(AUG_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(SEP_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(OCT_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(NOV_SALES, W_WAREHOUSE_SQ_FT)), sum(divide(DEC_SALES, W_WAREHOUSE_SQ_FT)), sum(JAN_NET), sum(FEB_NET), sum(MAR_NET), sum(APR_NET), sum(MAY_NET), sum(JUN_NET), sum(JUL_NET), sum(AUG_NET), sum(SEP_NET), sum(OCT_NET), sum(NOV_NET), sum(DEC_NET)
@@ -1060,7 +1060,7 @@ PLAN-ROOT SINK
 37:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: W_WAREHOUSE_NAME ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=303.45KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=330.33KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=24 row-size=695B cardinality=44 cost=72
 |  in pipelines: 22(GETNEXT)
 |
@@ -1086,7 +1086,7 @@ max-parallelism=10 segment-costs=[512, 135, 815] cpu-comparison-result=104 [max(
 |  in pipelines: 28(GETNEXT), 34(GETNEXT)
 |
 F12:PLAN FRAGMENT [RANDOM] hosts=10 instances=60 (adjusted from 120)
-Per-Instance Resources: mem-estimate=77.16MB mem-reservation=3.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=77.06MB mem-reservation=3.94MB thread-reservation=1
 max-parallelism=60 segment-costs=[14381, 14381, 367, 1992] cpu-comparison-result=104 [max(60 (self) vs 104 (sum children))]
 21:AGGREGATE [STREAMING]
 |  output: sum(JAN_SALES), sum(FEB_SALES), sum(MAR_SALES), sum(APR_SALES), sum(MAY_SALES), sum(JUN_SALES), sum(JUL_SALES), sum(AUG_SALES), sum(SEP_SALES), sum(OCT_SALES), sum(NOV_SALES), sum(DEC_SALES), sum(divide(JAN_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(FEB_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(MAR_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(APR_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(MAY_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(JUN_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(JUL_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(AUG_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(SEP_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(OCT_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(NOV_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(divide(DEC_SALES, CAST(W_WAREHOUSE_SQ_FT AS DECIMAL(10,0)))), sum(JAN_NET), sum(FEB_NET), sum(MAR_NET), sum(APR_NET), sum(MAY_NET), sum(JUN_NET), sum(JUL_NET), sum(AUG_NET), sum(SEP_NET), sum(OCT_NET), sum(NOV_NET), sum(DEC_NET)
@@ -1109,7 +1109,7 @@ max-parallelism=60 segment-costs=[14381, 14381, 367, 1992] cpu-comparison-result
 |  |  in pipelines: 34(GETNEXT), 11(OPEN)
 |  |
 |  33:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.warehouse_0.w_warehouse_name,tpcds_partitioned_parquet_snap.warehouse_0.w_warehouse_sq_ft,tpcds_partitioned_parquet_snap.warehouse_0.w_city,tpcds_partitioned_parquet_snap.warehouse_0.w_county,tpcds_partitioned_parquet_snap.warehouse_0.w_state,tpcds_partitioned_parquet_snap.warehouse_0.w_country)]
-|  |  mem-estimate=29.85MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=29.74MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=21 row-size=503B cardinality=2.64K cost=6404
 |  |  in pipelines: 11(GETNEXT)
 |  |
@@ -1298,7 +1298,7 @@ max-parallelism=60 segment-costs=[14381, 14381, 367, 1992] cpu-comparison-result
 |  in pipelines: 28(GETNEXT), 01(OPEN)
 |
 27:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.warehouse.w_warehouse_name,tpcds_partitioned_parquet_snap.warehouse.w_warehouse_sq_ft,tpcds_partitioned_parquet_snap.warehouse.w_city,tpcds_partitioned_parquet_snap.warehouse.w_county,tpcds_partitioned_parquet_snap.warehouse.w_state,tpcds_partitioned_parquet_snap.warehouse.w_country)]
-|  mem-estimate=19.94MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=19.83MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=10 row-size=503B cardinality=2.64K cost=6404
 |  in pipelines: 01(GETNEXT)
 |

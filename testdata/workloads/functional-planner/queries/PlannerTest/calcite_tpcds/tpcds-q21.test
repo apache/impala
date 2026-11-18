@@ -180,7 +180,7 @@ PLAN-ROOT SINK
 14:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.warehouse.w_warehouse_name ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_item_id ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=149.24KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=155.57KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=9 row-size=72B cardinality=100 cost=39
 |  in pipelines: 08(GETNEXT)
 |
@@ -376,7 +376,7 @@ PLAN-ROOT SINK
 14:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.warehouse.w_warehouse_name ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_item_id ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=149.24KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=155.57KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=9 row-size=72B cardinality=100 cost=39
 |  in pipelines: 08(GETNEXT)
 |

@@ -240,7 +240,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 27(GETNEXT)
 |  |
 |  F09:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=100.47KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=101.31KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=60 [max(1 (self) vs 60 (sum children))]
 |  27:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -249,7 +249,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 27(GETNEXT), 15(OPEN)
 |  |
 |  26:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=84.47KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=85.31KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=10 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 15(GETNEXT)
 |  |
@@ -396,7 +396,7 @@ PLAN-ROOT SINK
 |  in pipelines: 22(GETNEXT), 07(OPEN)
 |
 21:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=84.47KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=85.31KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=8B cardinality=120 cost=17
 |  in pipelines: 07(GETNEXT)
 |
@@ -571,7 +571,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 27(GETNEXT)
 |  |
 |  F09:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=100.47KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=101.31KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 1] cpu-comparison-result=60 [max(1 (self) vs 60 (sum children))]
 |  27:AGGREGATE [FINALIZE]
 |  |  output: count:merge(*)
@@ -580,7 +580,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 27(GETNEXT), 15(OPEN)
 |  |
 |  26:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=84.47KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=85.31KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=10 row-size=8B cardinality=120 cost=17
 |  |  in pipelines: 15(GETNEXT)
 |  |
@@ -727,7 +727,7 @@ PLAN-ROOT SINK
 |  in pipelines: 22(GETNEXT), 07(OPEN)
 |
 21:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=84.47KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=85.31KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=8B cardinality=120 cost=17
 |  in pipelines: 07(GETNEXT)
 |

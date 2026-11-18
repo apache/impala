@@ -123,9 +123,9 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=383.25MB Threads=11
-Per-Host Resource Estimates: Memory=1.72GB
+Per-Host Resource Estimates: Memory=1.74GB
 F05:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=83.06MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=104.99MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[2765334] cpu-comparison-result=32 [max(1 (self) vs 32 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: i_item_id, i_item_desc, i_category, i_class, i_current_price, sum(ss_ext_sales_price), sum(ss_ext_sales_price) * CAST(100 AS DECIMAL(3,0)) / sum(sum(ss_ext_sales_price))
@@ -133,7 +133,7 @@ PLAN-ROOT SINK
 |
 14:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_category ASC, i_class ASC, i_item_id ASC, i_item_desc ASC, sum(ss_ext_sales_price) * 100 / sum(sum(ss_ext_sales_price)) ASC
-|  mem-estimate=9.49MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=31.42MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=214B cardinality=360.00K cost=245334
 |  in pipelines: 08(GETNEXT)
 |
@@ -279,9 +279,9 @@ max-parallelism=32 segment-costs=[320824245, 366808260] cpu-comparison-result=32
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=383.25MB Threads=11
-Per-Host Resource Estimates: Memory=1.72GB
+Per-Host Resource Estimates: Memory=1.74GB
 F05:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=83.06MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=104.99MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[2765334] cpu-comparison-result=32 [max(1 (self) vs 32 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: i_item_id, i_item_desc, i_category, i_class, i_current_price, sum(ss_ext_sales_price), sum(ss_ext_sales_price) * CAST(100 AS DECIMAL(3,0)) / sum(sum(ss_ext_sales_price))
@@ -289,7 +289,7 @@ PLAN-ROOT SINK
 |
 14:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_category ASC, i_class ASC, i_item_id ASC, i_item_desc ASC, sum(ss_ext_sales_price) * 100 / sum(sum(ss_ext_sales_price)) ASC
-|  mem-estimate=9.49MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=31.42MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=214B cardinality=360.00K cost=245334
 |  in pipelines: 08(GETNEXT)
 |

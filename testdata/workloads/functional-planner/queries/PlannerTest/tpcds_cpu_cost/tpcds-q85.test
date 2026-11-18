@@ -273,7 +273,7 @@ PLAN-ROOT SINK
 27:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: substr(r_reason_desc, 1, 20) ASC, avg(ws_quantity) ASC, avg(wr_refunded_cash) ASC, avg(wr_fee) ASC
 |  limit: 100
-|  mem-estimate=26.01KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=28.10KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=10 row-size=36B cardinality=66 cost=21
 |  in pipelines: 16(GETNEXT)
 |
@@ -606,7 +606,7 @@ PLAN-ROOT SINK
 28:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: substr(r_reason_desc, 1, 20) ASC, avg(ws_quantity) ASC, avg(wr_refunded_cash) ASC, avg(wr_fee) ASC
 |  limit: 100
-|  mem-estimate=26.01KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=28.10KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=10 row-size=36B cardinality=66 cost=21
 |  in pipelines: 16(GETNEXT)
 |

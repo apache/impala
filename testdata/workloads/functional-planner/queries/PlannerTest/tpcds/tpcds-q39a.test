@@ -237,14 +237,14 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=237.16MB Threads=20
 Per-Host Resource Estimates: Memory=1.08GB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=39.63MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=41.46MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: w_warehouse_sk, i_item_sk, d_moy, mean, cov, w_warehouse_sk, i_item_sk, d_moy, mean, cov
 |  mem-estimate=26.33MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 30:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: w_warehouse_sk ASC, i_item_sk ASC, d_moy ASC, mean ASC, cov ASC, d_moy ASC, mean ASC, cov ASC
-|  mem-estimate=13.30MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=15.13MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=16 row-size=64B cardinality=431.40K
 |  in pipelines: 17(GETNEXT)
 |
@@ -503,16 +503,16 @@ Per-Host Resources: mem-estimate=266.10MB mem-reservation=60.81MB thread-reserva
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=254.78MB Threads=19
-Per-Host Resource Estimates: Memory=843MB
+Per-Host Resource Estimates: Memory=845MB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=39.63MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=41.46MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: w_warehouse_sk, i_item_sk, d_moy, mean, cov, w_warehouse_sk, i_item_sk, d_moy, mean, cov
 |  mem-estimate=26.33MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 30:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: w_warehouse_sk ASC, i_item_sk ASC, d_moy ASC, mean ASC, cov ASC, d_moy ASC, mean ASC, cov ASC
-|  mem-estimate=13.30MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=15.13MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=16 row-size=64B cardinality=431.40K
 |  in pipelines: 17(GETNEXT)
 |

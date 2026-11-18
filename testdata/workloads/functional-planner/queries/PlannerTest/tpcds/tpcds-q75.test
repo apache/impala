@@ -573,9 +573,9 @@ PLAN-ROOT SINK
    in pipelines: 04(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=140.19MB Threads=56
-Per-Host Resource Estimates: Memory=2.32GB
+Per-Host Resource Estimates: Memory=2.31GB
 F37:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.02MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: d_year, d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id, sales_cnt, sales_cnt, sales_cnt - sales_cnt, sales_amt - sales_amt
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -583,7 +583,7 @@ PLAN-ROOT SINK
 84:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sales_cnt - sales_cnt ASC, sales_amt - sales_amt ASC
 |  limit: 100
-|  mem-estimate=24.61KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=29.30KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=32 row-size=72B cardinality=100
 |  in pipelines: 49(GETNEXT)
 |
@@ -645,7 +645,7 @@ Per-Host Resources: mem-estimate=2.10MB mem-reservation=1.94MB thread-reservatio
 |  |  in pipelines: 25(GETNEXT), 32(GETNEXT), 39(GETNEXT)
 |  |
 |  F33:PLAN FRAGMENT [RANDOM] hosts=3 instances=3
-|  Per-Host Resources: mem-estimate=27.25MB mem-reservation=11.50MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=22.86MB mem-reservation=11.50MB thread-reservation=1
 |  46:AGGREGATE [STREAMING]
 |  |  group by: d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id, sales_cnt, sales_amt
 |  |  mem-estimate=10.00MB mem-reservation=3.00MB spill-buffer=128.00KB thread-reservation=0
@@ -665,7 +665,7 @@ Per-Host Resources: mem-estimate=2.10MB mem-reservation=1.94MB thread-reservatio
 |  |  |  in pipelines: 39(GETNEXT), 42(OPEN)
 |  |  |
 |  |  |--77:EXCHANGE [HASH(wr_item_sk,wr_order_number)]
-|  |  |  |  mem-estimate=1.67MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=588.65KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=27 row-size=24B cardinality=71.76K
 |  |  |  |  in pipelines: 42(GETNEXT)
 |  |  |  |
@@ -682,7 +682,7 @@ Per-Host Resources: mem-estimate=2.10MB mem-reservation=1.94MB thread-reservatio
 |  |  |     in pipelines: 42(GETNEXT)
 |  |  |
 |  |  76:EXCHANGE [HASH(ws_item_sk,ws_order_number)]
-|  |  |  mem-estimate=741.48KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=554.25KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=24,25,26 row-size=78B cardinality=14.77K
 |  |  |  in pipelines: 39(GETNEXT)
 |  |  |
@@ -763,7 +763,7 @@ Per-Host Resources: mem-estimate=2.10MB mem-reservation=1.94MB thread-reservatio
 |  |  |  in pipelines: 32(GETNEXT), 35(OPEN)
 |  |  |
 |  |  |--73:EXCHANGE [HASH(sr_item_sk,sr_ticket_number)]
-|  |  |  |  mem-estimate=6.61MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=2.22MB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=23 row-size=24B cardinality=287.51K
 |  |  |  |  in pipelines: 35(GETNEXT)
 |  |  |  |
@@ -862,7 +862,7 @@ Per-Host Resources: mem-estimate=2.10MB mem-reservation=1.94MB thread-reservatio
 |  |  in pipelines: 25(GETNEXT), 28(OPEN)
 |  |
 |  |--69:EXCHANGE [HASH(cr_item_sk,cr_order_number)]
-|  |  |  mem-estimate=3.32MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=1.13MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=19 row-size=24B cardinality=144.07K
 |  |  |  in pipelines: 28(GETNEXT)
 |  |  |
@@ -993,7 +993,7 @@ Per-Host Resources: mem-estimate=21.15MB mem-reservation=5.88MB thread-reservati
 |  in pipelines: 01(GETNEXT), 08(GETNEXT), 15(GETNEXT)
 |
 F15:PLAN FRAGMENT [RANDOM] hosts=3 instances=3
-Per-Host Resources: mem-estimate=27.25MB mem-reservation=11.50MB thread-reservation=1
+Per-Host Resources: mem-estimate=22.86MB mem-reservation=11.50MB thread-reservation=1
 22:AGGREGATE [STREAMING]
 |  group by: d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id, sales_cnt, sales_amt
 |  mem-estimate=10.00MB mem-reservation=3.00MB spill-buffer=128.00KB thread-reservation=0
@@ -1013,7 +1013,7 @@ Per-Host Resources: mem-estimate=27.25MB mem-reservation=11.50MB thread-reservat
 |  |  in pipelines: 15(GETNEXT), 18(OPEN)
 |  |
 |  |--61:EXCHANGE [HASH(wr_item_sk,wr_order_number)]
-|  |  |  mem-estimate=1.67MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=588.65KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=11 row-size=24B cardinality=71.76K
 |  |  |  in pipelines: 18(GETNEXT)
 |  |  |
@@ -1030,7 +1030,7 @@ Per-Host Resources: mem-estimate=27.25MB mem-reservation=11.50MB thread-reservat
 |  |     in pipelines: 18(GETNEXT)
 |  |
 |  60:EXCHANGE [HASH(ws_item_sk,ws_order_number)]
-|  |  mem-estimate=741.48KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=554.25KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=8,9,10 row-size=78B cardinality=14.77K
 |  |  in pipelines: 15(GETNEXT)
 |  |
@@ -1112,7 +1112,7 @@ Per-Host Resources: mem-estimate=27.25MB mem-reservation=11.50MB thread-reservat
 |  |  in pipelines: 08(GETNEXT), 11(OPEN)
 |  |
 |  |--57:EXCHANGE [HASH(sr_item_sk,sr_ticket_number)]
-|  |  |  mem-estimate=6.61MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=2.22MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=7 row-size=24B cardinality=287.51K
 |  |  |  in pipelines: 11(GETNEXT)
 |  |  |
@@ -1212,7 +1212,7 @@ Per-Host Resources: mem-estimate=27.25MB mem-reservation=11.50MB thread-reservat
 |  in pipelines: 01(GETNEXT), 04(OPEN)
 |
 |--53:EXCHANGE [HASH(cr_item_sk,cr_order_number)]
-|  |  mem-estimate=3.32MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=1.13MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=3 row-size=24B cardinality=144.07K
 |  |  in pipelines: 04(GETNEXT)
 |  |
@@ -1304,7 +1304,7 @@ Per-Host Resources: mem-estimate=246.93MB mem-reservation=13.88MB thread-reserva
    in pipelines: 01(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=208.62MB Threads=67
-Per-Host Resource Estimates: Memory=910MB
+Per-Host Resource Estimates: Memory=866MB
 F37:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
@@ -1314,7 +1314,7 @@ PLAN-ROOT SINK
 84:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sales_cnt - sales_cnt ASC, sales_amt - sales_amt ASC
 |  limit: 100
-|  mem-estimate=46.88KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=51.56KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=32 row-size=72B cardinality=100
 |  in pipelines: 49(GETNEXT)
 |
@@ -1344,12 +1344,12 @@ Per-Instance Resources: mem-estimate=311.03KB mem-reservation=0B thread-reservat
 |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |
 |  83:EXCHANGE [HASH(i_brand_id,i_category_id,i_class_id,i_manufact_id)]
-|  |  mem-estimate=155.18KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=151.42KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=30 row-size=44B cardinality=525
 |  |  in pipelines: 81(GETNEXT)
 |  |
 |  F35:PLAN FRAGMENT [HASH(d_year,i_brand_id,i_class_id,i_category_id,i_manufact_id)] hosts=3 instances=6
-|  Per-Instance Resources: mem-estimate=11.72MB mem-reservation=1.94MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=11.12MB mem-reservation=1.94MB thread-reservation=1
 |  81:AGGREGATE [FINALIZE]
 |  |  output: sum:merge(sales_cnt), sum:merge(sales_amt)
 |  |  group by: d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id
@@ -1359,12 +1359,12 @@ Per-Instance Resources: mem-estimate=311.03KB mem-reservation=0B thread-reservat
 |  |  in pipelines: 81(GETNEXT), 79(OPEN)
 |  |
 |  80:EXCHANGE [HASH(d_year,i_brand_id,i_class_id,i_category_id,i_manufact_id)]
-|  |  mem-estimate=1.72MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=1.00MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=30 row-size=44B cardinality=102.94K
 |  |  in pipelines: 79(GETNEXT)
 |  |
 |  F34:PLAN FRAGMENT [HASH(d_year,i_brand_id,i_class_id,i_category_id,i_manufact_id,sales_cnt,sales_amt)] hosts=3 instances=6
-|  Per-Instance Resources: mem-estimate=21.26MB mem-reservation=3.94MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=21.12MB mem-reservation=3.94MB thread-reservation=1
 |  47:AGGREGATE [STREAMING]
 |  |  output: sum(sales_cnt), sum(sales_amt)
 |  |  group by: d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id
@@ -1379,12 +1379,12 @@ Per-Instance Resources: mem-estimate=311.03KB mem-reservation=0B thread-reservat
 |  |  in pipelines: 79(GETNEXT), 25(OPEN), 32(OPEN), 39(OPEN)
 |  |
 |  78:EXCHANGE [HASH(d_year,i_brand_id,i_class_id,i_category_id,i_manufact_id,sales_cnt,sales_amt)]
-|  |  mem-estimate=1.26MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=752.14KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=28 row-size=32B cardinality=102.94K
 |  |  in pipelines: 25(GETNEXT), 32(GETNEXT), 39(GETNEXT)
 |  |
 |  F33:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-|  Per-Instance Resources: mem-estimate=12.83MB mem-reservation=2.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=12.10MB mem-reservation=2.00MB thread-reservation=1
 |  46:AGGREGATE [STREAMING]
 |  |  group by: d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id, sales_cnt, sales_amt
 |  |  mem-estimate=10.00MB mem-reservation=2.00MB spill-buffer=64.00KB thread-reservation=0
@@ -1405,14 +1405,14 @@ Per-Instance Resources: mem-estimate=311.03KB mem-reservation=0B thread-reservat
 |  |  |  in pipelines: 39(GETNEXT), 42(OPEN)
 |  |  |
 |  |  |--F41:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-|  |  |  |  Per-Instance Resources: mem-estimate=3.61MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.24MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=03 plan-id=04 cohort-id=02
 |  |  |  |  build expressions: wr_item_sk, wr_order_number
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |  |
 |  |  |  77:EXCHANGE [HASH(wr_item_sk,wr_order_number)]
-|  |  |  |  mem-estimate=1.67MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=308.32KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=27 row-size=24B cardinality=71.76K
 |  |  |  |  in pipelines: 42(GETNEXT)
 |  |  |  |
@@ -1429,7 +1429,7 @@ Per-Instance Resources: mem-estimate=311.03KB mem-reservation=0B thread-reservat
 |  |  |     in pipelines: 42(GETNEXT)
 |  |  |
 |  |  76:EXCHANGE [HASH(ws_item_sk,ws_order_number)]
-|  |  |  mem-estimate=741.48KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=367.02KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=24,25,26 row-size=78B cardinality=14.77K
 |  |  |  in pipelines: 39(GETNEXT)
 |  |  |
@@ -1528,14 +1528,14 @@ Per-Instance Resources: mem-estimate=311.03KB mem-reservation=0B thread-reservat
 |  |  |  in pipelines: 32(GETNEXT), 35(OPEN)
 |  |  |
 |  |  |--F40:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-|  |  |  |  Per-Instance Resources: mem-estimate=11.36MB mem-reservation=4.75MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=5.87MB mem-reservation=4.75MB thread-reservation=1
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=02 plan-id=03 cohort-id=02
 |  |  |  |  build expressions: sr_item_sk, sr_ticket_number
 |  |  |  |  mem-estimate=4.75MB mem-reservation=4.75MB spill-buffer=256.00KB thread-reservation=0
 |  |  |  |
 |  |  |  73:EXCHANGE [HASH(sr_item_sk,sr_ticket_number)]
-|  |  |  |  mem-estimate=6.61MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=1.12MB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=23 row-size=24B cardinality=287.51K
 |  |  |  |  in pipelines: 35(GETNEXT)
 |  |  |  |
@@ -1552,7 +1552,7 @@ Per-Instance Resources: mem-estimate=311.03KB mem-reservation=0B thread-reservat
 |  |  |     in pipelines: 35(GETNEXT)
 |  |  |
 |  |  72:EXCHANGE [HASH(ss_item_sk,ss_ticket_number)]
-|  |  |  mem-estimate=1.98MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=1.25MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=20,21,22 row-size=78B cardinality=58.77K
 |  |  |  in pipelines: 32(GETNEXT)
 |  |  |
@@ -1652,14 +1652,14 @@ Per-Instance Resources: mem-estimate=311.03KB mem-reservation=0B thread-reservat
 |  |  in pipelines: 25(GETNEXT), 28(OPEN)
 |  |
 |  |--F39:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-|  |  |  Per-Instance Resources: mem-estimate=6.20MB mem-reservation=2.88MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=3.45MB mem-reservation=2.88MB thread-reservation=1
 |  |  JOIN BUILD
 |  |  |  join-table-id=01 plan-id=02 cohort-id=02
 |  |  |  build expressions: cr_item_sk, cr_order_number
 |  |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0
 |  |  |
 |  |  69:EXCHANGE [HASH(cr_item_sk,cr_order_number)]
-|  |  |  mem-estimate=3.32MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=590.76KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=19 row-size=24B cardinality=144.07K
 |  |  |  in pipelines: 28(GETNEXT)
 |  |  |
@@ -1676,7 +1676,7 @@ Per-Instance Resources: mem-estimate=311.03KB mem-reservation=0B thread-reservat
 |  |     in pipelines: 28(GETNEXT)
 |  |
 |  68:EXCHANGE [HASH(cs_item_sk,cs_order_number)]
-|  |  mem-estimate=1015.11KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=642.40KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=16,17,18 row-size=78B cardinality=29.40K
 |  |  in pipelines: 25(GETNEXT)
 |  |
@@ -1767,12 +1767,12 @@ Per-Instance Resources: mem-estimate=311.03KB mem-reservation=0B thread-reservat
 |     in pipelines: 25(GETNEXT)
 |
 82:EXCHANGE [HASH(i_brand_id,i_category_id,i_class_id,i_manufact_id)]
-|  mem-estimate=155.18KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=151.42KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=44B cardinality=525
 |  in pipelines: 65(GETNEXT)
 |
 F17:PLAN FRAGMENT [HASH(d_year,i_brand_id,i_class_id,i_category_id,i_manufact_id)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=11.72MB mem-reservation=1.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=11.12MB mem-reservation=1.94MB thread-reservation=1
 65:AGGREGATE [FINALIZE]
 |  output: sum:merge(sales_cnt), sum:merge(sales_amt)
 |  group by: d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id
@@ -1782,12 +1782,12 @@ Per-Instance Resources: mem-estimate=11.72MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 65(GETNEXT), 63(OPEN)
 |
 64:EXCHANGE [HASH(d_year,i_brand_id,i_class_id,i_category_id,i_manufact_id)]
-|  mem-estimate=1.72MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.00MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=44B cardinality=102.94K
 |  in pipelines: 63(GETNEXT)
 |
 F16:PLAN FRAGMENT [HASH(d_year,i_brand_id,i_class_id,i_category_id,i_manufact_id,sales_cnt,sales_amt)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=21.26MB mem-reservation=3.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=21.12MB mem-reservation=3.94MB thread-reservation=1
 23:AGGREGATE [STREAMING]
 |  output: sum(sales_cnt), sum(sales_amt)
 |  group by: d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id
@@ -1802,12 +1802,12 @@ Per-Instance Resources: mem-estimate=21.26MB mem-reservation=3.94MB thread-reser
 |  in pipelines: 63(GETNEXT), 01(OPEN), 08(OPEN), 15(OPEN)
 |
 62:EXCHANGE [HASH(d_year,i_brand_id,i_class_id,i_category_id,i_manufact_id,sales_cnt,sales_amt)]
-|  mem-estimate=1.26MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=752.14KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=32B cardinality=102.94K
 |  in pipelines: 01(GETNEXT), 08(GETNEXT), 15(GETNEXT)
 |
 F15:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=12.83MB mem-reservation=2.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=12.10MB mem-reservation=2.00MB thread-reservation=1
 22:AGGREGATE [STREAMING]
 |  group by: d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id, sales_cnt, sales_amt
 |  mem-estimate=10.00MB mem-reservation=2.00MB spill-buffer=64.00KB thread-reservation=0
@@ -1828,14 +1828,14 @@ Per-Instance Resources: mem-estimate=12.83MB mem-reservation=2.00MB thread-reser
 |  |  in pipelines: 15(GETNEXT), 18(OPEN)
 |  |
 |  |--F50:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-|  |  |  Per-Instance Resources: mem-estimate=3.61MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=2.24MB mem-reservation=1.94MB thread-reservation=1
 |  |  JOIN BUILD
 |  |  |  join-table-id=12 plan-id=13 cohort-id=01
 |  |  |  build expressions: wr_item_sk, wr_order_number
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |
 |  |  61:EXCHANGE [HASH(wr_item_sk,wr_order_number)]
-|  |  |  mem-estimate=1.67MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=308.32KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=11 row-size=24B cardinality=71.76K
 |  |  |  in pipelines: 18(GETNEXT)
 |  |  |
@@ -1852,7 +1852,7 @@ Per-Instance Resources: mem-estimate=12.83MB mem-reservation=2.00MB thread-reser
 |  |     in pipelines: 18(GETNEXT)
 |  |
 |  60:EXCHANGE [HASH(ws_item_sk,ws_order_number)]
-|  |  mem-estimate=741.48KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=367.02KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=8,9,10 row-size=78B cardinality=14.77K
 |  |  in pipelines: 15(GETNEXT)
 |  |
@@ -1952,14 +1952,14 @@ Per-Instance Resources: mem-estimate=12.83MB mem-reservation=2.00MB thread-reser
 |  |  in pipelines: 08(GETNEXT), 11(OPEN)
 |  |
 |  |--F49:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-|  |  |  Per-Instance Resources: mem-estimate=11.36MB mem-reservation=4.75MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=5.87MB mem-reservation=4.75MB thread-reservation=1
 |  |  JOIN BUILD
 |  |  |  join-table-id=11 plan-id=12 cohort-id=01
 |  |  |  build expressions: sr_item_sk, sr_ticket_number
 |  |  |  mem-estimate=4.75MB mem-reservation=4.75MB spill-buffer=256.00KB thread-reservation=0
 |  |  |
 |  |  57:EXCHANGE [HASH(sr_item_sk,sr_ticket_number)]
-|  |  |  mem-estimate=6.61MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=1.12MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=7 row-size=24B cardinality=287.51K
 |  |  |  in pipelines: 11(GETNEXT)
 |  |  |
@@ -1976,7 +1976,7 @@ Per-Instance Resources: mem-estimate=12.83MB mem-reservation=2.00MB thread-reser
 |  |     in pipelines: 11(GETNEXT)
 |  |
 |  56:EXCHANGE [HASH(ss_item_sk,ss_ticket_number)]
-|  |  mem-estimate=1.98MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=1.25MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=4,5,6 row-size=78B cardinality=58.77K
 |  |  in pipelines: 08(GETNEXT)
 |  |
@@ -2077,14 +2077,14 @@ Per-Instance Resources: mem-estimate=12.83MB mem-reservation=2.00MB thread-reser
 |  in pipelines: 01(GETNEXT), 04(OPEN)
 |
 |--F48:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-|  |  Per-Instance Resources: mem-estimate=6.20MB mem-reservation=2.88MB thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=3.45MB mem-reservation=2.88MB thread-reservation=1
 |  JOIN BUILD
 |  |  join-table-id=10 plan-id=11 cohort-id=01
 |  |  build expressions: cr_item_sk, cr_order_number
 |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0
 |  |
 |  53:EXCHANGE [HASH(cr_item_sk,cr_order_number)]
-|  |  mem-estimate=3.32MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=590.76KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=3 row-size=24B cardinality=144.07K
 |  |  in pipelines: 04(GETNEXT)
 |  |
@@ -2101,7 +2101,7 @@ Per-Instance Resources: mem-estimate=12.83MB mem-reservation=2.00MB thread-reser
 |     in pipelines: 04(GETNEXT)
 |
 52:EXCHANGE [HASH(cs_item_sk,cs_order_number)]
-|  mem-estimate=1015.11KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=642.40KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0,1,2 row-size=78B cardinality=29.40K
 |  in pipelines: 01(GETNEXT)
 |

@@ -196,7 +196,7 @@ Per-Host Resources: mem-estimate=13.37MB mem-reservation=4.88MB thread-reservati
 |  |  in pipelines: 00(GETNEXT), 02(OPEN)
 |  |
 |  |--17:EXCHANGE [HASH(d_date_sk)]
-|  |  |  mem-estimate=215.48KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=122.74KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=2 row-size=26B cardinality=7.30K
 |  |  |  in pipelines: 02(GETNEXT)
 |  |  |
@@ -386,7 +386,7 @@ Per-Instance Resources: mem-estimate=10.31MB mem-reservation=1.94MB thread-reser
 |  |  in pipelines: 00(GETNEXT), 02(OPEN)
 |  |
 |  |--F09:PLAN FRAGMENT [HASH(ws_sold_date_sk)] hosts=2 instances=2
-|  |  |  Per-Instance Resources: mem-estimate=3.15MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
+|  |  |  Per-Instance Resources: mem-estimate=3.06MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
 |  |  JOIN BUILD
 |  |  |  join-table-id=01 plan-id=02 cohort-id=02
 |  |  |  build expressions: d_date_sk
@@ -394,7 +394,7 @@ Per-Instance Resources: mem-estimate=10.31MB mem-reservation=1.94MB thread-reser
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |
 |  |  17:EXCHANGE [HASH(d_date_sk)]
-|  |  |  mem-estimate=215.48KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=122.74KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=2 row-size=26B cardinality=7.30K
 |  |  |  in pipelines: 02(GETNEXT)
 |  |  |

@@ -513,7 +513,7 @@ PLAN-ROOT SINK
 63:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_customer_id ASC NULLS LAST, c_first_name ASC NULLS LAST, c_last_name ASC NULLS LAST, c_preferred_cust_flag ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=396.11KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=402.88KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=26 row-size=77B cardinality=100 cost=40
 |  in pipelines: 38(GETNEXT)
 |
@@ -1453,7 +1453,7 @@ PLAN-ROOT SINK
 63:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_customer_id ASC NULLS LAST, c_first_name ASC NULLS LAST, c_last_name ASC NULLS LAST, c_preferred_cust_flag ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=396.11KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=402.88KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=26 row-size=77B cardinality=100 cost=40
 |  in pipelines: 38(GETNEXT)
 |

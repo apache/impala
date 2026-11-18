@@ -561,9 +561,9 @@ PLAN-ROOT SINK
    in pipelines: 01(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=279.22MB Threads=35
-Per-Host Resource Estimates: Memory=1.16GB
+Per-Host Resource Estimates: Memory=1.18GB
 F18:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=52.64MB mem-reservation=22.50MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=73.66MB mem-reservation=22.50MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[2088323, 2088323, 2088323, 2818097, 1018681, 500] cpu-comparison-result=173 [max(1 (self) vs 173 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: channel, item, return_ratio, return_rank, currency_rank
@@ -617,7 +617,7 @@ PLAN-ROOT SINK
 |  |
 |  53:MERGING-EXCHANGE [UNPARTITIONED]
 |  |  order by: (CAST(sum(coalesce(sr.sr_return_quantity, 0)) AS DECIMAL(15,4)) / CAST(sum(coalesce(sts.ss_quantity, 0)) AS DECIMAL(15,4))) ASC
-|  |  mem-estimate=3.04MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=24.06MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=56 row-size=68B cardinality=360.18K cost=140074
 |  |  in pipelines: 29(GETNEXT)
 |  |
@@ -799,7 +799,7 @@ PLAN-ROOT SINK
 |  |
 |  47:MERGING-EXCHANGE [UNPARTITIONED]
 |  |  order by: (CAST(sum(coalesce(cr.cr_return_quantity, 0)) AS DECIMAL(15,4)) / CAST(sum(coalesce(cs.cs_quantity, 0)) AS DECIMAL(15,4))) ASC
-|  |  mem-estimate=3.04MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=24.06MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=45 row-size=68B cardinality=360.18K cost=140074
 |  |  in pipelines: 18(GETNEXT)
 |  |
@@ -995,7 +995,7 @@ PLAN-ROOT SINK
 |
 41:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: (CAST(sum(coalesce(wr.wr_return_quantity, 0)) AS DECIMAL(15,4)) / CAST(sum(coalesce(ws.ws_quantity, 0)) AS DECIMAL(15,4))) ASC
-|  mem-estimate=3.04MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=24.06MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=34 row-size=68B cardinality=360.18K cost=140074
 |  in pipelines: 07(GETNEXT)
 |
@@ -1147,9 +1147,9 @@ max-parallelism=10 segment-costs=[91998437]
    in pipelines: 01(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=279.22MB Threads=35
-Per-Host Resource Estimates: Memory=1.16GB
+Per-Host Resource Estimates: Memory=1.18GB
 F18:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=52.64MB mem-reservation=22.50MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=73.66MB mem-reservation=22.50MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[2088323, 2088323, 2088323, 2818097, 1018681, 500] cpu-comparison-result=173 [max(1 (self) vs 173 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: channel, item, return_ratio, return_rank, currency_rank
@@ -1203,7 +1203,7 @@ PLAN-ROOT SINK
 |  |
 |  53:MERGING-EXCHANGE [UNPARTITIONED]
 |  |  order by: (CAST(sum(coalesce(sr.sr_return_quantity, 0)) AS DECIMAL(15,4)) / CAST(sum(coalesce(sts.ss_quantity, 0)) AS DECIMAL(15,4))) ASC
-|  |  mem-estimate=3.04MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=24.06MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=56 row-size=68B cardinality=360.18K cost=140074
 |  |  in pipelines: 29(GETNEXT)
 |  |
@@ -1385,7 +1385,7 @@ PLAN-ROOT SINK
 |  |
 |  47:MERGING-EXCHANGE [UNPARTITIONED]
 |  |  order by: (CAST(sum(coalesce(cr.cr_return_quantity, 0)) AS DECIMAL(15,4)) / CAST(sum(coalesce(cs.cs_quantity, 0)) AS DECIMAL(15,4))) ASC
-|  |  mem-estimate=3.04MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=24.06MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=45 row-size=68B cardinality=360.18K cost=140074
 |  |  in pipelines: 18(GETNEXT)
 |  |
@@ -1581,7 +1581,7 @@ PLAN-ROOT SINK
 |
 41:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: (CAST(sum(coalesce(wr.wr_return_quantity, 0)) AS DECIMAL(15,4)) / CAST(sum(coalesce(ws.ws_quantity, 0)) AS DECIMAL(15,4))) ASC
-|  mem-estimate=3.04MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=24.06MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=34 row-size=68B cardinality=360.18K cost=140074
 |  in pipelines: 07(GETNEXT)
 |

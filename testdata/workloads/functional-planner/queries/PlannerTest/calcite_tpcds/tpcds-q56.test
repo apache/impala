@@ -519,7 +519,7 @@ PLAN-ROOT SINK
    in pipelines: 02(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=564.25MB Threads=44
-Per-Host Resource Estimates: Memory=1.24GB
+Per-Host Resource Estimates: Memory=1.21GB
 ImpalaSortRel(sort0=[$1], sort1=[$0], dir0=[ASC], dir1=[ASC], fetch=[100:TINYINT])
   ImpalaAggRel(group=[{0}], TOTAL_SALES=[SUM($1)])
     ImpalaUnionRel(all=[true])
@@ -609,7 +609,7 @@ PLAN-ROOT SINK
 63:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(TOTAL_SALES) ASC NULLS LAST, I_ITEM_ID ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=47.30KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=51.17KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=39 row-size=44B cardinality=100 cost=34
 |  in pipelines: 36(GETNEXT)
 |
@@ -635,7 +635,7 @@ max-parallelism=10 segment-costs=[1303025, 3871459, 146] cpu-comparison-result=1
 |  in pipelines: 44(GETNEXT), 52(GETNEXT), 60(GETNEXT)
 |
 F22:PLAN FRAGMENT [RANDOM] hosts=10 instances=50 (adjusted from 120)
-Per-Instance Resources: mem-estimate=34.22MB mem-reservation=10.50MB thread-reservation=1
+Per-Instance Resources: mem-estimate=27.72MB mem-reservation=10.50MB thread-reservation=1
 max-parallelism=50 segment-costs=[3009167, 1914295, 1228691, 1605767, 1853359] cpu-comparison-result=140 [max(50 (self) vs 140 (sum children))]
 35:AGGREGATE [STREAMING]
 |  output: sum(TOTAL_SALES)
@@ -658,7 +658,7 @@ max-parallelism=50 segment-costs=[3009167, 1914295, 1228691, 1605767, 1853359] c
 |  |  in pipelines: 60(GETNEXT), 24(OPEN)
 |  |
 |  59:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_3.i_item_id)]
-|  |  mem-estimate=6.10MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=1.97MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=36 row-size=44B cardinality=1.23M cost=385341
 |  |  in pipelines: 24(GETNEXT)
 |  |
@@ -875,7 +875,7 @@ max-parallelism=50 segment-costs=[3009167, 1914295, 1228691, 1605767, 1853359] c
 |  |  in pipelines: 52(GETNEXT), 13(OPEN)
 |  |
 |  51:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_1.i_item_id)]
-|  |  mem-estimate=11.31MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=3.39MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=23 row-size=44B cardinality=2.36M cost=740023
 |  |  in pipelines: 13(GETNEXT)
 |  |
@@ -1086,7 +1086,7 @@ max-parallelism=50 segment-costs=[3009167, 1914295, 1228691, 1605767, 1853359] c
 |  in pipelines: 44(GETNEXT), 02(OPEN)
 |
 43:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item.i_item_id)]
-|  mem-estimate=12.34MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=5.84MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=11 row-size=44B cardinality=4.17M cost=1306429
 |  in pipelines: 02(GETNEXT)
 |
@@ -1290,7 +1290,7 @@ max-parallelism=50 segment-costs=[489792473, 13955253] cpu-comparison-result=50 
    in pipelines: 02(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=503.75MB Threads=45
-Per-Host Resource Estimates: Memory=1.18GB
+Per-Host Resource Estimates: Memory=1.14GB
 ImpalaSortRel(sort0=[$1], sort1=[$0], dir0=[ASC], dir1=[ASC], fetch=[100:TINYINT])
   ImpalaAggRel(group=[{0}], TOTAL_SALES=[SUM($1)])
     ImpalaUnionRel(all=[true])
@@ -1380,7 +1380,7 @@ PLAN-ROOT SINK
 64:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(TOTAL_SALES) ASC NULLS LAST, I_ITEM_ID ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=47.30KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=51.17KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=39 row-size=44B cardinality=100 cost=34
 |  in pipelines: 36(GETNEXT)
 |
@@ -1406,7 +1406,7 @@ max-parallelism=10 segment-costs=[1303025, 3871459, 146] cpu-comparison-result=1
 |  in pipelines: 44(GETNEXT), 52(GETNEXT), 61(GETNEXT)
 |
 F23:PLAN FRAGMENT [RANDOM] hosts=10 instances=50 (adjusted from 120)
-Per-Instance Resources: mem-estimate=34.22MB mem-reservation=10.50MB thread-reservation=1
+Per-Instance Resources: mem-estimate=27.72MB mem-reservation=10.50MB thread-reservation=1
 max-parallelism=50 segment-costs=[3009167, 1914295, 1228691, 1605767, 1853359] cpu-comparison-result=140 [max(50 (self) vs 140 (sum children))]
 35:AGGREGATE [STREAMING]
 |  output: sum(TOTAL_SALES)
@@ -1429,7 +1429,7 @@ max-parallelism=50 segment-costs=[3009167, 1914295, 1228691, 1605767, 1853359] c
 |  |  in pipelines: 61(GETNEXT), 24(OPEN)
 |  |
 |  60:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_3.i_item_id)]
-|  |  mem-estimate=5.63MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=1.50MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=36 row-size=44B cardinality=1.23M cost=385341
 |  |  in pipelines: 24(GETNEXT)
 |  |
@@ -1654,7 +1654,7 @@ max-parallelism=50 segment-costs=[3009167, 1914295, 1228691, 1605767, 1853359] c
 |  |  in pipelines: 52(GETNEXT), 13(OPEN)
 |  |
 |  51:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_1.i_item_id)]
-|  |  mem-estimate=11.31MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=3.39MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=23 row-size=44B cardinality=2.36M cost=740023
 |  |  in pipelines: 13(GETNEXT)
 |  |
@@ -1865,7 +1865,7 @@ max-parallelism=50 segment-costs=[3009167, 1914295, 1228691, 1605767, 1853359] c
 |  in pipelines: 44(GETNEXT), 02(OPEN)
 |
 43:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item.i_item_id)]
-|  mem-estimate=12.34MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=5.84MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=11 row-size=44B cardinality=4.17M cost=1306429
 |  in pipelines: 02(GETNEXT)
 |

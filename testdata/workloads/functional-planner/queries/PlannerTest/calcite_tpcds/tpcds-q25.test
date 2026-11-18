@@ -273,7 +273,7 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=652.12MB Threads=28
-Per-Host Resource Estimates: Memory=5.61GB
+Per-Host Resource Estimates: Memory=5.59GB
 ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$3], dir0=[ASC], dir1=[ASC], dir2=[ASC], dir3=[ASC], fetch=[100:TINYINT])
   ImpalaAggRel(group=[{0, 1, 2, 3}], STORE_SALES_PROFIT=[SUM($4)], STORE_RETURNS_LOSS=[SUM($5)], CATALOG_SALES_PROFIT=[SUM($6)])
     ImpalaProjectRel(I_ITEM_ID=[$1], I_ITEM_DESC=[$2], S_STORE_ID=[$22], S_STORE_NAME=[$23], ss_net_profit=[$7], sr_net_loss=[$16], cs_net_profit=[$11])
@@ -312,7 +312,7 @@ ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$3], dir0=[ASC], dir1=[
           ImpalaProjectRel(s_store_sk=[$0], s_store_id=[$1], s_store_name=[$5])
             ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, store]])
 F10:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.19MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.20MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[771] cpu-comparison-result=57 [max(1 (self) vs 57 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.item.i_item_id, tpcds_partitioned_parquet_snap.item.i_item_desc, tpcds_partitioned_parquet_snap.store.s_store_id, tpcds_partitioned_parquet_snap.store.s_store_name, sum(tpcds_partitioned_parquet_snap.store_sales.ss_net_profit), sum(tpcds_partitioned_parquet_snap.store_returns.sr_net_loss), sum(tpcds_partitioned_parquet_snap.catalog_sales.cs_net_profit)
@@ -321,7 +321,7 @@ PLAN-ROOT SINK
 27:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.item.i_item_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_item_desc ASC NULLS LAST, tpcds_partitioned_parquet_snap.store.s_store_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.store.s_store_name ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=190.47KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=207.51KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=17 row-size=233B cardinality=100 cost=71
 |  in pipelines: 16(GETNEXT)
 |
@@ -347,7 +347,7 @@ max-parallelism=8 segment-costs=[40010153, 69956182, 640] cpu-comparison-result=
 |  in pipelines: 00(GETNEXT)
 |
 F07:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.item.i_item_sk)] hosts=4 instances=12 (adjusted from 4)
-Per-Instance Resources: mem-estimate=98.71MB mem-reservation=34.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=92.84MB mem-reservation=34.00MB thread-reservation=1
 max-parallelism=12 segment-costs=[37269719, 85802566] cpu-comparison-result=57 [max(16 (self) vs 57 (sum children))]
 15:AGGREGATE [STREAMING]
 |  output: sum(tpcds_partitioned_parquet_snap.store_sales.ss_net_profit), sum(tpcds_partitioned_parquet_snap.store_returns.sr_net_loss), sum(tpcds_partitioned_parquet_snap.catalog_sales.cs_net_profit)
@@ -631,7 +631,7 @@ max-parallelism=12 segment-costs=[37269719, 85802566] cpu-comparison-result=57 [
 |     in pipelines: 01(GETNEXT)
 |
 22:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item.i_item_sk)]
-|  mem-estimate=10.58MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=4.72MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0 row-size=145B cardinality=360.00K cost=279452
 |  in pipelines: 00(GETNEXT)
 |
@@ -653,7 +653,7 @@ max-parallelism=4 segment-costs=[4173170]
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=652.12MB Threads=28
-Per-Host Resource Estimates: Memory=5.61GB
+Per-Host Resource Estimates: Memory=5.59GB
 ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$3], dir0=[ASC], dir1=[ASC], dir2=[ASC], dir3=[ASC], fetch=[100:TINYINT])
   ImpalaAggRel(group=[{0, 1, 2, 3}], STORE_SALES_PROFIT=[SUM($4)], STORE_RETURNS_LOSS=[SUM($5)], CATALOG_SALES_PROFIT=[SUM($6)])
     ImpalaProjectRel(I_ITEM_ID=[$1], I_ITEM_DESC=[$2], S_STORE_ID=[$22], S_STORE_NAME=[$23], ss_net_profit=[$7], sr_net_loss=[$16], cs_net_profit=[$11])
@@ -692,7 +692,7 @@ ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$3], dir0=[ASC], dir1=[
           ImpalaProjectRel(s_store_sk=[$0], s_store_id=[$1], s_store_name=[$5])
             ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, store]])
 F10:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.19MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.20MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[771] cpu-comparison-result=57 [max(1 (self) vs 57 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.item.i_item_id, tpcds_partitioned_parquet_snap.item.i_item_desc, tpcds_partitioned_parquet_snap.store.s_store_id, tpcds_partitioned_parquet_snap.store.s_store_name, sum(tpcds_partitioned_parquet_snap.store_sales.ss_net_profit), sum(tpcds_partitioned_parquet_snap.store_returns.sr_net_loss), sum(tpcds_partitioned_parquet_snap.catalog_sales.cs_net_profit)
@@ -701,7 +701,7 @@ PLAN-ROOT SINK
 27:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.item.i_item_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_item_desc ASC NULLS LAST, tpcds_partitioned_parquet_snap.store.s_store_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.store.s_store_name ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=190.47KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=207.51KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=17 row-size=233B cardinality=100 cost=71
 |  in pipelines: 16(GETNEXT)
 |
@@ -727,7 +727,7 @@ max-parallelism=8 segment-costs=[40010153, 69956182, 640] cpu-comparison-result=
 |  in pipelines: 00(GETNEXT)
 |
 F07:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.item.i_item_sk)] hosts=4 instances=12 (adjusted from 4)
-Per-Instance Resources: mem-estimate=98.71MB mem-reservation=34.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=92.84MB mem-reservation=34.00MB thread-reservation=1
 max-parallelism=12 segment-costs=[37269719, 85802566] cpu-comparison-result=57 [max(16 (self) vs 57 (sum children))]
 15:AGGREGATE [STREAMING]
 |  output: sum(tpcds_partitioned_parquet_snap.store_sales.ss_net_profit), sum(tpcds_partitioned_parquet_snap.store_returns.sr_net_loss), sum(tpcds_partitioned_parquet_snap.catalog_sales.cs_net_profit)
@@ -1011,7 +1011,7 @@ max-parallelism=12 segment-costs=[37269719, 85802566] cpu-comparison-result=57 [
 |     in pipelines: 01(GETNEXT)
 |
 22:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item.i_item_sk)]
-|  mem-estimate=10.58MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=4.72MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0 row-size=145B cardinality=360.00K cost=279452
 |  in pipelines: 00(GETNEXT)
 |

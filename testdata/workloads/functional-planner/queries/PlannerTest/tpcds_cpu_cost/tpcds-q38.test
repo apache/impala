@@ -229,7 +229,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=4.69GB Threads=109
 Per-Host Resource Estimates: Memory=101.23GB
 F12:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 0] cpu-comparison-result=360 [max(1 (self) vs 360 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: count(*)
@@ -243,7 +243,7 @@ PLAN-ROOT SINK
 |  in pipelines: 36(GETNEXT), 20(OPEN)
 |
 35:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=16 row-size=8B cardinality=120 cost=17
 |  in pipelines: 20(GETNEXT)
 |
@@ -629,7 +629,7 @@ max-parallelism=1824 segment-costs=[54753163494, 24500370827] cpu-comparison-res
 Max Per-Host Resource Reservation: Memory=4.66GB Threads=132
 Per-Host Resource Estimates: Memory=100.06GB
 F13:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 0] cpu-comparison-result=480 [max(1 (self) vs 480 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: count(*)
@@ -643,7 +643,7 @@ PLAN-ROOT SINK
 |  in pipelines: 37(GETNEXT), 20(OPEN)
 |
 36:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=16 row-size=8B cardinality=120 cost=17
 |  in pipelines: 20(GETNEXT)
 |
@@ -747,7 +747,7 @@ max-parallelism=4920 segment-costs=[49154165112, 7498180101, 123] cpu-comparison
 |  |  in pipelines: 12(GETNEXT), 14(OPEN)
 |  |
 |  |--F16:PLAN FRAGMENT [HASH(web_sales.ws_bill_customer_sk)] hosts=10 instances=120
-|  |  |  Per-Instance Resources: mem-estimate=43.43MB mem-reservation=33.00MB thread-reservation=1 runtime-filters-memory=16.00MB
+|  |  |  Per-Instance Resources: mem-estimate=42.96MB mem-reservation=33.00MB thread-reservation=1 runtime-filters-memory=16.00MB
 |  |  |  max-parallelism=1380 segment-costs=[38848506]
 |  |  JOIN BUILD
 |  |  |  join-table-id=02 plan-id=03 cohort-id=02
@@ -756,7 +756,7 @@ max-parallelism=4920 segment-costs=[49154165112, 7498180101, 123] cpu-comparison
 |  |  |  mem-estimate=17.00MB mem-reservation=17.00MB spill-buffer=1.00MB thread-reservation=0 cost=30000000
 |  |  |
 |  |  31:EXCHANGE [HASH(customer.c_customer_sk)]
-|  |  |  mem-estimate=10.43MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=9.96MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=12 row-size=40B cardinality=30.00M cost=8848506
 |  |  |  in pipelines: 14(GETNEXT)
 |  |  |

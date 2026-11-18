@@ -239,9 +239,9 @@ PLAN-ROOT SINK
    in pipelines: 01(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=242.19MB Threads=36
-Per-Host Resource Estimates: Memory=1012MB
+Per-Host Resource Estimates: Memory=1013MB
 F12:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=6.32MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=6.82MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[22294] cpu-comparison-result=262 [max(1 (self) vs 262 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: d_week_seq1, round(sun_sales1 / sun_sales2, CAST(2 AS TINYINT)), round(mon_sales1 / mon_sales2, CAST(2 AS TINYINT)), round(tue_sales1 / tue_sales2, CAST(2 AS TINYINT)), round(wed_sales1 / wed_sales2, CAST(2 AS TINYINT)), round(thu_sales1 / thu_sales2, CAST(2 AS TINYINT)), round(fri_sales1 / fri_sales2, CAST(2 AS TINYINT)), round(sat_sales1 / sat_sales2, CAST(2 AS TINYINT))
@@ -249,7 +249,7 @@ PLAN-ROOT SINK
 |
 27:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: d_week_seq1 ASC
-|  mem-estimate=2.32MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=2.82MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=20 row-size=228B cardinality=2.56K cost=1814
 |  in pipelines: 17(GETNEXT)
 |
@@ -546,9 +546,9 @@ max-parallelism=120 segment-costs=[8203179637, 10197930] cpu-comparison-result=1
    in pipelines: 01(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=242.19MB Threads=36
-Per-Host Resource Estimates: Memory=1012MB
+Per-Host Resource Estimates: Memory=1013MB
 F12:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=6.32MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=6.82MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[22294] cpu-comparison-result=262 [max(1 (self) vs 262 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: d_week_seq1, round(sun_sales1 / sun_sales2, CAST(2 AS TINYINT)), round(mon_sales1 / mon_sales2, CAST(2 AS TINYINT)), round(tue_sales1 / tue_sales2, CAST(2 AS TINYINT)), round(wed_sales1 / wed_sales2, CAST(2 AS TINYINT)), round(thu_sales1 / thu_sales2, CAST(2 AS TINYINT)), round(fri_sales1 / fri_sales2, CAST(2 AS TINYINT)), round(sat_sales1 / sat_sales2, CAST(2 AS TINYINT))
@@ -556,7 +556,7 @@ PLAN-ROOT SINK
 |
 27:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: d_week_seq1 ASC
-|  mem-estimate=2.32MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=2.82MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=20 row-size=228B cardinality=2.56K cost=1814
 |  in pipelines: 17(GETNEXT)
 |

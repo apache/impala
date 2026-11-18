@@ -274,7 +274,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=111.56MB Threads=13
 Per-Host Resource Estimates: Memory=243MB
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=39.62KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=41.31KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 0, 0] cpu-comparison-result=55 [max(1 (self) vs 55 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: sum(ws_ext_discount_amt)
@@ -293,7 +293,7 @@ PLAN-ROOT SINK
 |  in pipelines: 19(GETNEXT), 10(OPEN)
 |
 18:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=23.62KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=25.31KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=8 row-size=16B cardinality=120 cost=22
 |  in pipelines: 10(GETNEXT)
 |
@@ -590,7 +590,7 @@ max-parallelism=30 segment-costs=[200683645, 51068942] cpu-comparison-result=30 
 Max Per-Host Resource Reservation: Memory=111.56MB Threads=13
 Per-Host Resource Estimates: Memory=243MB
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=39.62KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=41.31KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 0, 0] cpu-comparison-result=55 [max(1 (self) vs 55 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: sum(ws_ext_discount_amt)
@@ -609,7 +609,7 @@ PLAN-ROOT SINK
 |  in pipelines: 19(GETNEXT), 10(OPEN)
 |
 18:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=23.62KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=25.31KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=8 row-size=16B cardinality=120 cost=22
 |  in pipelines: 10(GETNEXT)
 |

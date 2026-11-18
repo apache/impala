@@ -139,7 +139,7 @@ PLAN-ROOT SINK
 15:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: aggif(valid_tid(5,7,9,11,13) IN (5, 7, 9, 11, 13), CASE valid_tid(5,7,9,11,13) WHEN 5 THEN avg(inv_quantity_on_hand) WHEN 7 THEN avg(inv_quantity_on_hand) WHEN 9 THEN avg(inv_quantity_on_hand) WHEN 11 THEN avg(inv_quantity_on_hand) WHEN 13 THEN avg(inv_quantity_on_hand) END) ASC, CASE valid_tid(5,7,9,11,13) WHEN 5 THEN i_product_name WHEN 7 THEN i_product_name WHEN 9 THEN i_product_name WHEN 11 THEN i_product_name WHEN 13 THEN NULL END ASC, CASE valid_tid(5,7,9,11,13) WHEN 5 THEN i_brand WHEN 7 THEN i_brand WHEN 9 THEN i_brand WHEN 11 THEN NULL WHEN 13 THEN NULL END ASC, CASE valid_tid(5,7,9,11,13) WHEN 5 THEN i_class WHEN 7 THEN i_class WHEN 9 THEN NULL WHEN 11 THEN NULL WHEN 13 THEN NULL END ASC, CASE valid_tid(5,7,9,11,13) WHEN 5 THEN i_category WHEN 7 THEN NULL WHEN 9 THEN NULL WHEN 11 THEN NULL WHEN 13 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=16.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=17.19KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=56B cardinality=100
 |  in pipelines: 09(GETNEXT)
 |
@@ -309,7 +309,7 @@ PLAN-ROOT SINK
 15:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: aggif(valid_tid(5,7,9,11,13) IN (5, 7, 9, 11, 13), CASE valid_tid(5,7,9,11,13) WHEN 5 THEN avg(inv_quantity_on_hand) WHEN 7 THEN avg(inv_quantity_on_hand) WHEN 9 THEN avg(inv_quantity_on_hand) WHEN 11 THEN avg(inv_quantity_on_hand) WHEN 13 THEN avg(inv_quantity_on_hand) END) ASC, CASE valid_tid(5,7,9,11,13) WHEN 5 THEN i_product_name WHEN 7 THEN i_product_name WHEN 9 THEN i_product_name WHEN 11 THEN i_product_name WHEN 13 THEN NULL END ASC, CASE valid_tid(5,7,9,11,13) WHEN 5 THEN i_brand WHEN 7 THEN i_brand WHEN 9 THEN i_brand WHEN 11 THEN NULL WHEN 13 THEN NULL END ASC, CASE valid_tid(5,7,9,11,13) WHEN 5 THEN i_class WHEN 7 THEN i_class WHEN 9 THEN NULL WHEN 11 THEN NULL WHEN 13 THEN NULL END ASC, CASE valid_tid(5,7,9,11,13) WHEN 5 THEN i_category WHEN 7 THEN NULL WHEN 9 THEN NULL WHEN 11 THEN NULL WHEN 13 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=16.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=17.19KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=56B cardinality=100
 |  in pipelines: 09(GETNEXT)
 |
@@ -684,7 +684,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=478.39MB Threads=11
 Per-Host Resource Estimates: Memory=9.17GB
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: i_category, i_class, i_brand, i_product_name, d_year, d_qoy, d_moy, s_store_id, sumsales, rk
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -692,7 +692,7 @@ PLAN-ROOT SINK
 20:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_category ASC, i_class ASC, i_brand ASC, i_product_name ASC, d_year ASC, d_qoy ASC, d_moy ASC, s_store_id ASC, sumsales ASC, rk ASC
 |  limit: 100
-|  mem-estimate=32.42KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=38.67KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=18 row-size=96B cardinality=100
 |  in pipelines: 12(GETNEXT)
 |
@@ -920,7 +920,7 @@ Per-Host Resources: mem-estimate=4.54GB mem-reservation=223.62MB thread-reservat
 Max Per-Host Resource Reservation: Memory=950.77MB Threads=13
 Per-Host Resource Estimates: Memory=9.22GB
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.06MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.07MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: i_category, i_class, i_brand, i_product_name, d_year, d_qoy, d_moy, s_store_id, sumsales, rk
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -928,7 +928,7 @@ PLAN-ROOT SINK
 20:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_category ASC, i_class ASC, i_brand ASC, i_product_name ASC, d_year ASC, d_qoy ASC, d_moy ASC, s_store_id ASC, sumsales ASC, rk ASC
 |  limit: 100
-|  mem-estimate=61.72KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=67.97KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=18 row-size=96B cardinality=100
 |  in pipelines: 12(GETNEXT)
 |
@@ -963,7 +963,7 @@ Per-Instance Resources: mem-estimate=4.13MB mem-reservation=4.00MB thread-reserv
 |  in pipelines: 19(GETNEXT), 09(OPEN)
 |
 18:EXCHANGE [HASH(CASE valid_tid(4,5,6,7,8,9,10,11,12) WHEN 4 THEN i_category WHEN 5 THEN i_category WHEN 6 THEN i_category WHEN 7 THEN i_category WHEN 8 THEN i_category WHEN 9 THEN i_category WHEN 10 THEN i_category WHEN 11 THEN i_category WHEN 12 THEN NULL END)]
-|  mem-estimate=118.49KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=115.49KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=25 row-size=92B cardinality=200
 |  in pipelines: 09(GETNEXT)
 |

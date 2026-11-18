@@ -595,7 +595,7 @@ PLAN-ROOT SINK
    in pipelines: 02(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=535.15MB Threads=116
-Per-Host Resource Estimates: Memory=3.75GB
+Per-Host Resource Estimates: Memory=3.72GB
 ImpalaSortRel(sort0=[$0], sort1=[$1], dir0=[ASC], dir1=[ASC], fetch=[100:TINYINT])
   ImpalaAggRel(group=[{0, 1}], groups=[[{0, 1}, {0}, {}]], SALES=[SUM($2)], returns=[SUM($3)], PROFIT=[SUM($4)])
     ImpalaUnionRel(all=[true])
@@ -692,7 +692,7 @@ PLAN-ROOT SINK
 65:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(40,41,42) WHEN 40 THEN CHANNEL WHEN 41 THEN CHANNEL WHEN 42 THEN NULL END ASC NULLS LAST, CASE valid_tid(40,41,42) WHEN 40 THEN ID WHEN 41 THEN NULL WHEN 42 THEN NULL END ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=67.03KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=72.66KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=44 row-size=64B cardinality=100 cost=38
 |  in pipelines: 39(GETNEXT)
 |
@@ -732,7 +732,7 @@ max-parallelism=10 segment-costs=[52615, 43669, 52232, 199] cpu-comparison-resul
 |  in pipelines: 43(GETNEXT), 50(GETNEXT), 58(GETNEXT)
 |
 F23:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-Per-Instance Resources: mem-estimate=54.14MB mem-reservation=7.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=52.78MB mem-reservation=7.94MB thread-reservation=1
 max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comparison-result=650 [max(120 (self) vs 650 (sum children))]
 37:AGGREGATE [STREAMING]
 |  Class 0
@@ -765,7 +765,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  |  in pipelines: 58(GETNEXT), 62(OPEN)
 |  |
 |  |--F31:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  Per-Instance Resources: mem-estimate=12.66MB mem-reservation=3.88MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=11.94MB mem-reservation=3.88MB thread-reservation=1
 |  |  |  max-parallelism=120 segment-costs=[285519, 3600] cpu-comparison-result=120 [max(120 (self) vs 30 (sum children))]
 |  |  JOIN BUILD
 |  |  |  join-table-id=05 plan-id=06 cohort-id=01
@@ -780,7 +780,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  |  |  in pipelines: 62(GETNEXT), 30(OPEN)
 |  |  |
 |  |  61:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.web_page_0.wp_web_page_sk)]
-|  |  |  mem-estimate=2.66MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=1.30MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=38 row-size=36B cardinality=432.00K cost=119534
 |  |  |  in pipelines: 30(GETNEXT)
 |  |  |
@@ -893,7 +893,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  |  in pipelines: 58(GETNEXT), 24(OPEN)
 |  |
 |  57:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.web_page.wp_web_page_sk)]
-|  |  mem-estimate=6.17MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=4.81MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=31 row-size=36B cardinality=432.00K cost=119534
 |  |  in pipelines: 24(GETNEXT)
 |  |
@@ -1106,7 +1106,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  |  in pipelines: 50(GETNEXT), 15(OPEN)
 |  |
 |  49:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.catalog_sales.cs_call_center_sk)]
-|  |  mem-estimate=4.71MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=4.69MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=18 row-size=36B cardinality=5.76K cost=1593
 |  |  in pipelines: 15(GETNEXT)
 |  |
@@ -1181,7 +1181,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  in pipelines: 43(GETNEXT), 47(OPEN)
 |
 |--F26:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  Per-Instance Resources: mem-estimate=15.23MB mem-reservation=3.88MB thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=14.73MB mem-reservation=3.88MB thread-reservation=1
 |  |  max-parallelism=120 segment-costs=[104611, 1319] cpu-comparison-result=120 [max(120 (self) vs 120 (sum children))]
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
@@ -1196,7 +1196,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  |  in pipelines: 47(GETNEXT), 08(OPEN)
 |  |
 |  46:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.store_0.s_store_sk)]
-|  |  mem-estimate=5.23MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=4.73MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=13 row-size=36B cardinality=158.28K cost=43796
 |  |  in pipelines: 08(GETNEXT)
 |  |
@@ -1309,7 +1309,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  in pipelines: 43(GETNEXT), 02(OPEN)
 |
 42:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.store.s_store_sk)]
-|  mem-estimate=5.23MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=4.73MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=36B cardinality=158.28K cost=43796
 |  in pipelines: 02(GETNEXT)
 |
@@ -1415,7 +1415,7 @@ max-parallelism=1190 segment-costs=[11885789540, 448502] cpu-comparison-result=1
    in pipelines: 02(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=535.15MB Threads=116
-Per-Host Resource Estimates: Memory=3.75GB
+Per-Host Resource Estimates: Memory=3.72GB
 ImpalaSortRel(sort0=[$0], sort1=[$1], dir0=[ASC], dir1=[ASC], fetch=[100:TINYINT])
   ImpalaAggRel(group=[{0, 1}], groups=[[{0, 1}, {0}, {}]], SALES=[SUM($2)], returns=[SUM($3)], PROFIT=[SUM($4)])
     ImpalaUnionRel(all=[true])
@@ -1512,7 +1512,7 @@ PLAN-ROOT SINK
 65:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(40,41,42) WHEN 40 THEN CHANNEL WHEN 41 THEN CHANNEL WHEN 42 THEN NULL END ASC NULLS LAST, CASE valid_tid(40,41,42) WHEN 40 THEN ID WHEN 41 THEN NULL WHEN 42 THEN NULL END ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=67.03KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=72.66KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=44 row-size=64B cardinality=100 cost=38
 |  in pipelines: 39(GETNEXT)
 |
@@ -1552,7 +1552,7 @@ max-parallelism=10 segment-costs=[52615, 43669, 52232, 199] cpu-comparison-resul
 |  in pipelines: 43(GETNEXT), 50(GETNEXT), 58(GETNEXT)
 |
 F23:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-Per-Instance Resources: mem-estimate=54.14MB mem-reservation=7.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=52.78MB mem-reservation=7.94MB thread-reservation=1
 max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comparison-result=650 [max(120 (self) vs 650 (sum children))]
 37:AGGREGATE [STREAMING]
 |  Class 0
@@ -1585,7 +1585,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  |  in pipelines: 58(GETNEXT), 62(OPEN)
 |  |
 |  |--F31:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  Per-Instance Resources: mem-estimate=12.66MB mem-reservation=3.88MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=11.94MB mem-reservation=3.88MB thread-reservation=1
 |  |  |  max-parallelism=120 segment-costs=[285519, 3600] cpu-comparison-result=120 [max(120 (self) vs 30 (sum children))]
 |  |  JOIN BUILD
 |  |  |  join-table-id=05 plan-id=06 cohort-id=01
@@ -1600,7 +1600,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  |  |  in pipelines: 62(GETNEXT), 30(OPEN)
 |  |  |
 |  |  61:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.web_page_0.wp_web_page_sk)]
-|  |  |  mem-estimate=2.66MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=1.30MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=38 row-size=36B cardinality=432.00K cost=119534
 |  |  |  in pipelines: 30(GETNEXT)
 |  |  |
@@ -1713,7 +1713,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  |  in pipelines: 58(GETNEXT), 24(OPEN)
 |  |
 |  57:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.web_page.wp_web_page_sk)]
-|  |  mem-estimate=6.17MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=4.81MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=31 row-size=36B cardinality=432.00K cost=119534
 |  |  in pipelines: 24(GETNEXT)
 |  |
@@ -1926,7 +1926,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  |  in pipelines: 50(GETNEXT), 15(OPEN)
 |  |
 |  49:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.catalog_sales.cs_call_center_sk)]
-|  |  mem-estimate=4.71MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=4.69MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=18 row-size=36B cardinality=5.76K cost=1593
 |  |  in pipelines: 15(GETNEXT)
 |  |
@@ -2001,7 +2001,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  in pipelines: 43(GETNEXT), 47(OPEN)
 |
 |--F26:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  Per-Instance Resources: mem-estimate=15.23MB mem-reservation=3.88MB thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=14.73MB mem-reservation=3.88MB thread-reservation=1
 |  |  max-parallelism=120 segment-costs=[104611, 1319] cpu-comparison-result=120 [max(120 (self) vs 120 (sum children))]
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
@@ -2016,7 +2016,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  |  in pipelines: 47(GETNEXT), 08(OPEN)
 |  |
 |  46:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.store_0.s_store_sk)]
-|  |  mem-estimate=5.23MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=4.73MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=13 row-size=36B cardinality=158.28K cost=43796
 |  |  in pipelines: 08(GETNEXT)
 |  |
@@ -2129,7 +2129,7 @@ max-parallelism=120 segment-costs=[104611, 3806, 285519, 71964, 107151] cpu-comp
 |  in pipelines: 43(GETNEXT), 02(OPEN)
 |
 42:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.store.s_store_sk)]
-|  mem-estimate=5.23MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=4.73MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=36B cardinality=158.28K cost=43796
 |  in pipelines: 02(GETNEXT)
 |

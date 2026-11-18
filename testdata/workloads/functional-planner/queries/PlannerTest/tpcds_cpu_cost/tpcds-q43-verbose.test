@@ -24,7 +24,7 @@ explain_level=3
 Max Per-Host Resource Reservation: Memory=188.97MB Threads=18
 Per-Host Resource Estimates: Memory=505MB
 F04:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-Per-Instance Resources: mem-estimate=4.15MB mem-reservation=4.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=4.17MB mem-reservation=4.00MB thread-reservation=1
 max-parallelism=1 segment-costs=[956] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 SumCost: cost-total=956 max-instances=1 adj-instances=1 cost/inst=956 #cons:#prod=100:100 reduction=1.0 cost/cons=9.56 cost/prod=9.56
   PLAN-ROOT SINK
@@ -35,7 +35,7 @@ SumCost: cost-total=956 max-instances=1 adj-instances=1 cost/inst=956 #cons:#pro
   11:MERGING-EXCHANGE [UNPARTITIONED]
      order by: s_store_name ASC, s_store_id ASC, sum(CASE WHEN (d_day_name = 'Sunday') THEN ss_sales_price ELSE NULL END) ASC, sum(CASE WHEN (d_day_name = 'Monday') THEN ss_sales_price ELSE NULL END) ASC, sum(CASE WHEN (d_day_name = 'Tuesday') THEN ss_sales_price ELSE NULL END) ASC, sum(CASE WHEN (d_day_name = 'Wednesday') THEN ss_sales_price ELSE NULL END) ASC, sum(CASE WHEN (d_day_name = 'Thursday') THEN ss_sales_price ELSE NULL END) ASC, sum(CASE WHEN (d_day_name = 'Friday') THEN ss_sales_price ELSE NULL END) ASC, sum(CASE WHEN (d_day_name = 'Saturday') THEN ss_sales_price ELSE NULL END) ASC
      limit: 100
-     mem-estimate=157.71KB mem-reservation=0B thread-reservation=0
+     mem-estimate=171.42KB mem-reservation=0B thread-reservation=0
      cost-total=56 max-instances=1 adj-instances=1 cost/inst=56 #cons:#prod=100:100 reduction=1.0 cost/cons=0.56 cost/prod=0.56 raw-cost=56.476
      tuple-ids=4 row-size=156B cardinality=100 cost=56
      in pipelines: 06(GETNEXT)

@@ -296,7 +296,7 @@ GROUP BY c_name, c_custkey, o_orderkey, o_orderdate, o_totalprice ORDER BY
 o_totalprice DESC, o_orderdate ASC LIMIT CAST(100 AS TINYINT)
 
 F07:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.02MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: c_name, c_custkey, o_orderkey, o_orderdate, o_totalprice, sum(l_quantity)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -304,7 +304,7 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: o_totalprice DESC, o_orderdate ASC
 |  limit: 100
-|  mem-estimate=25.26KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.08KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=74B cardinality=100
 |  in pipelines: 09(GETNEXT)
 |
@@ -464,12 +464,12 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: o_totalprice DESC, o_orderdate ASC
 |  limit: 100
-|  mem-estimate=48.11KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=52.93KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=74B cardinality=100
 |  in pipelines: 09(GETNEXT)
 |
 F06:PLAN FRAGMENT [HASH(c_name,c_custkey,o_orderkey,o_orderdate,o_totalprice)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=138.46MB mem-reservation=34.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=135.52MB mem-reservation=34.00MB thread-reservation=1
 09:TOP-N [LIMIT=100]
 |  order by: o_totalprice DESC, o_orderdate ASC
 |  mem-estimate=7.23KB mem-reservation=0B thread-reservation=0
@@ -484,7 +484,7 @@ Per-Instance Resources: mem-estimate=138.46MB mem-reservation=34.00MB thread-res
 |  in pipelines: 16(GETNEXT), 02(OPEN)
 |
 15:EXCHANGE [HASH(c_name,c_custkey,o_orderkey,o_orderdate,o_totalprice)]
-|  mem-estimate=10.46MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=7.52MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=74B cardinality=600.12K
 |  in pipelines: 02(GETNEXT)
 |

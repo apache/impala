@@ -321,9 +321,9 @@ PLAN-ROOT SINK
    in pipelines: 02(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=367.50MB Threads=21
-Per-Host Resource Estimates: Memory=657MB
+Per-Host Resource Estimates: Memory=682MB
 F10:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=46.58MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=71.69MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[4188261] cpu-comparison-result=90 [max(1 (self) vs 90 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: i_brand_id, i_brand, t_hour, t_minute, sum(ext_price)
@@ -331,7 +331,7 @@ PLAN-ROOT SINK
 |
 23:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(ext_price) DESC, i_brand_id ASC
-|  mem-estimate=4.77MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=29.88MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=11 row-size=56B cardinality=780.63K cost=285101
 |  in pipelines: 15(GETNEXT)
 |
@@ -711,9 +711,9 @@ max-parallelism=90 segment-costs=[889919871, 3225455] cpu-comparison-result=90 [
    in pipelines: 02(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=367.50MB Threads=21
-Per-Host Resource Estimates: Memory=657MB
+Per-Host Resource Estimates: Memory=682MB
 F10:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=46.58MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=71.69MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[4188261] cpu-comparison-result=90 [max(1 (self) vs 90 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: i_brand_id, i_brand, t_hour, t_minute, sum(ext_price)
@@ -721,7 +721,7 @@ PLAN-ROOT SINK
 |
 23:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(ext_price) DESC, i_brand_id ASC
-|  mem-estimate=4.77MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=29.88MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=11 row-size=56B cardinality=780.63K cost=285101
 |  in pipelines: 15(GETNEXT)
 |

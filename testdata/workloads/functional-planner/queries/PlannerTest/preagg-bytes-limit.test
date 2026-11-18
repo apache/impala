@@ -47,13 +47,13 @@ Per-Host Resources: mem-estimate=291.84MB mem-reservation=50.00MB thread-reserva
 select distinct l_suppkey from tpch_parquet.lineitem
 ---- DISTRIBUTEDPLAN
 F02:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.06MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.11MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: l_suppkey
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 04:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=61.29KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=111.88KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=1 row-size=8B cardinality=9.71K
 |  in pipelines: 03(GETNEXT)
 |

@@ -193,7 +193,7 @@ PLAN-ROOT SINK
 |  in pipelines: 17(GETNEXT), 09(OPEN)
 |
 16:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=394.03KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=396.56KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=10 row-size=24B cardinality=120 cost=26
 |  in pipelines: 09(GETNEXT)
 |
@@ -407,7 +407,7 @@ PLAN-ROOT SINK
 |  in pipelines: 17(GETNEXT), 09(OPEN)
 |
 16:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=394.03KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=396.56KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=10 row-size=24B cardinality=120 cost=26
 |  in pipelines: 09(GETNEXT)
 |

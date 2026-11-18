@@ -266,7 +266,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=233.11MB Threads=25
 Per-Host Resource Estimates: Memory=1.10GB
 F13:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.06MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.07MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: i_item_desc, w_warehouse_name, d1.d_week_seq, sum(CASE WHEN p_promo_sk IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN p_promo_sk IS NOT NULL THEN 1 ELSE 0 END), count(*)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -274,7 +274,7 @@ PLAN-ROOT SINK
 36:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: count(*) DESC, i_item_desc ASC, w_warehouse_name ASC, d1.d_week_seq ASC
 |  limit: 100
-|  mem-estimate=56.49KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=67.55KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=170B cardinality=100
 |  in pipelines: 22(GETNEXT)
 |
@@ -589,7 +589,7 @@ Per-Host Resources: mem-estimate=389.52MB mem-reservation=21.00MB thread-reserva
 Max Per-Host Resource Reservation: Memory=300.61MB Threads=24
 Per-Host Resource Estimates: Memory=602MB
 F13:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.06MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.07MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: i_item_desc, w_warehouse_name, d1.d_week_seq, sum(CASE WHEN p_promo_sk IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN p_promo_sk IS NOT NULL THEN 1 ELSE 0 END), count(*)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -597,7 +597,7 @@ PLAN-ROOT SINK
 36:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: count(*) DESC, i_item_desc ASC, w_warehouse_name ASC, d1.d_week_seq ASC
 |  limit: 100
-|  mem-estimate=56.49KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=67.55KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=170B cardinality=100
 |  in pipelines: 22(GETNEXT)
 |

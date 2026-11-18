@@ -619,7 +619,7 @@ PLAN-ROOT SINK
    in pipelines: 01(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=1.07GB Threads=43
-Per-Host Resource Estimates: Memory=1.77GB
+Per-Host Resource Estimates: Memory=1.73GB
 F20:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[234] cpu-comparison-result=178 [max(1 (self) vs 178 (sum children))]
@@ -630,7 +630,7 @@ PLAN-ROOT SINK
 53:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(total_sales) ASC, i_item_id ASC
 |  limit: 100
-|  mem-estimate=47.30KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=51.17KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=27 row-size=44B cardinality=100 cost=34
 |  in pipelines: 32(GETNEXT)
 |
@@ -656,7 +656,7 @@ max-parallelism=10 segment-costs=[817096, 1831104, 146] cpu-comparison-result=17
 |  in pipelines: 38(GETNEXT), 44(GETNEXT), 50(GETNEXT)
 |
 F18:PLAN FRAGMENT [RANDOM] hosts=10 instances=60 (adjusted from 120)
-Per-Instance Resources: mem-estimate=34.69MB mem-reservation=10.50MB thread-reservation=1
+Per-Instance Resources: mem-estimate=27.85MB mem-reservation=10.50MB thread-reservation=1
 max-parallelism=60 segment-costs=[3226673, 1927893, 1229054, 1688651, 1841706] cpu-comparison-result=178 [max(60 (self) vs 178 (sum children))]
 31:AGGREGATE [STREAMING]
 |  output: sum(total_sales)
@@ -678,7 +678,7 @@ max-parallelism=60 segment-costs=[3226673, 1927893, 1229054, 1688651, 1841706] c
 |  |  in pipelines: 50(GETNEXT), 21(OPEN)
 |  |
 |  49:EXCHANGE [HASH(i_item_id)]
-|  |  mem-estimate=6.10MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=1.80MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=22 row-size=44B cardinality=1.23M cost=385529
 |  |  in pipelines: 21(GETNEXT)
 |  |
@@ -931,7 +931,7 @@ max-parallelism=60 segment-costs=[3226673, 1927893, 1229054, 1688651, 1841706] c
 |  |  in pipelines: 44(GETNEXT), 11(OPEN)
 |  |
 |  43:EXCHANGE [HASH(i_item_id)]
-|  |  mem-estimate=11.41MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=3.07MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=14 row-size=44B cardinality=2.38M cost=747057
 |  |  in pipelines: 11(GETNEXT)
 |  |
@@ -1184,7 +1184,7 @@ max-parallelism=60 segment-costs=[3226673, 1927893, 1229054, 1688651, 1841706] c
 |  in pipelines: 38(GETNEXT), 01(OPEN)
 |
 37:EXCHANGE [HASH(i_item_id)]
-|  mem-estimate=12.81MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=5.98MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=44B cardinality=4.53M cost=1418951
 |  in pipelines: 01(GETNEXT)
 |
@@ -1418,7 +1418,7 @@ max-parallelism=60 segment-costs=[557234371, 15157204] cpu-comparison-result=60 
    in pipelines: 01(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=1.07GB Threads=43
-Per-Host Resource Estimates: Memory=1.77GB
+Per-Host Resource Estimates: Memory=1.73GB
 F20:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[234] cpu-comparison-result=178 [max(1 (self) vs 178 (sum children))]
@@ -1429,7 +1429,7 @@ PLAN-ROOT SINK
 53:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(total_sales) ASC, i_item_id ASC
 |  limit: 100
-|  mem-estimate=47.30KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=51.17KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=27 row-size=44B cardinality=100 cost=34
 |  in pipelines: 32(GETNEXT)
 |
@@ -1455,7 +1455,7 @@ max-parallelism=10 segment-costs=[817096, 1831104, 146] cpu-comparison-result=17
 |  in pipelines: 38(GETNEXT), 44(GETNEXT), 50(GETNEXT)
 |
 F18:PLAN FRAGMENT [RANDOM] hosts=10 instances=60 (adjusted from 120)
-Per-Instance Resources: mem-estimate=34.69MB mem-reservation=10.50MB thread-reservation=1
+Per-Instance Resources: mem-estimate=27.85MB mem-reservation=10.50MB thread-reservation=1
 max-parallelism=60 segment-costs=[3226673, 1927893, 1229054, 1688651, 1841706] cpu-comparison-result=178 [max(60 (self) vs 178 (sum children))]
 31:AGGREGATE [STREAMING]
 |  output: sum(total_sales)
@@ -1477,7 +1477,7 @@ max-parallelism=60 segment-costs=[3226673, 1927893, 1229054, 1688651, 1841706] c
 |  |  in pipelines: 50(GETNEXT), 21(OPEN)
 |  |
 |  49:EXCHANGE [HASH(i_item_id)]
-|  |  mem-estimate=6.10MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=1.80MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=22 row-size=44B cardinality=1.23M cost=385529
 |  |  in pipelines: 21(GETNEXT)
 |  |
@@ -1730,7 +1730,7 @@ max-parallelism=60 segment-costs=[3226673, 1927893, 1229054, 1688651, 1841706] c
 |  |  in pipelines: 44(GETNEXT), 11(OPEN)
 |  |
 |  43:EXCHANGE [HASH(i_item_id)]
-|  |  mem-estimate=11.41MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=3.07MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=14 row-size=44B cardinality=2.38M cost=747057
 |  |  in pipelines: 11(GETNEXT)
 |  |
@@ -1983,7 +1983,7 @@ max-parallelism=60 segment-costs=[3226673, 1927893, 1229054, 1688651, 1841706] c
 |  in pipelines: 38(GETNEXT), 01(OPEN)
 |
 37:EXCHANGE [HASH(i_item_id)]
-|  mem-estimate=12.81MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=5.98MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=44B cardinality=4.53M cost=1418951
 |  in pipelines: 01(GETNEXT)
 |

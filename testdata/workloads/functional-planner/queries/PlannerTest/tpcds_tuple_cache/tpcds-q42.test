@@ -179,7 +179,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=80.69MB Threads=8
 Per-Host Resource Estimates: Memory=155MB
 F04:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[433] cpu-comparison-result=25 [max(1 (self) vs 25 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: dt.d_year, item.i_category_id, item.i_category, sum(ss_ext_sales_price)
@@ -188,7 +188,7 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(ss_ext_sales_price) DESC, dt.d_year ASC, item.i_category_id ASC, item.i_category ASC
 |  limit: 100
-|  mem-estimate=45.24KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=48.93KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=42B cardinality=100 cost=33
 |  in pipelines: 06(GETNEXT)
 |
@@ -393,7 +393,7 @@ max-parallelism=20 segment-costs=[114874554, 38566] cpu-comparison-result=25 [ma
 Max Per-Host Resource Reservation: Memory=80.69MB Threads=8
 Per-Host Resource Estimates: Memory=155MB
 F04:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[433] cpu-comparison-result=25 [max(1 (self) vs 25 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: dt.d_year, item.i_category_id, item.i_category, sum(ss_ext_sales_price)
@@ -402,7 +402,7 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(ss_ext_sales_price) DESC, dt.d_year ASC, item.i_category_id ASC, item.i_category ASC
 |  limit: 100
-|  mem-estimate=45.24KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=48.93KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=42B cardinality=100 cost=33
 |  in pipelines: 06(GETNEXT)
 |

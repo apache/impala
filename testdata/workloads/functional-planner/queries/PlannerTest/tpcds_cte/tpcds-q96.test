@@ -147,7 +147,7 @@ ImpalaAggRel(group=[{}], TOTAL=[COUNT()])
         ImpalaProjectRel(s_store_sk=[$0], s_store_name=[$5])
           ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, store]])
 F04:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: count()
@@ -160,7 +160,7 @@ PLAN-ROOT SINK
 |  in pipelines: 12(GETNEXT), 07(OPEN)
 |
 11:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=8 row-size=8B cardinality=120 cost=17
 |  in pipelines: 07(GETNEXT)
 |
@@ -324,7 +324,7 @@ ImpalaAggRel(group=[{}], TOTAL=[COUNT()])
         ImpalaProjectRel(s_store_sk=[$0], s_store_name=[$5])
           ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, store]])
 F04:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=184.84KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=185.69KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[25, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: count()
@@ -337,7 +337,7 @@ PLAN-ROOT SINK
 |  in pipelines: 12(GETNEXT), 07(OPEN)
 |
 11:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=8 row-size=8B cardinality=120 cost=17
 |  in pipelines: 07(GETNEXT)
 |

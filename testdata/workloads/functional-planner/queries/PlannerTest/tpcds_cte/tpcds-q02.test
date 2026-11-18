@@ -324,7 +324,7 @@ PLAN-ROOT SINK
    in pipelines: 08(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=476.19MB Threads=61
-Per-Host Resource Estimates: Memory=5.89GB
+Per-Host Resource Estimates: Memory=5.90GB
 ImpalaSequence
   ImpalaSortRel(sort0=[$0], dir0=[ASC])
     ImpalaProjectRel(D_WEEK_SEQ1=[$8], EXPR$1=[ROUND(/($9, $0), 2:TINYINT)], EXPR$2=[ROUND(/($10, $1), 2:TINYINT)], EXPR$3=[ROUND(/($11, $2), 2:TINYINT)], EXPR$4=[ROUND(/($12, $3), 2:TINYINT)], EXPR$5=[ROUND(/($13, $4), 2:TINYINT)], EXPR$6=[ROUND(/($14, $5), 2:TINYINT)], EXPR$7=[ROUND(/($15, $6), 2:TINYINT)])
@@ -370,7 +370,7 @@ ImpalaSequence
         ImpalaProjectRel(cs_ext_sales_price=[$22], cs_sold_date_sk=[$33])
           ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, catalog_sales]])
 F12:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=6.32MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=6.82MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[22294] cpu-comparison-result=742 [max(1 (self) vs 742 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: d_week_seq, round(divide(sum(CASE WHEN d_day_name = 'Sunday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Sunday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Monday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Monday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Tuesday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Tuesday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Wednesday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Wednesday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Thursday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Thursday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Friday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Friday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Saturday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Saturday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT))
@@ -378,7 +378,7 @@ PLAN-ROOT SINK
 |
 34:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: d_week_seq ASC NULLS LAST
-|  mem-estimate=2.32MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=2.82MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=20 row-size=228B cardinality=2.56K cost=1814
 |  in pipelines: 24(GETNEXT)
 |
@@ -830,7 +830,7 @@ LOCAL MULTI SINK [FRAGMENT=F14, EXCHANGE=03, cte_suggestion_0]
    in pipelines: 04(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=476.19MB Threads=61
-Per-Host Resource Estimates: Memory=5.89GB
+Per-Host Resource Estimates: Memory=5.90GB
 ImpalaSequence
   ImpalaSortRel(sort0=[$0], dir0=[ASC])
     ImpalaProjectRel(D_WEEK_SEQ1=[$8], EXPR$1=[ROUND(/($9, $0), 2:TINYINT)], EXPR$2=[ROUND(/($10, $1), 2:TINYINT)], EXPR$3=[ROUND(/($11, $2), 2:TINYINT)], EXPR$4=[ROUND(/($12, $3), 2:TINYINT)], EXPR$5=[ROUND(/($13, $4), 2:TINYINT)], EXPR$6=[ROUND(/($14, $5), 2:TINYINT)], EXPR$7=[ROUND(/($15, $6), 2:TINYINT)])
@@ -876,7 +876,7 @@ ImpalaSequence
         ImpalaProjectRel(cs_ext_sales_price=[$22], cs_sold_date_sk=[$33])
           ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, catalog_sales]])
 F12:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=6.32MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=6.82MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[22294] cpu-comparison-result=742 [max(1 (self) vs 742 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: d_week_seq, round(divide(sum(CASE WHEN d_day_name = 'Sunday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Sunday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Monday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Monday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Tuesday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Tuesday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Wednesday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Wednesday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Thursday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Thursday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Friday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Friday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT)), round(divide(sum(CASE WHEN d_day_name = 'Saturday' THEN SALES_PRICE ELSE NULL END), sum(CASE WHEN d_day_name = 'Saturday' THEN SALES_PRICE ELSE NULL END)), CAST(2 AS TINYINT))
@@ -884,7 +884,7 @@ PLAN-ROOT SINK
 |
 34:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: d_week_seq ASC NULLS LAST
-|  mem-estimate=2.32MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=2.82MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=20 row-size=228B cardinality=2.56K cost=1814
 |  in pipelines: 24(GETNEXT)
 |

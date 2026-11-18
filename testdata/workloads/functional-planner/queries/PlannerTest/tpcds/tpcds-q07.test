@@ -151,7 +151,7 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_item_id ASC
 |  limit: 100
-|  mem-estimate=20.70KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=24.61KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=60B cardinality=100
 |  in pipelines: 10(GETNEXT)
 |
@@ -304,7 +304,7 @@ Per-Host Resources: mem-estimate=145.85MB mem-reservation=24.31MB thread-reserva
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=65.53MB Threads=13
-Per-Host Resource Estimates: Memory=189MB
+Per-Host Resource Estimates: Memory=188MB
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
@@ -314,12 +314,12 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_item_id ASC
 |  limit: 100
-|  mem-estimate=39.45KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=43.36KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=60B cardinality=100
 |  in pipelines: 10(GETNEXT)
 |
 F05:PLAN FRAGMENT [HASH(i_item_id)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=11.38MB mem-reservation=1.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=10.88MB mem-reservation=1.94MB thread-reservation=1
 10:TOP-N [LIMIT=100]
 |  order by: i_item_id ASC
 |  mem-estimate=5.86KB mem-reservation=0B thread-reservation=0
@@ -334,7 +334,7 @@ Per-Instance Resources: mem-estimate=11.38MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 16(GETNEXT), 00(OPEN)
 |
 15:EXCHANGE [HASH(i_item_id)]
-|  mem-estimate=1.38MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=899.04KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=60B cardinality=52.74K
 |  in pipelines: 00(GETNEXT)
 |

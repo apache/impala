@@ -264,7 +264,7 @@ ImpalaSortRel(sort0=[$3], dir0=[DESC])
             ImpalaProjectRel(cc_call_center_sk=[$0], cc_call_center_id=[$1], cc_name=[$6], cc_manager=[$11])
               ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, call_center]])
 F09:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.18MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.20MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[852] cpu-comparison-result=53 [max(1 (self) vs 53 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.call_center.cc_call_center_id, tpcds_partitioned_parquet_snap.call_center.cc_name, tpcds_partitioned_parquet_snap.call_center.cc_manager, sum(tpcds_partitioned_parquet_snap.catalog_returns.cr_net_loss)
@@ -272,7 +272,7 @@ PLAN-ROOT SINK
 |
 24:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(tpcds_partitioned_parquet_snap.catalog_returns.cr_net_loss) DESC NULLS FIRST
-|  mem-estimate=185.63KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=201.50KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=94B cardinality=192 cost=84
 |  in pipelines: 14(GETNEXT)
 |
@@ -597,7 +597,7 @@ ImpalaSortRel(sort0=[$3], dir0=[DESC])
             ImpalaProjectRel(cc_call_center_sk=[$0], cc_call_center_id=[$1], cc_name=[$6], cc_manager=[$11])
               ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, call_center]])
 F09:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.18MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.20MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[852] cpu-comparison-result=53 [max(1 (self) vs 53 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.call_center.cc_call_center_id, tpcds_partitioned_parquet_snap.call_center.cc_name, tpcds_partitioned_parquet_snap.call_center.cc_manager, sum(tpcds_partitioned_parquet_snap.catalog_returns.cr_net_loss)
@@ -605,7 +605,7 @@ PLAN-ROOT SINK
 |
 24:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(tpcds_partitioned_parquet_snap.catalog_returns.cr_net_loss) DESC NULLS FIRST
-|  mem-estimate=185.63KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=201.50KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=94B cardinality=192 cost=84
 |  in pipelines: 14(GETNEXT)
 |

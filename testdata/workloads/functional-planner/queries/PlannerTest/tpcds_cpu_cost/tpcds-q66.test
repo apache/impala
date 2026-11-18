@@ -450,7 +450,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=430.83MB Threads=33
 Per-Host Resource Estimates: Memory=2.35GB
 F14:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.30MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.33MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[2009] cpu-comparison-result=104 [max(1 (self) vs 104 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: w_warehouse_name, w_warehouse_sq_ft, w_city, w_county, w_state, w_country, ship_carriers, `year`, sum(jan_sales), sum(feb_sales), sum(mar_sales), sum(apr_sales), sum(may_sales), sum(jun_sales), sum(jul_sales), sum(aug_sales), sum(sep_sales), sum(oct_sales), sum(nov_sales), sum(dec_sales), sum(jan_sales / w_warehouse_sq_ft), sum(feb_sales / w_warehouse_sq_ft), sum(mar_sales / w_warehouse_sq_ft), sum(apr_sales / w_warehouse_sq_ft), sum(may_sales / w_warehouse_sq_ft), sum(jun_sales / w_warehouse_sq_ft), sum(jul_sales / w_warehouse_sq_ft), sum(aug_sales / w_warehouse_sq_ft), sum(sep_sales / w_warehouse_sq_ft), sum(oct_sales / w_warehouse_sq_ft), sum(nov_sales / w_warehouse_sq_ft), sum(dec_sales / w_warehouse_sq_ft), sum(jan_net), sum(feb_net), sum(mar_net), sum(apr_net), sum(may_net), sum(jun_net), sum(jul_net), sum(aug_net), sum(sep_net), sum(oct_net), sum(nov_net), sum(dec_net)
@@ -459,7 +459,7 @@ PLAN-ROOT SINK
 37:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: w_warehouse_name ASC
 |  limit: 100
-|  mem-estimate=310.39KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=337.90KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=711B cardinality=44 cost=73
 |  in pipelines: 22(GETNEXT)
 |
@@ -485,7 +485,7 @@ max-parallelism=10 segment-costs=[515, 135, 833] cpu-comparison-result=104 [max(
 |  in pipelines: 28(GETNEXT), 34(GETNEXT)
 |
 F12:PLAN FRAGMENT [RANDOM] hosts=10 instances=60 (adjusted from 120)
-Per-Instance Resources: mem-estimate=78.02MB mem-reservation=3.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=77.91MB mem-reservation=3.94MB thread-reservation=1
 max-parallelism=60 segment-costs=[14430, 14430, 440, 2038] cpu-comparison-result=104 [max(60 (self) vs 104 (sum children))]
 21:AGGREGATE [STREAMING]
 |  output: sum(jan_sales), sum(feb_sales), sum(mar_sales), sum(apr_sales), sum(may_sales), sum(jun_sales), sum(jul_sales), sum(aug_sales), sum(sep_sales), sum(oct_sales), sum(nov_sales), sum(dec_sales), sum(jan_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(feb_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(mar_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(apr_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(may_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(jun_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(jul_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(aug_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(sep_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(oct_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(nov_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(dec_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(jan_net), sum(feb_net), sum(mar_net), sum(apr_net), sum(may_net), sum(jun_net), sum(jul_net), sum(aug_net), sum(sep_net), sum(oct_net), sum(nov_net), sum(dec_net)
@@ -507,7 +507,7 @@ max-parallelism=60 segment-costs=[14430, 14430, 440, 2038] cpu-comparison-result
 |  |  in pipelines: 34(GETNEXT), 11(OPEN)
 |  |
 |  33:EXCHANGE [HASH(w_warehouse_name,w_warehouse_sq_ft,w_city,w_county,w_state,w_country,d_year)]
-|  |  mem-estimate=30.08MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=29.98MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=11 row-size=507B cardinality=2.64K cost=6453
 |  |  in pipelines: 11(GETNEXT)
 |  |
@@ -691,7 +691,7 @@ max-parallelism=60 segment-costs=[14430, 14430, 440, 2038] cpu-comparison-result
 |  in pipelines: 28(GETNEXT), 01(OPEN)
 |
 27:EXCHANGE [HASH(w_warehouse_name,w_warehouse_sq_ft,w_city,w_county,w_state,w_country,d_year)]
-|  mem-estimate=15.11MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=15.00MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=507B cardinality=2.64K cost=6453
 |  in pipelines: 01(GETNEXT)
 |
@@ -870,7 +870,7 @@ max-parallelism=30 segment-costs=[265017298, 87597] cpu-comparison-result=44 [ma
 Max Per-Host Resource Reservation: Memory=430.83MB Threads=33
 Per-Host Resource Estimates: Memory=2.35GB
 F14:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.30MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.33MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[2009] cpu-comparison-result=104 [max(1 (self) vs 104 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: w_warehouse_name, w_warehouse_sq_ft, w_city, w_county, w_state, w_country, ship_carriers, `year`, sum(jan_sales), sum(feb_sales), sum(mar_sales), sum(apr_sales), sum(may_sales), sum(jun_sales), sum(jul_sales), sum(aug_sales), sum(sep_sales), sum(oct_sales), sum(nov_sales), sum(dec_sales), sum(jan_sales / w_warehouse_sq_ft), sum(feb_sales / w_warehouse_sq_ft), sum(mar_sales / w_warehouse_sq_ft), sum(apr_sales / w_warehouse_sq_ft), sum(may_sales / w_warehouse_sq_ft), sum(jun_sales / w_warehouse_sq_ft), sum(jul_sales / w_warehouse_sq_ft), sum(aug_sales / w_warehouse_sq_ft), sum(sep_sales / w_warehouse_sq_ft), sum(oct_sales / w_warehouse_sq_ft), sum(nov_sales / w_warehouse_sq_ft), sum(dec_sales / w_warehouse_sq_ft), sum(jan_net), sum(feb_net), sum(mar_net), sum(apr_net), sum(may_net), sum(jun_net), sum(jul_net), sum(aug_net), sum(sep_net), sum(oct_net), sum(nov_net), sum(dec_net)
@@ -879,7 +879,7 @@ PLAN-ROOT SINK
 37:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: w_warehouse_name ASC
 |  limit: 100
-|  mem-estimate=310.39KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=337.90KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=711B cardinality=44 cost=73
 |  in pipelines: 22(GETNEXT)
 |
@@ -905,7 +905,7 @@ max-parallelism=10 segment-costs=[515, 135, 833] cpu-comparison-result=104 [max(
 |  in pipelines: 28(GETNEXT), 34(GETNEXT)
 |
 F12:PLAN FRAGMENT [RANDOM] hosts=10 instances=60 (adjusted from 120)
-Per-Instance Resources: mem-estimate=78.02MB mem-reservation=3.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=77.91MB mem-reservation=3.94MB thread-reservation=1
 max-parallelism=60 segment-costs=[14430, 14430, 440, 2038] cpu-comparison-result=104 [max(60 (self) vs 104 (sum children))]
 21:AGGREGATE [STREAMING]
 |  output: sum(jan_sales), sum(feb_sales), sum(mar_sales), sum(apr_sales), sum(may_sales), sum(jun_sales), sum(jul_sales), sum(aug_sales), sum(sep_sales), sum(oct_sales), sum(nov_sales), sum(dec_sales), sum(jan_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(feb_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(mar_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(apr_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(may_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(jun_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(jul_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(aug_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(sep_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(oct_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(nov_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(dec_sales / CAST(w_warehouse_sq_ft AS DECIMAL(10,0))), sum(jan_net), sum(feb_net), sum(mar_net), sum(apr_net), sum(may_net), sum(jun_net), sum(jul_net), sum(aug_net), sum(sep_net), sum(oct_net), sum(nov_net), sum(dec_net)
@@ -927,7 +927,7 @@ max-parallelism=60 segment-costs=[14430, 14430, 440, 2038] cpu-comparison-result
 |  |  in pipelines: 34(GETNEXT), 11(OPEN)
 |  |
 |  33:EXCHANGE [HASH(w_warehouse_name,w_warehouse_sq_ft,w_city,w_county,w_state,w_country,d_year)]
-|  |  mem-estimate=30.08MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=29.98MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=11 row-size=507B cardinality=2.64K cost=6453
 |  |  in pipelines: 11(GETNEXT)
 |  |
@@ -1111,7 +1111,7 @@ max-parallelism=60 segment-costs=[14430, 14430, 440, 2038] cpu-comparison-result
 |  in pipelines: 28(GETNEXT), 01(OPEN)
 |
 27:EXCHANGE [HASH(w_warehouse_name,w_warehouse_sq_ft,w_city,w_county,w_state,w_country,d_year)]
-|  mem-estimate=15.11MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=15.00MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=507B cardinality=2.64K cost=6453
 |  in pipelines: 01(GETNEXT)
 |

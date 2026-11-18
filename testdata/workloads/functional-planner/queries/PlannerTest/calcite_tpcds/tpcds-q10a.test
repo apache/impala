@@ -326,7 +326,7 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=1.12GB Threads=46
-Per-Host Resource Estimates: Memory=2.46GB
+Per-Host Resource Estimates: Memory=2.45GB
 ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$4], sort4=[$6], sort5=[$8], sort6=[$10], sort7=[$12], dir0=[ASC], dir1=[ASC], dir2=[ASC], dir3=[ASC], dir4=[ASC], dir5=[ASC], dir6=[ASC], dir7=[ASC], fetch=[100:TINYINT])
   ImpalaProjectRel(CD_GENDER=[$0], CD_MARITAL_STATUS=[$1], CD_EDUCATION_STATUS=[$2], CNT1=[$8], CD_PURCHASE_ESTIMATE=[$3], CNT2=[$8], CD_CREDIT_RATING=[$4], CNT3=[$8], CD_DEP_COUNT=[$5], CNT4=[$8], CD_DEP_EMPLOYED_COUNT=[$6], CNT5=[$8], CD_DEP_COLLEGE_COUNT=[$7], CNT6=[$8])
     ImpalaAggRel(group=[{0, 1, 2, 3, 4, 5, 6, 7}], CNT6=[COUNT()])
@@ -375,7 +375,7 @@ ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$4], sort4=[$6], sort5=
                     ImpalaProjectRel(ca_address_sk=[$0], ca_county=[$7])
                       ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, customer_address]])
 F13:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.09MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.10MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1443] cpu-comparison-result=276 [max(1 (self) vs 276 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.customer_demographics.cd_gender, tpcds_partitioned_parquet_snap.customer_demographics.cd_marital_status, tpcds_partitioned_parquet_snap.customer_demographics.cd_education_status, count(), tpcds_partitioned_parquet_snap.customer_demographics.cd_purchase_estimate, count(), tpcds_partitioned_parquet_snap.customer_demographics.cd_credit_rating, count(), tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_count, count(), tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_employed_count, count(), tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_college_count, count()
@@ -384,7 +384,7 @@ PLAN-ROOT SINK
 33:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.customer_demographics.cd_gender ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_marital_status ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_education_status ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_purchase_estimate ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_credit_rating ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_count ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_employed_count ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_college_count ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=93.25KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=101.21KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=22 row-size=91B cardinality=100 cost=43
 |  in pipelines: 20(GETNEXT)
 |
@@ -471,7 +471,7 @@ max-parallelism=10 segment-costs=[1686243, 566089] cpu-comparison-result=276 [ma
 |  |  |  in pipelines: 27(GETNEXT), 13(OPEN)
 |  |  |
 |  |  |--F16:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.store_sales.ss_customer_sk)] hosts=10 instances=30 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=3.78MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
+|  |  |  |  Per-Instance Resources: mem-estimate=3.54MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
 |  |  |  |  max-parallelism=30 segment-costs=[119578] cpu-comparison-result=40 [max(40 (self) vs 20 (sum children))]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=02 plan-id=03 cohort-id=03
@@ -480,7 +480,7 @@ max-parallelism=10 segment-costs=[1686243, 566089] cpu-comparison-result=276 [ma
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=89176
 |  |  |  |
 |  |  |  29:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.customer.c_customer_sk)]
-|  |  |  |  mem-estimate=865.04KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=621.43KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=17,19 row-size=42B cardinality=89.18K cost=30402
 |  |  |  |  in pipelines: 13(GETNEXT)
 |  |  |  |
@@ -759,7 +759,7 @@ max-parallelism=10 segment-costs=[1686243, 566089] cpu-comparison-result=276 [ma
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=1.12GB Threads=46
-Per-Host Resource Estimates: Memory=2.46GB
+Per-Host Resource Estimates: Memory=2.45GB
 ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$4], sort4=[$6], sort5=[$8], sort6=[$10], sort7=[$12], dir0=[ASC], dir1=[ASC], dir2=[ASC], dir3=[ASC], dir4=[ASC], dir5=[ASC], dir6=[ASC], dir7=[ASC], fetch=[100:TINYINT])
   ImpalaProjectRel(CD_GENDER=[$0], CD_MARITAL_STATUS=[$1], CD_EDUCATION_STATUS=[$2], CNT1=[$8], CD_PURCHASE_ESTIMATE=[$3], CNT2=[$8], CD_CREDIT_RATING=[$4], CNT3=[$8], CD_DEP_COUNT=[$5], CNT4=[$8], CD_DEP_EMPLOYED_COUNT=[$6], CNT5=[$8], CD_DEP_COLLEGE_COUNT=[$7], CNT6=[$8])
     ImpalaAggRel(group=[{0, 1, 2, 3, 4, 5, 6, 7}], CNT6=[COUNT()])
@@ -808,7 +808,7 @@ ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$4], sort4=[$6], sort5=
                     ImpalaProjectRel(ca_address_sk=[$0], ca_county=[$7])
                       ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, customer_address]])
 F13:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.09MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.10MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1443] cpu-comparison-result=276 [max(1 (self) vs 276 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.customer_demographics.cd_gender, tpcds_partitioned_parquet_snap.customer_demographics.cd_marital_status, tpcds_partitioned_parquet_snap.customer_demographics.cd_education_status, count(), tpcds_partitioned_parquet_snap.customer_demographics.cd_purchase_estimate, count(), tpcds_partitioned_parquet_snap.customer_demographics.cd_credit_rating, count(), tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_count, count(), tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_employed_count, count(), tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_college_count, count()
@@ -817,7 +817,7 @@ PLAN-ROOT SINK
 33:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.customer_demographics.cd_gender ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_marital_status ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_education_status ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_purchase_estimate ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_credit_rating ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_count ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_employed_count ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_college_count ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=93.25KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=101.21KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=22 row-size=91B cardinality=100 cost=43
 |  in pipelines: 20(GETNEXT)
 |
@@ -904,7 +904,7 @@ max-parallelism=10 segment-costs=[1686243, 566089] cpu-comparison-result=276 [ma
 |  |  |  in pipelines: 27(GETNEXT), 13(OPEN)
 |  |  |
 |  |  |--F16:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.store_sales.ss_customer_sk)] hosts=10 instances=30 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=3.78MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
+|  |  |  |  Per-Instance Resources: mem-estimate=3.54MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
 |  |  |  |  max-parallelism=30 segment-costs=[119578] cpu-comparison-result=40 [max(40 (self) vs 20 (sum children))]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=02 plan-id=03 cohort-id=03
@@ -913,7 +913,7 @@ max-parallelism=10 segment-costs=[1686243, 566089] cpu-comparison-result=276 [ma
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=89176
 |  |  |  |
 |  |  |  29:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.customer.c_customer_sk)]
-|  |  |  |  mem-estimate=865.04KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=621.43KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=17,19 row-size=42B cardinality=89.18K cost=30402
 |  |  |  |  in pipelines: 13(GETNEXT)
 |  |  |  |

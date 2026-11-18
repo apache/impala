@@ -306,31 +306,59 @@ public class ExchangeNode extends PlanNode {
     // For non-merging exchanges, one row batch queue is maintained for row
     // batches from all sender fragment instances. For merging exchange, one
     // queue is created for the batches from each distinct sender. There is a
-    // soft limit on every row batch queue of FLAGS_exchg_node_buffer_size_bytes
-    // (default 10MB). There is also a deferred rpc queue which queues at max
-    // one rpc payload (containing the rowbatch) per sender in-case the row
-    // batch queue hits the previously mentioned soft limit. Actual memory used
+    // shared soft limit of FLAGS_exchg_node_buffer_size_bytes (default 10MB) across
+    // the row batch queues. Each empty queue can accept a batch even when the limit
+    // is reached, so a merging receiver can make progress. There is also a deferred
+    // rpc queue which queues at max one rpc payload (containing the rowbatch) per
+    // sender when the row batch queue hits the soft limit. Actual memory used
     // depends on the row size (that can vary a lot due to presence of var len
     // strings) and on the rate at which rows are received and consumed from the
     // exchange node which in turn depends on the complexity of the query and
     // the system load. This makes it difficult to accurately estimate the
     // memory usage at runtime. The following estimates assume that memory usage will
     // lean towards the soft limits.
-    int numSenders = getNumSenders();
-    long rowsReachingQueues = getRowsReachingQueues();
-    long estimatedTotalQueueByteSize =
-        estimateTotalQueueByteSize(numSenders, rowsReachingQueues);
-    long estimatedDeferredRPCQueueSize = estimateDeferredRPCQueueSize(queryOptions,
-        numSenders, rowsReachingQueues);
-    long estimatedMem = Math.max(
-        LongMath.saturatedAdd(estimatedTotalQueueByteSize, estimatedDeferredRPCQueueSize),
-        MIN_ESTIMATE_BYTES);
-    nodeResourceProfile_ = ResourceProfile.noReservation(estimatedMem);
+    MemoryEstimateParams params = new MemoryEstimateParams();
+    params.numSenders = getNumSenders();
+    params.isMerging = isMergingExchange();
+    // Broadcast sends the full input to each receiver, and shuffle is assumed to
+    // divide it evenly. DIRECTED can send a row to multiple hosts, so keep the
+    // existing node-based estimate for that case.
+    if (isBroadcastExchange()) {
+      params.inputBytesDivisor = 1;
+    } else {
+      params.inputBytesDivisor = isDirectedExchange() ? getNumNodes() : getNumReceivers();
+    }
+    params.rowsReachingQueues = getRowsReachingQueues();
+    params.rowBatchSize = getRowBatchSize(queryOptions);
+    params.maxQueueByteSize = BackendConfig.INSTANCE.getBackendCfg().
+        exchg_node_buffer_size_bytes;
+    params.avgRowSize = getAvgRowSize();
+    params.avgSerializedRowSize = getAvgSerializedRowSize(this);
+    params.avgDeserializedRowSize = getAvgDeserializedRowSize();
+    nodeResourceProfile_ = ResourceProfile.noReservation(estimateMemory(params));
+  }
+
+  // Inputs to the memory estimate, separated from the plan and backend configuration.
+  static class MemoryEstimateParams {
+    int numSenders;
+    boolean isMerging;
+    int inputBytesDivisor;
+    long rowsReachingQueues;
+    long rowBatchSize;
+    long maxQueueByteSize;
+    double avgRowSize;
+    double avgSerializedRowSize;
+    double avgDeserializedRowSize;
+  }
+
+  static long estimateMemory(MemoryEstimateParams params) {
+    return Math.max(LongMath.saturatedAdd(estimateTotalQueueByteSize(params),
+        estimateDeferredRPCQueueSize(params)), MIN_ESTIMATE_BYTES);
   }
 
   // Returns the estimated number of rows that reach the receiver's queues: the senders
   // do not apply the offset, so the queues hold the rows before it.
-  private long getRowsReachingQueues() {
+  long getRowsReachingQueues() {
     // Do not use the filtered cardinality: this bounds what can be buffered, and a late
     // or non-selective runtime filter still leaves the full stream in the queues.
     long inputCardinality = getChild(0).getCardinality();
@@ -342,36 +370,52 @@ public class ExchangeNode extends PlanNode {
 
   // Returns the estimated size of the deferred batch queue (in bytes) by
   // assuming that at least one row batch rpc payload per sender is queued.
-  private long estimateDeferredRPCQueueSize(TQueryOptions queryOptions,
-      int numSenders, long rowsReachingQueues) {
-    long rowBatchSize = getRowBatchSize(queryOptions);
+  private static long estimateDeferredRPCQueueSize(MemoryEstimateParams params) {
+    long rowBatchSize = params.rowBatchSize;
     // Set an upper limit based on the rows that reach the queues.
-    if (rowsReachingQueues > 0) rowBatchSize = Math.min(rowBatchSize, rowsReachingQueues);
+    if (params.rowsReachingQueues > 0) {
+      rowBatchSize = Math.min(rowBatchSize, params.rowsReachingQueues);
+    }
     long avgRowBatchByteSize =
-        Math.min((long) Math.ceil(rowBatchSize * getAvgSerializedRowSize(this)),
+        Math.min((long) Math.ceil(rowBatchSize * params.avgSerializedRowSize),
             ROWBATCH_MAX_MEM_USAGE);
-    long deferredBatchQueueSize = avgRowBatchByteSize * numSenders;
+    long deferredBatchQueueSize = avgRowBatchByteSize * params.numSenders;
     return deferredBatchQueueSize;
   }
 
-  // Returns the total estimated size (in bytes) of the row batch queues by
-  // assuming enough batches can be queued such that it hits the row batch
-  // queue's soft mem limit.
-  private long estimateTotalQueueByteSize(int numSenders, long rowsReachingQueues) {
-    int numQueues = isMergingExchange() ? numSenders : 1;
-    long maxQueueByteSize = BackendConfig.INSTANCE.getBackendCfg().
-        exchg_node_buffer_size_bytes;
+  // Estimates the total bytes buffered in the row batch queues, including batches
+  // that can remain queued after a sender finishes.
+  private static long estimateTotalQueueByteSize(MemoryEstimateParams params) {
+    int numQueues = params.isMerging ? params.numSenders : 1;
     // TODO: Should we set a better default size here? This might be alot for
     // queries without stats.
-    long estimatedTotalQueueByteSize = numQueues * maxQueueByteSize;
+    // Approximate batch rows using batch_size. Hash-partitioned senders instead use
+    // data_stream_sender_buffer_size and the fixed row size. With one queue and the
+    // default 10MB budget, the 8MB batch cap below makes that difference immaterial
+    // to the queue estimate. It can matter with a smaller budget or for deferred RPCs.
+    long rowBatchSize = params.rowBatchSize;
+    if (params.rowsReachingQueues > 0) {
+      rowBatchSize = Math.min(rowBatchSize, params.rowsReachingQueues);
+    }
+    long avgRowBatchByteSize =
+        Math.min((long) Math.ceil(rowBatchSize * params.avgDeserializedRowSize),
+            ROWBATCH_MAX_MEM_USAGE);
+    long estimatedTotalQueueByteSize =
+        Math.max(params.maxQueueByteSize, numQueues > 0 ? avgRowBatchByteSize : 0);
+    // EOS releases a sender's share of the budget before draining its queue.
+    // Each finished queue can retain the larger of its last share or one batch.
+    for (int activeQueues = numQueues; activeQueues > 1; --activeQueues) {
+      long queueBytes =
+          Math.max(params.maxQueueByteSize / activeQueues, avgRowBatchByteSize);
+      estimatedTotalQueueByteSize = LongMath.saturatedAdd(estimatedTotalQueueByteSize,
+          queueBytes);
+    }
     // Set an upper limit based on the rows that reach the queues.
-    if (rowsReachingQueues > -1 && (isBroadcastExchange() || getNumNodes() > 0)) {
+    if (params.rowsReachingQueues > -1 && params.inputBytesDivisor > 0) {
       long totalBytesToReceive =
-          (long) Math.ceil((double) getAvgRowSize() * rowsReachingQueues);
-      // Assuming no skew in distribution during data shuffling.
-      long bytesToReceivePerExchNode = isBroadcastExchange() ? totalBytesToReceive
-          : totalBytesToReceive / getNumNodes();
-      estimatedTotalQueueByteSize = Math.min(bytesToReceivePerExchNode,
+          (long) Math.ceil(params.avgRowSize * params.rowsReachingQueues);
+      long bytesPerReceiver = totalBytesToReceive / params.inputBytesDivisor;
+      estimatedTotalQueueByteSize = Math.min(bytesPerReceiver,
           estimatedTotalQueueByteSize);
     }
     return estimatedTotalQueueByteSize;

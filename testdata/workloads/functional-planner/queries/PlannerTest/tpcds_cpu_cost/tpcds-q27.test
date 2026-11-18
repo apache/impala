@@ -164,7 +164,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(6,8,10) WHEN 6 THEN i_item_id WHEN 8 THEN i_item_id WHEN 10 THEN NULL END ASC, CASE valid_tid(6,8,10) WHEN 6 THEN s_state WHEN 8 THEN NULL WHEN 10 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=119.70KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=124.71KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=57B cardinality=100 cost=36
 |  in pipelines: 11(GETNEXT)
 |
@@ -396,7 +396,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(6,8,10) WHEN 6 THEN i_item_id WHEN 8 THEN i_item_id WHEN 10 THEN NULL END ASC, CASE valid_tid(6,8,10) WHEN 6 THEN s_state WHEN 8 THEN NULL WHEN 10 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=119.70KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=124.71KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=57B cardinality=100 cost=36
 |  in pipelines: 11(GETNEXT)
 |

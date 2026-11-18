@@ -1121,7 +1121,7 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=4.24GB Threads=293
-Per-Host Resource Estimates: Memory=23.94GB
+Per-Host Resource Estimates: Memory=23.69GB
 ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$20], sort3=[$13], sort4=[$16], dir0=[ASC], dir1=[ASC], dir2=[ASC], dir3=[ASC], dir4=[ASC])
   ImpalaProjectRel(PRODUCT_NAME=[$0], STORE_NAME=[$2], STORE_ZIP=[$3], B_STREET_NUMBER=[$4], B_STREET_NAME=[$5], B_CITY=[$6], B_ZIP=[$7], C_STREET_NUMBER=[$8], C_STREET_NAME=[$9], C_CITY=[$10], C_ZIP=[$11], SYEAR=[$12], CNT=[$13], S11=[$14], S21=[$15], S31=[$16], S12=[$22], S22=[$23], S32=[$24], SYEAR0=[$20], CNT0=[$21])
     ImpalaJoinRel(condition=[AND(=($1, $17), <=($21, $13), =($2, $18), =($3, $19))], joinType=[inner])
@@ -1292,7 +1292,7 @@ ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$20], sort3=[$13], sort4=[$16], dir
                 ImpalaProjectRel(s_store_sk=[$0], s_store_name=[$5], s_zip=[$25])
                   ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, store]])
 F53:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=409.69MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=149.64MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[348152204] cpu-comparison-result=1006 [max(1 (self) vs 1006 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.item.i_product_name, tpcds_partitioned_parquet_snap.store.s_store_name, tpcds_partitioned_parquet_snap.store.s_zip, tpcds_partitioned_parquet_snap.customer_address.ca_street_number, tpcds_partitioned_parquet_snap.customer_address.ca_street_name, tpcds_partitioned_parquet_snap.customer_address.ca_city, tpcds_partitioned_parquet_snap.customer_address.ca_zip, tpcds_partitioned_parquet_snap.customer_address_0.ca_street_number, tpcds_partitioned_parquet_snap.customer_address_0.ca_street_name, tpcds_partitioned_parquet_snap.customer_address_0.ca_city, tpcds_partitioned_parquet_snap.customer_address_0.ca_zip, CAST(2000 AS INT), count(), sum(tpcds_partitioned_parquet_snap.store_sales.ss_wholesale_cost), sum(tpcds_partitioned_parquet_snap.store_sales.ss_list_price), sum(tpcds_partitioned_parquet_snap.store_sales.ss_coupon_amt), sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_wholesale_cost), sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_list_price), sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_coupon_amt), CAST(2001 AS INT), count()
@@ -1300,7 +1300,7 @@ PLAN-ROOT SINK
 |
 136:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.item.i_product_name ASC NULLS LAST, tpcds_partitioned_parquet_snap.store.s_store_name ASC NULLS LAST, count() ASC NULLS LAST, sum(tpcds_partitioned_parquet_snap.store_sales.ss_wholesale_cost) ASC NULLS LAST, sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_wholesale_cost) ASC NULLS LAST
-|  mem-estimate=309.69MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=49.64MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=80 row-size=327B cardinality=15.89M cost=14409836
 |  in pipelines: 79(GETNEXT)
 |
@@ -2911,7 +2911,7 @@ max-parallelism=10 segment-costs=[72825128]
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=4.24GB Threads=293
-Per-Host Resource Estimates: Memory=23.94GB
+Per-Host Resource Estimates: Memory=23.69GB
 ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$20], sort3=[$13], sort4=[$16], dir0=[ASC], dir1=[ASC], dir2=[ASC], dir3=[ASC], dir4=[ASC])
   ImpalaProjectRel(PRODUCT_NAME=[$0], STORE_NAME=[$2], STORE_ZIP=[$3], B_STREET_NUMBER=[$4], B_STREET_NAME=[$5], B_CITY=[$6], B_ZIP=[$7], C_STREET_NUMBER=[$8], C_STREET_NAME=[$9], C_CITY=[$10], C_ZIP=[$11], SYEAR=[$12], CNT=[$13], S11=[$14], S21=[$15], S31=[$16], S12=[$22], S22=[$23], S32=[$24], SYEAR0=[$20], CNT0=[$21])
     ImpalaJoinRel(condition=[AND(=($1, $17), <=($21, $13), =($2, $18), =($3, $19))], joinType=[inner])
@@ -3082,7 +3082,7 @@ ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$20], sort3=[$13], sort4=[$16], dir
                 ImpalaProjectRel(s_store_sk=[$0], s_store_name=[$5], s_zip=[$25])
                   ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, store]])
 F53:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=409.69MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=149.64MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[348152204] cpu-comparison-result=1006 [max(1 (self) vs 1006 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.item.i_product_name, tpcds_partitioned_parquet_snap.store.s_store_name, tpcds_partitioned_parquet_snap.store.s_zip, tpcds_partitioned_parquet_snap.customer_address.ca_street_number, tpcds_partitioned_parquet_snap.customer_address.ca_street_name, tpcds_partitioned_parquet_snap.customer_address.ca_city, tpcds_partitioned_parquet_snap.customer_address.ca_zip, tpcds_partitioned_parquet_snap.customer_address_0.ca_street_number, tpcds_partitioned_parquet_snap.customer_address_0.ca_street_name, tpcds_partitioned_parquet_snap.customer_address_0.ca_city, tpcds_partitioned_parquet_snap.customer_address_0.ca_zip, CAST(2000 AS INT), count(), sum(tpcds_partitioned_parquet_snap.store_sales.ss_wholesale_cost), sum(tpcds_partitioned_parquet_snap.store_sales.ss_list_price), sum(tpcds_partitioned_parquet_snap.store_sales.ss_coupon_amt), sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_wholesale_cost), sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_list_price), sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_coupon_amt), CAST(2001 AS INT), count()
@@ -3090,7 +3090,7 @@ PLAN-ROOT SINK
 |
 136:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.item.i_product_name ASC NULLS LAST, tpcds_partitioned_parquet_snap.store.s_store_name ASC NULLS LAST, count() ASC NULLS LAST, sum(tpcds_partitioned_parquet_snap.store_sales.ss_wholesale_cost) ASC NULLS LAST, sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_wholesale_cost) ASC NULLS LAST
-|  mem-estimate=309.69MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=49.64MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=80 row-size=327B cardinality=15.89M cost=14409836
 |  in pipelines: 79(GETNEXT)
 |

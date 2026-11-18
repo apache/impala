@@ -508,7 +508,7 @@ PLAN-ROOT SINK
 50:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.customer.c_last_name ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer.c_customer_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer.c_first_name ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=797.15KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=802.77KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=28 row-size=64B cardinality=100 cost=38
 |  in pipelines: 27(GETNEXT)
 |
@@ -1163,7 +1163,7 @@ PLAN-ROOT SINK
 52:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.customer.c_last_name ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer.c_customer_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer.c_first_name ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=797.15KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=802.77KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=28 row-size=64B cardinality=100 cost=38
 |  in pipelines: 27(GETNEXT)
 |

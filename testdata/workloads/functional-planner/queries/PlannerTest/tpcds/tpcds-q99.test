@@ -164,7 +164,7 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: w_substr ASC, sm_type ASC, lower(cc_name) ASC
 |  limit: 100
-|  mem-estimate=20.41KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=24.33KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=84B cardinality=72
 |  in pipelines: 10(GETNEXT)
 |
@@ -323,7 +323,7 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: w_substr ASC, sm_type ASC, lower(cc_name) ASC
 |  limit: 100
-|  mem-estimate=20.41KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=24.33KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=84B cardinality=72
 |  in pipelines: 10(GETNEXT)
 |

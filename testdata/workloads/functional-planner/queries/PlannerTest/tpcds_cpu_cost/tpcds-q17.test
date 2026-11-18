@@ -221,7 +221,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=821.95MB Threads=58
 Per-Host Resource Estimates: Memory=7.04GB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.22MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.24MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1570] cpu-comparison-result=228 [max(1 (self) vs 228 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: i_item_id, i_item_desc, s_state, count(ss_quantity), avg(ss_quantity), stddev_samp(ss_quantity), stddev_samp(ss_quantity) / avg(ss_quantity), count(sr_return_quantity), avg(sr_return_quantity), stddev_samp(sr_return_quantity), stddev_samp(sr_return_quantity) / avg(sr_return_quantity), count(cs_quantity), avg(cs_quantity), stddev_samp(cs_quantity), stddev_samp(cs_quantity) / avg(cs_quantity)
@@ -230,7 +230,7 @@ PLAN-ROOT SINK
 28:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_item_id ASC, i_item_desc ASC, s_state ASC
 |  limit: 100
-|  mem-estimate=227.41KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=247.32KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=10 row-size=227B cardinality=100 cost=70
 |  in pipelines: 16(GETNEXT)
 |
@@ -557,7 +557,7 @@ max-parallelism=120 segment-costs=[1143954761]
 Max Per-Host Resource Reservation: Memory=821.95MB Threads=58
 Per-Host Resource Estimates: Memory=7.04GB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.22MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.24MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1570] cpu-comparison-result=228 [max(1 (self) vs 228 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: i_item_id, i_item_desc, s_state, count(ss_quantity), avg(ss_quantity), stddev_samp(ss_quantity), stddev_samp(ss_quantity) / avg(ss_quantity), count(sr_return_quantity), avg(sr_return_quantity), stddev_samp(sr_return_quantity), stddev_samp(sr_return_quantity) / avg(sr_return_quantity), count(cs_quantity), avg(cs_quantity), stddev_samp(cs_quantity), stddev_samp(cs_quantity) / avg(cs_quantity)
@@ -566,7 +566,7 @@ PLAN-ROOT SINK
 28:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_item_id ASC, i_item_desc ASC, s_state ASC
 |  limit: 100
-|  mem-estimate=227.41KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=247.32KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=10 row-size=227B cardinality=100 cost=70
 |  in pipelines: 16(GETNEXT)
 |

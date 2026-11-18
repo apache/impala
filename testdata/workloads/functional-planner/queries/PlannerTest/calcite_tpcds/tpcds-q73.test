@@ -178,7 +178,7 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=206.70MB Threads=20
-Per-Host Resource Estimates: Memory=639MB
+Per-Host Resource Estimates: Memory=658MB
 ImpalaSortRel(sort0=[$5], sort1=[$0], dir0=[DESC], dir1=[ASC])
   ImpalaProjectRel(C_LAST_NAME=[$3], C_FIRST_NAME=[$2], C_SALUTATION=[$1], C_PREFERRED_CUST_FLAG=[$4], SS_TICKET_NUMBER=[$5], CNT=[$7])
     ImpalaJoinRel(condition=[=($6, $0)], joinType=[inner])
@@ -207,7 +207,7 @@ ImpalaSortRel(sort0=[$5], sort1=[$0], dir0=[DESC], dir1=[ASC])
                   ImpalaProjectRel(d_date_sk=[$0], d_year=[$6], d_dom=[$9])
                     ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=111.45MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=130.11MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[8914256] cpu-comparison-result=100 [max(1 (self) vs 100 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: c_last_name, c_first_name, c_salutation, c_preferred_cust_flag, tpcds_partitioned_parquet_snap.store_sales.ss_ticket_number, count()
@@ -215,7 +215,7 @@ PLAN-ROOT SINK
 |
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: count() DESC NULLS FIRST, c_last_name ASC NULLS LAST
-|  mem-estimate=11.45MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.11MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=11 row-size=80B cardinality=1.39M cost=574496
 |  in pipelines: 10(GETNEXT)
 |
@@ -421,7 +421,7 @@ max-parallelism=10 segment-costs=[15597477, 3357850] cpu-comparison-result=100 [
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=206.70MB Threads=20
-Per-Host Resource Estimates: Memory=639MB
+Per-Host Resource Estimates: Memory=658MB
 ImpalaSortRel(sort0=[$5], sort1=[$0], dir0=[DESC], dir1=[ASC])
   ImpalaProjectRel(C_LAST_NAME=[$3], C_FIRST_NAME=[$2], C_SALUTATION=[$1], C_PREFERRED_CUST_FLAG=[$4], SS_TICKET_NUMBER=[$5], CNT=[$7])
     ImpalaJoinRel(condition=[=($6, $0)], joinType=[inner])
@@ -450,7 +450,7 @@ ImpalaSortRel(sort0=[$5], sort1=[$0], dir0=[DESC], dir1=[ASC])
                   ImpalaProjectRel(d_date_sk=[$0], d_year=[$6], d_dom=[$9])
                     ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=111.45MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=130.11MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[8914256] cpu-comparison-result=100 [max(1 (self) vs 100 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: c_last_name, c_first_name, c_salutation, c_preferred_cust_flag, tpcds_partitioned_parquet_snap.store_sales.ss_ticket_number, count()
@@ -458,7 +458,7 @@ PLAN-ROOT SINK
 |
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: count() DESC NULLS FIRST, c_last_name ASC NULLS LAST
-|  mem-estimate=11.45MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.11MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=11 row-size=80B cardinality=1.39M cost=574496
 |  in pipelines: 10(GETNEXT)
 |

@@ -798,7 +798,7 @@ PLAN-ROOT SINK
 |  in pipelines: 89(GETNEXT), 49(OPEN)
 |
 88:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=140.81KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=142.50KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=51 row-size=16B cardinality=120 cost=22
 |  in pipelines: 49(GETNEXT)
 |
@@ -837,7 +837,7 @@ max-parallelism=60 segment-costs=[579141236, 185] cpu-comparison-result=742 [max
 |  |  |  in pipelines: 86(GETNEXT)
 |  |  |
 |  |  F29:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=109.94KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=111.62KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  86:AGGREGATE [FINALIZE]
 |  |  |  output: max:merge(sum(multiply(tpcds_partitioned_parquet_snap.store_sales_4.ss_quantity, tpcds_partitioned_parquet_snap.store_sales_4.ss_sales_price)))
@@ -847,7 +847,7 @@ max-parallelism=60 segment-costs=[579141236, 185] cpu-comparison-result=742 [max
 |  |  |  in pipelines: 86(GETNEXT), 47(OPEN)
 |  |  |
 |  |  85:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=93.94KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=95.62KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=49 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 47(GETNEXT)
 |  |  |
@@ -1304,7 +1304,7 @@ max-parallelism=60 segment-costs=[579141236, 185] cpu-comparison-result=742 [max
 |  |  in pipelines: 67(GETNEXT)
 |  |
 |  F14:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=109.94KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=111.62KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  67:AGGREGATE [FINALIZE]
 |  |  output: max:merge(sum(multiply(tpcds_partitioned_parquet_snap.store_sales_1.ss_quantity, tpcds_partitioned_parquet_snap.store_sales_1.ss_sales_price)))
@@ -1314,7 +1314,7 @@ max-parallelism=60 segment-costs=[579141236, 185] cpu-comparison-result=742 [max
 |  |  in pipelines: 67(GETNEXT), 23(OPEN)
 |  |
 |  66:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=93.94KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=95.62KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=24 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 23(GETNEXT)
 |  |
@@ -1883,7 +1883,7 @@ PLAN-ROOT SINK
 |  in pipelines: 89(GETNEXT), 49(OPEN)
 |
 88:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=140.81KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=142.50KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=51 row-size=16B cardinality=120 cost=22
 |  in pipelines: 49(GETNEXT)
 |
@@ -1922,7 +1922,7 @@ max-parallelism=60 segment-costs=[579141236, 185] cpu-comparison-result=742 [max
 |  |  |  in pipelines: 86(GETNEXT)
 |  |  |
 |  |  F29:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=109.94KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=111.62KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  86:AGGREGATE [FINALIZE]
 |  |  |  output: max:merge(sum(multiply(tpcds_partitioned_parquet_snap.store_sales_4.ss_quantity, tpcds_partitioned_parquet_snap.store_sales_4.ss_sales_price)))
@@ -1932,7 +1932,7 @@ max-parallelism=60 segment-costs=[579141236, 185] cpu-comparison-result=742 [max
 |  |  |  in pipelines: 86(GETNEXT), 47(OPEN)
 |  |  |
 |  |  85:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=93.94KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=95.62KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=49 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 47(GETNEXT)
 |  |  |
@@ -2389,7 +2389,7 @@ max-parallelism=60 segment-costs=[579141236, 185] cpu-comparison-result=742 [max
 |  |  in pipelines: 67(GETNEXT)
 |  |
 |  F14:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=109.94KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=111.62KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  67:AGGREGATE [FINALIZE]
 |  |  output: max:merge(sum(multiply(tpcds_partitioned_parquet_snap.store_sales_1.ss_quantity, tpcds_partitioned_parquet_snap.store_sales_1.ss_sales_price)))
@@ -2399,7 +2399,7 @@ max-parallelism=60 segment-costs=[579141236, 185] cpu-comparison-result=742 [max
 |  |  in pipelines: 67(GETNEXT), 23(OPEN)
 |  |
 |  66:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=93.94KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=95.62KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=24 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 23(GETNEXT)
 |  |

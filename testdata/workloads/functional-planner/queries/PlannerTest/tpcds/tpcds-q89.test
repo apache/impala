@@ -138,7 +138,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=34.52MB Threads=10
 Per-Host Resource Estimates: Memory=259MB
 F05:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: i_category, i_class, i_brand, s_store_name, s_company_name, d_moy, sum_sales, avg_monthly_sales
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -146,7 +146,7 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum_sales - avg_monthly_sales ASC, s_store_name ASC
 |  limit: 100
-|  mem-estimate=45.81KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=54.73KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=8 row-size=137B cardinality=100
 |  in pipelines: 11(GETNEXT)
 |
@@ -300,7 +300,7 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum_sales - avg_monthly_sales ASC, s_store_name ASC
 |  limit: 100
-|  mem-estimate=87.15KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=96.08KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=8 row-size=137B cardinality=100
 |  in pipelines: 11(GETNEXT)
 |
@@ -339,7 +339,7 @@ Per-Instance Resources: mem-estimate=26.00MB mem-reservation=17.94MB thread-rese
 |  in pipelines: 16(GETNEXT), 01(OPEN)
 |
 15:EXCHANGE [HASH(i_category,i_brand,s_store_name,s_company_name)]
-|  mem-estimate=1.14MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=961.04KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=121B cardinality=10.67K
 |  in pipelines: 01(GETNEXT)
 |

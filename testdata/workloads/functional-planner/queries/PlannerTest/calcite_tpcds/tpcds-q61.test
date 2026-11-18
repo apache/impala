@@ -502,7 +502,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 44(GETNEXT)
 |  |
 |  F16:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=156.81KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=158.50KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 1] cpu-comparison-result=66 [max(1 (self) vs 66 (sum children))]
 |  44:AGGREGATE [FINALIZE]
 |  |  output: sum:merge(tpcds_partitioned_parquet_snap.store_sales_0.ss_ext_sales_price)
@@ -511,7 +511,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 44(GETNEXT), 25(OPEN)
 |  |
 |  43:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=140.81KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=142.50KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=27 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 25(GETNEXT)
 |  |
@@ -746,7 +746,7 @@ PLAN-ROOT SINK
 |  in pipelines: 36(GETNEXT), 13(OPEN)
 |
 35:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=140.81KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=142.50KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=16B cardinality=120 cost=22
 |  in pipelines: 13(GETNEXT)
 |
@@ -1120,7 +1120,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 46(GETNEXT), 25(OPEN)
 |  |
 |  45:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=23.62KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=25.31KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=27 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 25(GETNEXT)
 |  |
@@ -1363,7 +1363,7 @@ PLAN-ROOT SINK
 |  in pipelines: 37(GETNEXT), 13(OPEN)
 |
 36:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=23.62KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=25.31KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=16B cardinality=120 cost=22
 |  in pipelines: 13(GETNEXT)
 |

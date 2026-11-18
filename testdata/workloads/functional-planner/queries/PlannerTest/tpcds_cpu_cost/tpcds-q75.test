@@ -574,9 +574,9 @@ PLAN-ROOT SINK
    in pipelines: 04(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=6.75GB Threads=319
-Per-Host Resource Estimates: Memory=24.99GB
+Per-Host Resource Estimates: Memory=24.85GB
 F37:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.87MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.88MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1039] cpu-comparison-result=1440 [max(1 (self) vs 1440 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: d_year, d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id, sales_cnt, sales_cnt, sales_cnt - sales_cnt, sales_amt - sales_amt
@@ -585,12 +585,12 @@ PLAN-ROOT SINK
 84:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sales_cnt - sales_cnt ASC, sales_amt - sales_amt ASC
 |  limit: 100
-|  mem-estimate=891.33KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=897.66KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=32 row-size=72B cardinality=100 cost=39
 |  in pipelines: 49(GETNEXT)
 |
 F36:PLAN FRAGMENT [HASH(i_brand_id,i_category_id,i_class_id,i_manufact_id)] hosts=10 instances=120
-Per-Instance Resources: mem-estimate=12.23MB mem-reservation=0B thread-reservation=1
+Per-Instance Resources: mem-estimate=6.18MB mem-reservation=0B thread-reservation=1
 max-parallelism=4600 segment-costs=[45945066147, 220] cpu-comparison-result=1440 [max(120 (self) vs 1440 (sum children))]
 49:TOP-N [LIMIT=100]
 |  order by: sales_cnt - sales_cnt ASC, sales_amt - sales_amt ASC
@@ -608,7 +608,7 @@ max-parallelism=4600 segment-costs=[45945066147, 220] cpu-comparison-result=1440
 |  in pipelines: 65(GETNEXT), 81(OPEN)
 |
 |--F38:PLAN FRAGMENT [HASH(i_brand_id,i_category_id,i_class_id,i_manufact_id)] hosts=10 instances=120
-|  |  Per-Instance Resources: mem-estimate=14.16MB mem-reservation=1.94MB thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=8.11MB mem-reservation=1.94MB thread-reservation=1
 |  |  max-parallelism=4600 segment-costs=[2063910] cpu-comparison-result=720 [max(120 (self) vs 720 (sum children))]
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
@@ -617,7 +617,7 @@ max-parallelism=4600 segment-costs=[45945066147, 220] cpu-comparison-result=1440
 |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=1571306
 |  |
 |  83:EXCHANGE [HASH(i_brand_id,i_category_id,i_class_id,i_manufact_id)]
-|  |  mem-estimate=12.22MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=6.17MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=30 row-size=44B cardinality=1.57M cost=492604
 |  |  in pipelines: 81(GETNEXT)
 |  |
@@ -1073,7 +1073,7 @@ max-parallelism=4600 segment-costs=[45945066147, 220] cpu-comparison-result=1440
 |     in pipelines: 28(GETNEXT)
 |
 82:EXCHANGE [HASH(i_brand_id,i_category_id,i_class_id,i_manufact_id)]
-|  mem-estimate=12.22MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=6.17MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=44B cardinality=1.57M cost=492604
 |  in pipelines: 65(GETNEXT)
 |
@@ -1532,9 +1532,9 @@ max-parallelism=100 segment-costs=[903433931]
    in pipelines: 04(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=6.75GB Threads=319
-Per-Host Resource Estimates: Memory=24.99GB
+Per-Host Resource Estimates: Memory=24.85GB
 F37:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.87MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.88MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1039] cpu-comparison-result=1440 [max(1 (self) vs 1440 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: d_year, d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id, sales_cnt, sales_cnt, sales_cnt - sales_cnt, sales_amt - sales_amt
@@ -1543,12 +1543,12 @@ PLAN-ROOT SINK
 84:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sales_cnt - sales_cnt ASC, sales_amt - sales_amt ASC
 |  limit: 100
-|  mem-estimate=891.33KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=897.66KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=32 row-size=72B cardinality=100 cost=39
 |  in pipelines: 49(GETNEXT)
 |
 F36:PLAN FRAGMENT [HASH(i_brand_id,i_category_id,i_class_id,i_manufact_id)] hosts=10 instances=120
-Per-Instance Resources: mem-estimate=12.23MB mem-reservation=0B thread-reservation=1
+Per-Instance Resources: mem-estimate=6.18MB mem-reservation=0B thread-reservation=1
 max-parallelism=4600 segment-costs=[45945066147, 220] cpu-comparison-result=1440 [max(120 (self) vs 1440 (sum children))]
 49:TOP-N [LIMIT=100]
 |  order by: sales_cnt - sales_cnt ASC, sales_amt - sales_amt ASC
@@ -1566,7 +1566,7 @@ max-parallelism=4600 segment-costs=[45945066147, 220] cpu-comparison-result=1440
 |  in pipelines: 65(GETNEXT), 81(OPEN)
 |
 |--F38:PLAN FRAGMENT [HASH(i_brand_id,i_category_id,i_class_id,i_manufact_id)] hosts=10 instances=120
-|  |  Per-Instance Resources: mem-estimate=14.16MB mem-reservation=1.94MB thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=8.11MB mem-reservation=1.94MB thread-reservation=1
 |  |  max-parallelism=4600 segment-costs=[2063910] cpu-comparison-result=720 [max(120 (self) vs 720 (sum children))]
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
@@ -1575,7 +1575,7 @@ max-parallelism=4600 segment-costs=[45945066147, 220] cpu-comparison-result=1440
 |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=1571306
 |  |
 |  83:EXCHANGE [HASH(i_brand_id,i_category_id,i_class_id,i_manufact_id)]
-|  |  mem-estimate=12.22MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=6.17MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=30 row-size=44B cardinality=1.57M cost=492604
 |  |  in pipelines: 81(GETNEXT)
 |  |
@@ -2031,7 +2031,7 @@ max-parallelism=4600 segment-costs=[45945066147, 220] cpu-comparison-result=1440
 |     in pipelines: 28(GETNEXT)
 |
 82:EXCHANGE [HASH(i_brand_id,i_category_id,i_class_id,i_manufact_id)]
-|  mem-estimate=12.22MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=6.17MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=44B cardinality=1.57M cost=492604
 |  in pipelines: 65(GETNEXT)
 |

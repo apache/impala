@@ -480,7 +480,7 @@ Per-Instance Resources: mem-estimate=10.05MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 29(GETNEXT), 02(OPEN)
 |
 28:EXCHANGE [HASH(a.ca_state)]
-|  mem-estimate=48.81KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=47.71KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=22B cardinality=306
 |  in pipelines: 02(GETNEXT)
 |

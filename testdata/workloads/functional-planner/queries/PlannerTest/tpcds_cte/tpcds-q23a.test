@@ -647,7 +647,7 @@ PLAN-ROOT SINK
 |  in pipelines: 67(GETNEXT), 49(OPEN)
 |
 66:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=140.81KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=142.50KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=38 row-size=16B cardinality=120 cost=22
 |  in pipelines: 49(GETNEXT)
 |
@@ -686,7 +686,7 @@ max-parallelism=60 segment-costs=[579474679, 185] cpu-comparison-result=764 [max
 |  |  |  in pipelines: 64(GETNEXT)
 |  |  |
 |  |  F13:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  64:AGGREGATE [FINALIZE]
 |  |  |  output: max:merge(CSALES)
@@ -696,7 +696,7 @@ max-parallelism=60 segment-costs=[579474679, 185] cpu-comparison-result=764 [max
 |  |  |  in pipelines: 64(GETNEXT), 47(OPEN)
 |  |  |
 |  |  63:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=36 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 47(GETNEXT)
 |  |  |
@@ -1216,7 +1216,7 @@ max-parallelism=60 segment-costs=[579474679, 185] cpu-comparison-result=764 [max
 |  |  in pipelines: 56(GETNEXT)
 |  |
 |  F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  56:AGGREGATE [FINALIZE]
 |  |  output: max:merge(CSALES)
@@ -1226,7 +1226,7 @@ max-parallelism=60 segment-costs=[579474679, 185] cpu-comparison-result=764 [max
 |  |  in pipelines: 56(GETNEXT), 34(OPEN)
 |  |
 |  55:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=28 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 34(GETNEXT)
 |  |
@@ -2187,7 +2187,7 @@ PLAN-ROOT SINK
 |  in pipelines: 67(GETNEXT), 49(OPEN)
 |
 66:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=140.81KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=142.50KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=38 row-size=16B cardinality=120 cost=22
 |  in pipelines: 49(GETNEXT)
 |
@@ -2226,7 +2226,7 @@ max-parallelism=60 segment-costs=[579474679, 185] cpu-comparison-result=764 [max
 |  |  |  in pipelines: 64(GETNEXT)
 |  |  |
 |  |  F13:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  64:AGGREGATE [FINALIZE]
 |  |  |  output: max:merge(CSALES)
@@ -2236,7 +2236,7 @@ max-parallelism=60 segment-costs=[579474679, 185] cpu-comparison-result=764 [max
 |  |  |  in pipelines: 64(GETNEXT), 47(OPEN)
 |  |  |
 |  |  63:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=36 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 47(GETNEXT)
 |  |  |
@@ -2756,7 +2756,7 @@ max-parallelism=60 segment-costs=[579474679, 185] cpu-comparison-result=764 [max
 |  |  in pipelines: 56(GETNEXT)
 |  |
 |  F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  56:AGGREGATE [FINALIZE]
 |  |  output: max:merge(CSALES)
@@ -2766,7 +2766,7 @@ max-parallelism=60 segment-costs=[579474679, 185] cpu-comparison-result=764 [max
 |  |  in pipelines: 56(GETNEXT), 34(OPEN)
 |  |
 |  55:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=28 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 34(GETNEXT)
 |  |

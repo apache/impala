@@ -541,7 +541,7 @@ Per-Host Resources: mem-estimate=80.58MB mem-reservation=46.94MB thread-reservat
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=480.62MB Threads=25
-Per-Host Resource Estimates: Memory=770MB
+Per-Host Resource Estimates: Memory=763MB
 F12:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=32.00KB mem-reservation=0B thread-reservation=1
 PLAN-ROOT SINK
@@ -577,7 +577,7 @@ Per-Instance Resources: mem-estimate=44.36MB mem-reservation=34.00MB thread-rese
 |  in pipelines: 24(GETNEXT), 33(OPEN)
 |
 |--F13:PLAN FRAGMENT [HASH(c_last_name,c_first_name,d_date)] hosts=3 instances=6
-|  |  Per-Instance Resources: mem-estimate=30.12MB mem-reservation=20.00MB thread-reservation=1 runtime-filters-memory=3.00MB
+|  |  Per-Instance Resources: mem-estimate=26.75MB mem-reservation=20.00MB thread-reservation=1 runtime-filters-memory=3.00MB
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
 |  |  build expressions: c_first_name, c_last_name, d_date
@@ -585,7 +585,7 @@ Per-Instance Resources: mem-estimate=44.36MB mem-reservation=34.00MB thread-rese
 |  |  mem-estimate=17.00MB mem-reservation=17.00MB spill-buffer=1.00MB thread-reservation=0
 |  |
 |  34:EXCHANGE [HASH(c_last_name,c_first_name,d_date)]
-|  |  mem-estimate=10.12MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=6.75MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=13 row-size=58B cardinality=719.38K
 |  |  in pipelines: 33(GETNEXT)
 |  |

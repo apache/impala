@@ -597,7 +597,7 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=1.81GB Threads=103
-Per-Host Resource Estimates: Memory=5.02GB
+Per-Host Resource Estimates: Memory=5.03GB
 ImpalaSortRel(sort0=[$0], dir0=[ASC])
   ImpalaProjectRel(CA_COUNTY=[$0], D_YEAR=[$1], WEB_Q1_Q2_INCREASE=[/($10, $6)], STORE_Q1_Q2_INCREASE=[/($4, $2)], WEB_Q2_Q3_INCREASE=[/($12, $10)], STORE_Q2_Q3_INCREASE=[/($8, $4)])
     ImpalaJoinRel(condition=[AND(=($5, $11), >(CASE(>($10, 0.00), /($12, $10), null:DECIMAL(38, 6)), CASE(>($4, 0.00), /($8, $4), null:DECIMAL(38, 6))))], joinType=[inner])
@@ -697,7 +697,7 @@ ImpalaSortRel(sort0=[$0], dir0=[ASC])
                 ImpalaProjectRel(ca_address_sk=[$0], ca_county=[$7])
                   ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, customer_address]])
 F27:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=118.72MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=130.52MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[9771936] cpu-comparison-result=660 [max(1 (self) vs 660 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.customer_address.ca_county, CAST(1998 AS INT), divide(sum(tpcds_partitioned_parquet_snap.web_sales_0.ws_ext_sales_price), sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price)), divide(sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_ext_sales_price), sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_sales_price)), divide(sum(tpcds_partitioned_parquet_snap.web_sales_1.ws_ext_sales_price), sum(tpcds_partitioned_parquet_snap.web_sales_0.ws_ext_sales_price)), divide(sum(tpcds_partitioned_parquet_snap.store_sales_1.ss_ext_sales_price), sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_ext_sales_price))
@@ -705,7 +705,7 @@ PLAN-ROOT SINK
 |
 69:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.customer_address.ca_county ASC NULLS LAST
-|  mem-estimate=18.72MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.52MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=42 row-size=122B cardinality=1.50M cost=747276
 |  in pipelines: 41(GETNEXT)
 |
@@ -1519,7 +1519,7 @@ max-parallelism=110 segment-costs=[1084492244, 704635] cpu-comparison-result=110
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=1.81GB Threads=103
-Per-Host Resource Estimates: Memory=5.02GB
+Per-Host Resource Estimates: Memory=5.03GB
 ImpalaSortRel(sort0=[$0], dir0=[ASC])
   ImpalaProjectRel(CA_COUNTY=[$0], D_YEAR=[$1], WEB_Q1_Q2_INCREASE=[/($10, $6)], STORE_Q1_Q2_INCREASE=[/($4, $2)], WEB_Q2_Q3_INCREASE=[/($12, $10)], STORE_Q2_Q3_INCREASE=[/($8, $4)])
     ImpalaJoinRel(condition=[AND(=($5, $11), >(CASE(>($10, 0.00), /($12, $10), null:DECIMAL(38, 6)), CASE(>($4, 0.00), /($8, $4), null:DECIMAL(38, 6))))], joinType=[inner])
@@ -1619,7 +1619,7 @@ ImpalaSortRel(sort0=[$0], dir0=[ASC])
                 ImpalaProjectRel(ca_address_sk=[$0], ca_county=[$7])
                   ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, customer_address]])
 F27:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=118.72MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=130.52MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[9771936] cpu-comparison-result=660 [max(1 (self) vs 660 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.customer_address.ca_county, CAST(1998 AS INT), divide(sum(tpcds_partitioned_parquet_snap.web_sales_0.ws_ext_sales_price), sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price)), divide(sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_ext_sales_price), sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_sales_price)), divide(sum(tpcds_partitioned_parquet_snap.web_sales_1.ws_ext_sales_price), sum(tpcds_partitioned_parquet_snap.web_sales_0.ws_ext_sales_price)), divide(sum(tpcds_partitioned_parquet_snap.store_sales_1.ss_ext_sales_price), sum(tpcds_partitioned_parquet_snap.store_sales_0.ss_ext_sales_price))
@@ -1627,7 +1627,7 @@ PLAN-ROOT SINK
 |
 69:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.customer_address.ca_county ASC NULLS LAST
-|  mem-estimate=18.72MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.52MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=42 row-size=122B cardinality=1.50M cost=747276
 |  in pipelines: 41(GETNEXT)
 |

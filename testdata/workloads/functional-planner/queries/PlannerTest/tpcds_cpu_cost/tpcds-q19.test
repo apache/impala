@@ -169,7 +169,7 @@ PLAN-ROOT SINK
 22:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(ss_ext_sales_price) DESC, i_brand ASC, i_brand_id ASC, i_manufact_id ASC, i_manufact ASC
 |  limit: 100
-|  mem-estimate=78.33KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=84.97KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=75B cardinality=100 cost=40
 |  in pipelines: 12(GETNEXT)
 |
@@ -429,7 +429,7 @@ PLAN-ROOT SINK
 22:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(ss_ext_sales_price) DESC, i_brand ASC, i_brand_id ASC, i_manufact_id ASC, i_manufact ASC
 |  limit: 100
-|  mem-estimate=78.33KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=84.97KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=75B cardinality=100 cost=40
 |  in pipelines: 12(GETNEXT)
 |

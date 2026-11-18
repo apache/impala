@@ -109,7 +109,7 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: dt.d_year ASC, sum(ss_sales_price) DESC, item.i_brand_id ASC
 |  limit: 100
-|  mem-estimate=110.20KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=114.78KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=52B cardinality=100 cost=35
 |  in pipelines: 06(GETNEXT)
 |
@@ -245,7 +245,7 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: dt.d_year ASC, sum(ss_sales_price) DESC, item.i_brand_id ASC
 |  limit: 100
-|  mem-estimate=110.20KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=114.78KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=52B cardinality=100 cost=35
 |  in pipelines: 06(GETNEXT)
 |

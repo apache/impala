@@ -384,13 +384,13 @@ Analyzed query: SELECT max(tinyint_col) OVER (PARTITION BY int_col) FROM
 functional.alltypes
 
 F02:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=16.05MB mem-reservation=16.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=16.08MB mem-reservation=16.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: max(tinyint_col)
 |  mem-estimate=16.00MB mem-reservation=16.00MB spill-buffer=2.00MB thread-reservation=0
 |
 04:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=56.26KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=84.77KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=3,2 row-size=6B cardinality=7.30K
 |  in pipelines: 01(GETNEXT)
 |

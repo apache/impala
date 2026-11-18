@@ -475,7 +475,7 @@ PLAN-ROOT SINK
 52:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CAST(divide(sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_sales_price), 50) AS INT) ASC NULLS LAST, count() ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=16.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=16.80KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=28 row-size=12B cardinality=100 cost=27
 |  in pipelines: 28(GETNEXT)
 |
@@ -1092,7 +1092,7 @@ PLAN-ROOT SINK
 52:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CAST(divide(sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_sales_price), 50) AS INT) ASC NULLS LAST, count() ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=16.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=16.80KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=28 row-size=12B cardinality=100 cost=27
 |  in pipelines: 28(GETNEXT)
 |

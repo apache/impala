@@ -251,7 +251,7 @@ Per-Instance Resources: mem-estimate=10.07MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 10(GETNEXT), 01(OPEN)
 |
 09:EXCHANGE [HASH(s_store_name,s_store_id)]
-|  mem-estimate=71.27KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=69.44KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=3 row-size=156B cardinality=72
 |  in pipelines: 01(GETNEXT)
 |

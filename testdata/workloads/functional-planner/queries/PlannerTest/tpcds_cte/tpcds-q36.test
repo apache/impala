@@ -212,7 +212,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: add(aggif(valid_tid(8,9,10) IN (8, 9, 10), CASE valid_tid(8,9,10) WHEN 8 THEN 0 WHEN 9 THEN 0 WHEN 10 THEN 1 END), aggif(valid_tid(8,9,10) IN (8, 9, 10), CASE valid_tid(8,9,10) WHEN 8 THEN 0 WHEN 9 THEN 1 WHEN 10 THEN 1 END)) DESC NULLS FIRST, CASE WHEN add(aggif(valid_tid(8,9,10) IN (8, 9, 10), CASE valid_tid(8,9,10) WHEN 8 THEN 0 WHEN 9 THEN 0 WHEN 10 THEN 1 END), aggif(valid_tid(8,9,10) IN (8, 9, 10), CASE valid_tid(8,9,10) WHEN 8 THEN 0 WHEN 9 THEN 1 WHEN 10 THEN 1 END)) = 0 THEN CASE valid_tid(8,9,10) WHEN 8 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 9 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 10 THEN NULL END ELSE NULL END ASC NULLS LAST, rank() ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=69.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=74.80KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=18 row-size=66B cardinality=100 cost=38
 |  in pipelines: 11(GETNEXT)
 |
@@ -456,7 +456,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: add(aggif(valid_tid(8,9,10) IN (8, 9, 10), CASE valid_tid(8,9,10) WHEN 8 THEN 0 WHEN 9 THEN 0 WHEN 10 THEN 1 END), aggif(valid_tid(8,9,10) IN (8, 9, 10), CASE valid_tid(8,9,10) WHEN 8 THEN 0 WHEN 9 THEN 1 WHEN 10 THEN 1 END)) DESC NULLS FIRST, CASE WHEN add(aggif(valid_tid(8,9,10) IN (8, 9, 10), CASE valid_tid(8,9,10) WHEN 8 THEN 0 WHEN 9 THEN 0 WHEN 10 THEN 1 END), aggif(valid_tid(8,9,10) IN (8, 9, 10), CASE valid_tid(8,9,10) WHEN 8 THEN 0 WHEN 9 THEN 1 WHEN 10 THEN 1 END)) = 0 THEN CASE valid_tid(8,9,10) WHEN 8 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 9 THEN tpcds_partitioned_parquet_snap.item.i_category WHEN 10 THEN NULL END ELSE NULL END ASC NULLS LAST, rank() ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=69.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=74.80KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=18 row-size=66B cardinality=100 cost=38
 |  in pipelines: 11(GETNEXT)
 |

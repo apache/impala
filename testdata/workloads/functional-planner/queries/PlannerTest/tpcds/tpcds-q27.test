@@ -159,7 +159,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(6,8,10) WHEN 6 THEN i_item_id WHEN 8 THEN i_item_id WHEN 10 THEN NULL END ASC, CASE valid_tid(6,8,10) WHEN 6 THEN s_state WHEN 8 THEN NULL WHEN 10 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=19.73KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=23.44KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=57B cardinality=100
 |  in pipelines: 11(GETNEXT)
 |
@@ -347,7 +347,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(6,8,10) WHEN 6 THEN i_item_id WHEN 8 THEN i_item_id WHEN 10 THEN NULL END ASC, CASE valid_tid(6,8,10) WHEN 6 THEN s_state WHEN 8 THEN NULL WHEN 10 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=37.60KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=41.31KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=57B cardinality=100
 |  in pipelines: 11(GETNEXT)
 |
@@ -381,7 +381,7 @@ Per-Instance Resources: mem-estimate=40.00MB mem-reservation=9.62MB thread-reser
 |  in pipelines: 17(GETNEXT), 00(OPEN)
 |
 16:EXCHANGE [HASH(CASE valid_tid(5,7,9) WHEN 5 THEN murmur_hash(i_item_id) WHEN 7 THEN murmur_hash(i_item_id) WHEN 9 THEN murmur_hash(NULL) END,CASE valid_tid(5,7,9) WHEN 5 THEN murmur_hash(s_state) WHEN 7 THEN murmur_hash(NULL) WHEN 9 THEN murmur_hash(NULL) END)]
-|  mem-estimate=8.03MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=4.64MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5N,7N,9N row-size=202B cardinality=105.51K
 |  in pipelines: 00(GETNEXT)
 |

@@ -475,7 +475,7 @@ PLAN-ROOT SINK
 52:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: segment ASC, count(*) ASC
 |  limit: 100
-|  mem-estimate=16.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=16.80KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=23 row-size=12B cardinality=100 cost=27
 |  in pipelines: 28(GETNEXT)
 |
@@ -1111,7 +1111,7 @@ PLAN-ROOT SINK
 52:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: segment ASC, count(*) ASC
 |  limit: 100
-|  mem-estimate=16.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=16.80KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=23 row-size=12B cardinality=100 cost=27
 |  in pipelines: 28(GETNEXT)
 |

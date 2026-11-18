@@ -348,7 +348,7 @@ Per-Instance Resources: mem-estimate=20.00MB mem-reservation=11.94MB thread-rese
 |  in pipelines: 16(GETNEXT), 01(OPEN)
 |
 15:EXCHANGE [HASH(i_manager_id)]
-|  mem-estimate=16.50KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=16.12KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=24B cardinality=96
 |  in pipelines: 01(GETNEXT)
 |

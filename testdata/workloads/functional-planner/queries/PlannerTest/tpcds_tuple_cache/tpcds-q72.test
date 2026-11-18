@@ -331,7 +331,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=2.67GB Threads=79
 Per-Host Resource Estimates: Memory=127.19GB
 F13:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=5.98MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=5.99MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[659] cpu-comparison-result=360 [max(1 (self) vs 360 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: i_item_desc, w_warehouse_name, d1.d_week_seq, sum(CASE WHEN p_promo_sk IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN p_promo_sk IS NOT NULL THEN 1 ELSE 0 END), count(*)
@@ -340,7 +340,7 @@ PLAN-ROOT SINK
 36:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: count(*) DESC, i_item_desc ASC, w_warehouse_name ASC, d1.d_week_seq ASC
 |  limit: 100
-|  mem-estimate=1.98MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.99MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=169B cardinality=100 cost=59
 |  in pipelines: 22(GETNEXT)
 |
@@ -838,7 +838,7 @@ max-parallelism=374 segment-costs=[4303039497]
 Max Per-Host Resource Reservation: Memory=2.67GB Threads=79
 Per-Host Resource Estimates: Memory=127.19GB
 F13:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=5.98MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=5.99MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[659] cpu-comparison-result=360 [max(1 (self) vs 360 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: i_item_desc, w_warehouse_name, d1.d_week_seq, sum(CASE WHEN p_promo_sk IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN p_promo_sk IS NOT NULL THEN 1 ELSE 0 END), count(*)
@@ -847,7 +847,7 @@ PLAN-ROOT SINK
 36:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: count(*) DESC, i_item_desc ASC, w_warehouse_name ASC, d1.d_week_seq ASC
 |  limit: 100
-|  mem-estimate=1.98MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.99MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=169B cardinality=100 cost=59
 |  in pipelines: 22(GETNEXT)
 |

@@ -228,9 +228,9 @@ PLAN-ROOT SINK
    in pipelines: 08(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=382.89MB Threads=20
-Per-Host Resource Estimates: Memory=734MB
+Per-Host Resource Estimates: Memory=751MB
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=113.49MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=130.11MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[10617640] cpu-comparison-result=90 [max(1 (self) vs 90 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: c_last_name, c_first_name, c_salutation, c_preferred_cust_flag, ss_ticket_number, cnt
@@ -238,7 +238,7 @@ PLAN-ROOT SINK
 |
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: cnt DESC, c_last_name ASC
-|  mem-estimate=13.49MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.11MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=80B cardinality=1.66M cost=684274
 |  in pipelines: 10(GETNEXT)
 |
@@ -495,9 +495,9 @@ max-parallelism=10 segment-costs=[15905570, 3999486] cpu-comparison-result=90 [m
    in pipelines: 08(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=382.89MB Threads=20
-Per-Host Resource Estimates: Memory=734MB
+Per-Host Resource Estimates: Memory=751MB
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=113.49MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=130.11MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[10617640] cpu-comparison-result=90 [max(1 (self) vs 90 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: c_last_name, c_first_name, c_salutation, c_preferred_cust_flag, ss_ticket_number, cnt
@@ -505,7 +505,7 @@ PLAN-ROOT SINK
 |
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: cnt DESC, c_last_name ASC
-|  mem-estimate=13.49MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.11MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=80B cardinality=1.66M cost=684274
 |  in pipelines: 10(GETNEXT)
 |

@@ -859,7 +859,7 @@ PLAN-ROOT SINK
 90:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: subtract(sum(SALES_CNT), sum(SALES_CNT)) ASC NULLS LAST, subtract(sum(SALES_AMT), sum(SALES_AMT)) ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=797.50KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=803.12KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=58 row-size=64B cardinality=100 cost=38
 |  in pipelines: 53(GETNEXT)
 |
@@ -1986,7 +1986,7 @@ PLAN-ROOT SINK
 90:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: subtract(sum(SALES_CNT), sum(SALES_CNT)) ASC NULLS LAST, subtract(sum(SALES_AMT), sum(SALES_AMT)) ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=797.50KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=803.12KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=58 row-size=64B cardinality=100 cost=38
 |  in pipelines: 53(GETNEXT)
 |

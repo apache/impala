@@ -276,7 +276,7 @@ ImpalaSortRel(sort0=[$0], sort1=[$4], dir0=[ASC], dir1=[ASC], fetch=[100:TINYINT
         ImpalaProjectRel(ca_address_sk=[$0], ca_city=[$6])
           ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, customer_address]])
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.40MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.41MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[852] cpu-comparison-result=170 [max(1 (self) vs 170 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: c_last_name, c_first_name, ca_city, tpcds_partitioned_parquet_snap.customer_address.ca_city, tpcds_partitioned_parquet_snap.store_sales.ss_ticket_number, sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_sales_price), sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_tax), sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_list_price)
@@ -285,7 +285,7 @@ PLAN-ROOT SINK
 26:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_last_name ASC NULLS LAST, tpcds_partitioned_parquet_snap.store_sales.ss_ticket_number ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=405.25KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=417.02KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=134B cardinality=100 cost=52
 |  in pipelines: 14(GETNEXT)
 |
@@ -625,7 +625,7 @@ ImpalaSortRel(sort0=[$0], sort1=[$4], dir0=[ASC], dir1=[ASC], fetch=[100:TINYINT
         ImpalaProjectRel(ca_address_sk=[$0], ca_city=[$6])
           ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, customer_address]])
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.40MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.41MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[852] cpu-comparison-result=170 [max(1 (self) vs 170 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: c_last_name, c_first_name, ca_city, tpcds_partitioned_parquet_snap.customer_address.ca_city, tpcds_partitioned_parquet_snap.store_sales.ss_ticket_number, sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_sales_price), sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_tax), sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_list_price)
@@ -634,7 +634,7 @@ PLAN-ROOT SINK
 26:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_last_name ASC NULLS LAST, tpcds_partitioned_parquet_snap.store_sales.ss_ticket_number ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=405.25KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=417.02KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=134B cardinality=100 cost=52
 |  in pipelines: 14(GETNEXT)
 |

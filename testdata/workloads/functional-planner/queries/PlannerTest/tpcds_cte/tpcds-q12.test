@@ -155,7 +155,7 @@ ImpalaSortRel(sort0=[$2], sort1=[$3], sort2=[$0], sort3=[$1], sort4=[$6], dir0=[
               ImpalaProjectRel(d_date_sk=[$0], d_date=[$2])
                 ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F05:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.22MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.24MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[769] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.item.i_item_id, tpcds_partitioned_parquet_snap.item.i_item_desc, tpcds_partitioned_parquet_snap.item.i_category, tpcds_partitioned_parquet_snap.item.i_class, tpcds_partitioned_parquet_snap.item.i_current_price, sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price), divide(multiply(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price), CAST(100.0000 AS DECIMAL(7,4))), CASE WHEN count(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price)) > CAST(0 AS BIGINT) THEN sum(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price)) ELSE NULL END)
@@ -164,7 +164,7 @@ PLAN-ROOT SINK
 14:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.item.i_category ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_class ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_item_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_item_desc ASC NULLS LAST, divide(multiply(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price), 100.0000), CASE WHEN count(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price)) > 0 THEN sum(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price)) ELSE NULL END) ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=223.17KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=242.71KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=11 row-size=222B cardinality=100 cost=69
 |  in pipelines: 08(GETNEXT)
 |
@@ -332,7 +332,7 @@ ImpalaSortRel(sort0=[$2], sort1=[$3], sort2=[$0], sort3=[$1], sort4=[$6], dir0=[
               ImpalaProjectRel(d_date_sk=[$0], d_date=[$2])
                 ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F05:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.22MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.24MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[769] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.item.i_item_id, tpcds_partitioned_parquet_snap.item.i_item_desc, tpcds_partitioned_parquet_snap.item.i_category, tpcds_partitioned_parquet_snap.item.i_class, tpcds_partitioned_parquet_snap.item.i_current_price, sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price), divide(multiply(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price), CAST(100.0000 AS DECIMAL(7,4))), CASE WHEN count(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price)) > CAST(0 AS BIGINT) THEN sum(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price)) ELSE NULL END)
@@ -341,7 +341,7 @@ PLAN-ROOT SINK
 14:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.item.i_category ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_class ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_item_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_item_desc ASC NULLS LAST, divide(multiply(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price), 100.0000), CASE WHEN count(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price)) > 0 THEN sum(sum(tpcds_partitioned_parquet_snap.web_sales.ws_ext_sales_price)) ELSE NULL END) ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=223.17KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=242.71KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=11 row-size=222B cardinality=100 cost=69
 |  in pipelines: 08(GETNEXT)
 |

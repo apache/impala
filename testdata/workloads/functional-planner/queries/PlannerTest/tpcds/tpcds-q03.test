@@ -109,7 +109,7 @@ PLAN-ROOT SINK
 12:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: dt.d_year ASC, sum(ss_ext_sales_price) DESC, item.i_brand_id ASC
 |  limit: 100
-|  mem-estimate=18.16KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=21.56KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=52B cardinality=100
 |  in pipelines: 06(GETNEXT)
 |
@@ -151,7 +151,7 @@ Per-Host Resources: mem-estimate=13.85MB mem-reservation=4.94MB thread-reservati
 |  in pipelines: 01(GETNEXT), 00(OPEN)
 |
 |--09:EXCHANGE [HASH(dt.d_date_sk)]
-|  |  mem-estimate=87.33KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=39.78KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=0 row-size=12B cardinality=6.09K
 |  |  in pipelines: 00(GETNEXT)
 |  |
@@ -220,7 +220,7 @@ Per-Host Resources: mem-estimate=36.74MB mem-reservation=4.94MB thread-reservati
 Max Per-Host Resource Reservation: Memory=27.38MB Threads=12
 Per-Host Resource Estimates: Memory=129MB
 F05:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: dt.d_year, item.i_brand_id, item.i_brand, sum(ss_ext_sales_price)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -228,12 +228,12 @@ PLAN-ROOT SINK
 12:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: dt.d_year ASC, sum(ss_ext_sales_price) DESC, item.i_brand_id ASC
 |  limit: 100
-|  mem-estimate=34.63KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=38.03KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=52B cardinality=100
 |  in pipelines: 06(GETNEXT)
 |
 F04:PLAN FRAGMENT [HASH(dt.d_year,item.i_brand,item.i_brand_id)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=10.38MB mem-reservation=1.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=10.35MB mem-reservation=1.94MB thread-reservation=1
 06:TOP-N [LIMIT=100]
 |  order by: dt.d_year ASC, sum(ss_ext_sales_price) DESC, item.i_brand_id ASC
 |  mem-estimate=5.10KB mem-reservation=0B thread-reservation=0
@@ -248,12 +248,12 @@ Per-Instance Resources: mem-estimate=10.38MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 11(GETNEXT), 01(OPEN)
 |
 10:EXCHANGE [HASH(dt.d_year,item.i_brand,item.i_brand_id)]
-|  mem-estimate=388.85KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=363.02KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=3 row-size=52B cardinality=3.04K
 |  in pipelines: 01(GETNEXT)
 |
 F03:PLAN FRAGMENT [HASH(store_sales.ss_sold_date_sk)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=11.77MB mem-reservation=2.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=11.75MB mem-reservation=2.00MB thread-reservation=1
 05:AGGREGATE [STREAMING]
 |  output: sum(ss_ext_sales_price)
 |  group by: dt.d_year, item.i_brand, item.i_brand_id
@@ -270,7 +270,7 @@ Per-Instance Resources: mem-estimate=11.77MB mem-reservation=2.00MB thread-reser
 |  in pipelines: 01(GETNEXT), 00(OPEN)
 |
 |--F06:PLAN FRAGMENT [HASH(store_sales.ss_sold_date_sk)] hosts=3 instances=6
-|  |  Per-Instance Resources: mem-estimate=3.02MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
+|  |  Per-Instance Resources: mem-estimate=2.96MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
 |  |  build expressions: dt.d_date_sk
@@ -278,7 +278,7 @@ Per-Instance Resources: mem-estimate=11.77MB mem-reservation=2.00MB thread-reser
 |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |
 |  09:EXCHANGE [HASH(dt.d_date_sk)]
-|  |  mem-estimate=87.33KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=27.89KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=0 row-size=12B cardinality=6.09K
 |  |  in pipelines: 00(GETNEXT)
 |  |
@@ -298,7 +298,7 @@ Per-Instance Resources: mem-estimate=11.77MB mem-reservation=2.00MB thread-reser
 |     in pipelines: 00(GETNEXT)
 |
 08:EXCHANGE [HASH(store_sales.ss_sold_date_sk)]
-|  mem-estimate=468.77KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=438.98KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=1,2 row-size=60B cardinality=3.04K
 |  in pipelines: 01(GETNEXT)
 |

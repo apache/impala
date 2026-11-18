@@ -1771,7 +1771,7 @@ PLAN-ROOT SINK
    in pipelines: 02(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=7.13GB Threads=404
-Per-Host Resource Estimates: Memory=29.62GB
+Per-Host Resource Estimates: Memory=28.94GB
 ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$3], dir0=[ASC], dir1=[ASC], dir2=[ASC], dir3=[ASC], fetch=[100:TINYINT])
   ImpalaAggRel(group=[{0, 1, 2, 3}], groups=[[{0, 1, 2, 3}, {0, 1, 2}, {0, 1}, {0}, {}]], EXPR$4=[SUM($4)], EXPR$5=[SUM($5)])
     ImpalaUnionRel(all=[true])
@@ -2104,7 +2104,7 @@ PLAN-ROOT SINK
 235:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(155,156,157,158,159) WHEN 155 THEN CHANNEL WHEN 156 THEN CHANNEL WHEN 157 THEN CHANNEL WHEN 158 THEN CHANNEL WHEN 159 THEN NULL END ASC NULLS LAST, CASE valid_tid(155,156,157,158,159) WHEN 155 THEN I_BRAND_ID WHEN 156 THEN I_BRAND_ID WHEN 157 THEN I_BRAND_ID WHEN 158 THEN NULL WHEN 159 THEN NULL END ASC NULLS LAST, CASE valid_tid(155,156,157,158,159) WHEN 155 THEN I_CLASS_ID WHEN 156 THEN I_CLASS_ID WHEN 157 THEN NULL WHEN 158 THEN NULL WHEN 159 THEN NULL END ASC NULLS LAST, CASE valid_tid(155,156,157,158,159) WHEN 155 THEN I_CATEGORY_ID WHEN 156 THEN NULL WHEN 157 THEN NULL WHEN 158 THEN NULL WHEN 159 THEN NULL END ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=21.48KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=25.00KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=161 row-size=48B cardinality=100 cost=34
 |  in pipelines: 139(GETNEXT)
 |
@@ -2150,7 +2150,7 @@ max-parallelism=4 segment-costs=[735939, 567803, 886354, 157] cpu-comparison-res
 |  in pipelines: 164(GETNEXT), 195(GETNEXT), 226(GETNEXT)
 |
 F97:PLAN FRAGMENT [RANDOM] hosts=4 instances=48 (adjusted from 4)
-Per-Instance Resources: mem-estimate=71.06MB mem-reservation=11.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=66.36MB mem-reservation=11.94MB thread-reservation=1
 max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cpu-comparison-result=1473 [max(48 (self) vs 1473 (sum children))]
 137:AGGREGATE [STREAMING]
 |  Class 0
@@ -2202,7 +2202,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  in pipelines: 231(GETNEXT)
 |  |  |
 |  |  F96:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  231:AGGREGATE [FINALIZE]
 |  |  |  output: avg:merge(multiply(QUANTITY, LIST_PRICE))
@@ -2212,7 +2212,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  in pipelines: 231(GETNEXT), 135(OPEN)
 |  |  |
 |  |  230:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=152 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 135(GETNEXT)
 |  |  |
@@ -2392,12 +2392,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  in pipelines: 226(GETNEXT), 92(OPEN)
 |  |
 |  225:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_9.i_brand_id,tpcds_partitioned_parquet_snap.item_9.i_class_id,tpcds_partitioned_parquet_snap.item_9.i_category_id)]
-|  |  mem-estimate=6.06MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=1.36MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=137 row-size=36B cardinality=596.48K cost=165046
 |  |  in pipelines: 92(GETNEXT)
 |  |
 |  F86:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.item_9.i_item_sk)] hosts=4 instances=24 (adjusted from 4)
-|  Per-Instance Resources: mem-estimate=18.95MB mem-reservation=9.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=17.81MB mem-reservation=9.00MB thread-reservation=1
 |  max-parallelism=24 segment-costs=[210565760, 1690185] cpu-comparison-result=371 [max(28 (self) vs 371 (sum children))]
 |  123:AGGREGATE [STREAMING]
 |  |  output: sum(multiply(CAST(tpcds_partitioned_parquet_snap.web_sales_3.ws_quantity AS DECIMAL(10,0)), tpcds_partitioned_parquet_snap.web_sales_3.ws_list_price)), count()
@@ -2541,12 +2541,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  in pipelines: 217(GETNEXT), 205(OPEN), 215(OPEN)
 |  |  |  |  |
 |  |  |  |  216:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=4.23MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=133 row-size=20B cardinality=298.24K cost=60572
 |  |  |  |  |  in pipelines: 205(GETNEXT), 215(GETNEXT)
 |  |  |  |  |
 |  |  |  |  F82:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  |  Per-Instance Resources: mem-estimate=32.25MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=23.96MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  |  max-parallelism=120 segment-costs=[28239822, 1142014, 1769895, 537786] cpu-comparison-result=360 [max(120 (self) vs 360 (sum children))]
 |  |  |  |  116:AGGREGATE [STREAMING]
 |  |  |  |  |  output: count()
@@ -2570,12 +2570,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  in pipelines: 215(GETNEXT), 209(OPEN), 213(OPEN)
 |  |  |  |  |  |
 |  |  |  |  |  214:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  mem-estimate=2.86MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  tuple-ids=124 row-size=20B cardinality=295.92K cost=60101
 |  |  |  |  |  |  in pipelines: 209(GETNEXT), 213(GETNEXT)
 |  |  |  |  |  |
 |  |  |  |  |  F80:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  |  |  Per-Instance Resources: mem-estimate=43.12MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  |  |  Per-Instance Resources: mem-estimate=34.83MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  |  |  max-parallelism=120 segment-costs=[28239822, 28239822, 1749885, 533602] cpu-comparison-result=240 [max(120 (self) vs 240 (sum children))]
 |  |  |  |  |  109:AGGREGATE [STREAMING]
 |  |  |  |  |  |  output: count()
@@ -2597,7 +2597,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  |  in pipelines: 213(GETNEXT), 103(OPEN)
 |  |  |  |  |  |  |
 |  |  |  |  |  |  212:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_12.i_brand_id,tpcds_partitioned_parquet_snap.item_12.i_class_id,tpcds_partitioned_parquet_snap.item_12.i_category_id)]
-|  |  |  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  |  tuple-ids=122 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  |  |  in pipelines: 103(GETNEXT)
 |  |  |  |  |  |  |
@@ -2707,7 +2707,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  in pipelines: 209(GETNEXT), 97(OPEN)
 |  |  |  |  |  |
 |  |  |  |  |  208:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_11.i_brand_id,tpcds_partitioned_parquet_snap.item_11.i_class_id,tpcds_partitioned_parquet_snap.item_11.i_category_id)]
-|  |  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  tuple-ids=115 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  |  in pipelines: 97(GETNEXT)
 |  |  |  |  |  |
@@ -2817,7 +2817,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  in pipelines: 205(GETNEXT), 110(OPEN)
 |  |  |  |  |
 |  |  |  |  204:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_13.i_brand_id,tpcds_partitioned_parquet_snap.item_13.i_class_id,tpcds_partitioned_parquet_snap.item_13.i_category_id)]
-|  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=131 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  in pipelines: 110(GETNEXT)
 |  |  |  |  |
@@ -2956,7 +2956,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |     in pipelines: 93(GETNEXT)
 |  |
 |  223:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_9.i_item_sk)]
-|  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=314.38KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=103 row-size=16B cardinality=360.00K cost=66492
 |  |  in pipelines: 92(GETNEXT)
 |  |
@@ -3001,7 +3001,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  in pipelines: 200(GETNEXT)
 |  |  |
 |  |  F63:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  200:AGGREGATE [FINALIZE]
 |  |  |  output: avg:merge(multiply(QUANTITY, LIST_PRICE))
@@ -3011,7 +3011,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  in pipelines: 200(GETNEXT), 90(OPEN)
 |  |  |
 |  |  199:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=100 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 90(GETNEXT)
 |  |  |
@@ -3191,12 +3191,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  in pipelines: 195(GETNEXT), 47(OPEN)
 |  |
 |  194:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_4.i_brand_id,tpcds_partitioned_parquet_snap.item_4.i_class_id,tpcds_partitioned_parquet_snap.item_4.i_category_id)]
-|  |  mem-estimate=6.84MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=2.15MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=85 row-size=36B cardinality=596.48K cost=165046
 |  |  in pipelines: 47(GETNEXT)
 |  |
 |  F53:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.item_4.i_item_sk)] hosts=4 instances=44 (adjusted from 4)
-|  Per-Instance Resources: mem-estimate=18.95MB mem-reservation=9.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=17.70MB mem-reservation=9.00MB thread-reservation=1
 |  max-parallelism=44 segment-costs=[414743989, 1690185] cpu-comparison-result=371 [max(48 (self) vs 371 (sum children))]
 |  78:AGGREGATE [STREAMING]
 |  |  output: sum(multiply(CAST(tpcds_partitioned_parquet_snap.catalog_sales_1.cs_quantity AS DECIMAL(10,0)), tpcds_partitioned_parquet_snap.catalog_sales_1.cs_list_price)), count()
@@ -3340,12 +3340,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  in pipelines: 186(GETNEXT), 174(OPEN), 184(OPEN)
 |  |  |  |  |
 |  |  |  |  185:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=4.23MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=81 row-size=20B cardinality=298.24K cost=60572
 |  |  |  |  |  in pipelines: 174(GETNEXT), 184(GETNEXT)
 |  |  |  |  |
 |  |  |  |  F49:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  |  Per-Instance Resources: mem-estimate=32.25MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=23.96MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  |  max-parallelism=120 segment-costs=[28239822, 1142014, 1769895, 537786] cpu-comparison-result=360 [max(120 (self) vs 360 (sum children))]
 |  |  |  |  71:AGGREGATE [STREAMING]
 |  |  |  |  |  output: count()
@@ -3369,12 +3369,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  in pipelines: 184(GETNEXT), 178(OPEN), 182(OPEN)
 |  |  |  |  |  |
 |  |  |  |  |  183:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  mem-estimate=2.86MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  tuple-ids=72 row-size=20B cardinality=295.92K cost=60101
 |  |  |  |  |  |  in pipelines: 178(GETNEXT), 182(GETNEXT)
 |  |  |  |  |  |
 |  |  |  |  |  F47:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  |  |  Per-Instance Resources: mem-estimate=43.12MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  |  |  Per-Instance Resources: mem-estimate=34.83MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  |  |  max-parallelism=120 segment-costs=[28239822, 28239822, 1749885, 533602] cpu-comparison-result=240 [max(120 (self) vs 240 (sum children))]
 |  |  |  |  |  64:AGGREGATE [STREAMING]
 |  |  |  |  |  |  output: count()
@@ -3396,7 +3396,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  |  in pipelines: 182(GETNEXT), 58(OPEN)
 |  |  |  |  |  |  |
 |  |  |  |  |  |  181:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_7.i_brand_id,tpcds_partitioned_parquet_snap.item_7.i_class_id,tpcds_partitioned_parquet_snap.item_7.i_category_id)]
-|  |  |  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  |  tuple-ids=70 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  |  |  in pipelines: 58(GETNEXT)
 |  |  |  |  |  |  |
@@ -3506,7 +3506,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  in pipelines: 178(GETNEXT), 52(OPEN)
 |  |  |  |  |  |
 |  |  |  |  |  177:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_6.i_brand_id,tpcds_partitioned_parquet_snap.item_6.i_class_id,tpcds_partitioned_parquet_snap.item_6.i_category_id)]
-|  |  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  tuple-ids=63 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  |  in pipelines: 52(GETNEXT)
 |  |  |  |  |  |
@@ -3616,7 +3616,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  in pipelines: 174(GETNEXT), 65(OPEN)
 |  |  |  |  |
 |  |  |  |  173:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_8.i_brand_id,tpcds_partitioned_parquet_snap.item_8.i_class_id,tpcds_partitioned_parquet_snap.item_8.i_category_id)]
-|  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=79 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  in pipelines: 65(GETNEXT)
 |  |  |  |  |
@@ -3755,7 +3755,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |     in pipelines: 48(GETNEXT)
 |  |
 |  192:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_4.i_item_sk)]
-|  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=207.84KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=51 row-size=16B cardinality=360.00K cost=66492
 |  |  in pipelines: 47(GETNEXT)
 |  |
@@ -3795,7 +3795,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  in pipelines: 169(GETNEXT)
 |  |
 |  F31:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  169:AGGREGATE [FINALIZE]
 |  |  output: avg:merge(multiply(QUANTITY, LIST_PRICE))
@@ -3805,7 +3805,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  in pipelines: 169(GETNEXT), 45(OPEN)
 |  |
 |  168:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=49 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 45(GETNEXT)
 |  |
@@ -3985,12 +3985,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  in pipelines: 164(GETNEXT), 02(OPEN)
 |
 163:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item.i_brand_id,tpcds_partitioned_parquet_snap.item.i_class_id,tpcds_partitioned_parquet_snap.item.i_category_id)]
-|  mem-estimate=6.99MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=2.30MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=34 row-size=36B cardinality=596.48K cost=165046
 |  in pipelines: 02(GETNEXT)
 |
 F21:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.item.i_item_sk)] hosts=4 instances=48 (adjusted from 4)
-Per-Instance Resources: mem-estimate=18.95MB mem-reservation=9.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=17.69MB mem-reservation=9.00MB thread-reservation=1
 max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 [max(52 (self) vs 371 (sum children))]
 33:AGGREGATE [STREAMING]
 |  output: sum(multiply(CAST(tpcds_partitioned_parquet_snap.store_sales.ss_quantity AS DECIMAL(10,0)), tpcds_partitioned_parquet_snap.store_sales.ss_list_price)), count()
@@ -4134,12 +4134,12 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |  |  |  |  in pipelines: 155(GETNEXT), 143(OPEN), 153(OPEN)
 |  |  |  |
 |  |  |  154:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=4.23MB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=30 row-size=20B cardinality=298.24K cost=60572
 |  |  |  |  in pipelines: 143(GETNEXT), 153(GETNEXT)
 |  |  |  |
 |  |  |  F17:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  Per-Instance Resources: mem-estimate=32.25MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=23.96MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  max-parallelism=120 segment-costs=[28239822, 1142014, 1769895, 537786] cpu-comparison-result=360 [max(120 (self) vs 360 (sum children))]
 |  |  |  26:AGGREGATE [STREAMING]
 |  |  |  |  output: count()
@@ -4163,12 +4163,12 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |  |  |  |  |  in pipelines: 153(GETNEXT), 147(OPEN), 151(OPEN)
 |  |  |  |  |
 |  |  |  |  152:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=2.86MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=21 row-size=20B cardinality=295.92K cost=60101
 |  |  |  |  |  in pipelines: 147(GETNEXT), 151(GETNEXT)
 |  |  |  |  |
 |  |  |  |  F15:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  |  Per-Instance Resources: mem-estimate=43.12MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=34.83MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  |  max-parallelism=120 segment-costs=[28239822, 28239822, 1749885, 533602] cpu-comparison-result=240 [max(120 (self) vs 240 (sum children))]
 |  |  |  |  19:AGGREGATE [STREAMING]
 |  |  |  |  |  output: count()
@@ -4190,7 +4190,7 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |  |  |  |  |  |  in pipelines: 151(GETNEXT), 13(OPEN)
 |  |  |  |  |  |
 |  |  |  |  |  150:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_2.i_brand_id,tpcds_partitioned_parquet_snap.item_2.i_class_id,tpcds_partitioned_parquet_snap.item_2.i_category_id)]
-|  |  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  tuple-ids=19 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  |  in pipelines: 13(GETNEXT)
 |  |  |  |  |  |
@@ -4300,7 +4300,7 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |  |  |  |  |  in pipelines: 147(GETNEXT), 07(OPEN)
 |  |  |  |  |
 |  |  |  |  146:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_1.i_brand_id,tpcds_partitioned_parquet_snap.item_1.i_class_id,tpcds_partitioned_parquet_snap.item_1.i_category_id)]
-|  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=12 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  in pipelines: 07(GETNEXT)
 |  |  |  |  |
@@ -4410,7 +4410,7 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |  |  |  |  in pipelines: 143(GETNEXT), 20(OPEN)
 |  |  |  |
 |  |  |  142:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_3.i_brand_id,tpcds_partitioned_parquet_snap.item_3.i_class_id,tpcds_partitioned_parquet_snap.item_3.i_category_id)]
-|  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=28 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  in pipelines: 20(GETNEXT)
 |  |  |  |
@@ -4550,7 +4550,7 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |     in pipelines: 03(GETNEXT)
 |
 161:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item.i_item_sk)]
-|  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=197.19KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0 row-size=16B cardinality=360.00K cost=66492
 |  in pipelines: 02(GETNEXT)
 |
@@ -4571,7 +4571,7 @@ max-parallelism=4 segment-costs=[649476]
    in pipelines: 02(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=7.13GB Threads=404
-Per-Host Resource Estimates: Memory=29.62GB
+Per-Host Resource Estimates: Memory=28.94GB
 ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$3], dir0=[ASC], dir1=[ASC], dir2=[ASC], dir3=[ASC], fetch=[100:TINYINT])
   ImpalaAggRel(group=[{0, 1, 2, 3}], groups=[[{0, 1, 2, 3}, {0, 1, 2}, {0, 1}, {0}, {}]], EXPR$4=[SUM($4)], EXPR$5=[SUM($5)])
     ImpalaUnionRel(all=[true])
@@ -4904,7 +4904,7 @@ PLAN-ROOT SINK
 235:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(155,156,157,158,159) WHEN 155 THEN CHANNEL WHEN 156 THEN CHANNEL WHEN 157 THEN CHANNEL WHEN 158 THEN CHANNEL WHEN 159 THEN NULL END ASC NULLS LAST, CASE valid_tid(155,156,157,158,159) WHEN 155 THEN I_BRAND_ID WHEN 156 THEN I_BRAND_ID WHEN 157 THEN I_BRAND_ID WHEN 158 THEN NULL WHEN 159 THEN NULL END ASC NULLS LAST, CASE valid_tid(155,156,157,158,159) WHEN 155 THEN I_CLASS_ID WHEN 156 THEN I_CLASS_ID WHEN 157 THEN NULL WHEN 158 THEN NULL WHEN 159 THEN NULL END ASC NULLS LAST, CASE valid_tid(155,156,157,158,159) WHEN 155 THEN I_CATEGORY_ID WHEN 156 THEN NULL WHEN 157 THEN NULL WHEN 158 THEN NULL WHEN 159 THEN NULL END ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=21.48KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=25.00KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=161 row-size=48B cardinality=100 cost=34
 |  in pipelines: 139(GETNEXT)
 |
@@ -4950,7 +4950,7 @@ max-parallelism=4 segment-costs=[735939, 567803, 886354, 157] cpu-comparison-res
 |  in pipelines: 164(GETNEXT), 195(GETNEXT), 226(GETNEXT)
 |
 F97:PLAN FRAGMENT [RANDOM] hosts=4 instances=48 (adjusted from 4)
-Per-Instance Resources: mem-estimate=71.06MB mem-reservation=11.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=66.36MB mem-reservation=11.94MB thread-reservation=1
 max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cpu-comparison-result=1473 [max(48 (self) vs 1473 (sum children))]
 137:AGGREGATE [STREAMING]
 |  Class 0
@@ -5002,7 +5002,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  in pipelines: 231(GETNEXT)
 |  |  |
 |  |  F96:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  231:AGGREGATE [FINALIZE]
 |  |  |  output: avg:merge(multiply(QUANTITY, LIST_PRICE))
@@ -5012,7 +5012,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  in pipelines: 231(GETNEXT), 135(OPEN)
 |  |  |
 |  |  230:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=152 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 135(GETNEXT)
 |  |  |
@@ -5192,12 +5192,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  in pipelines: 226(GETNEXT), 92(OPEN)
 |  |
 |  225:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_9.i_brand_id,tpcds_partitioned_parquet_snap.item_9.i_class_id,tpcds_partitioned_parquet_snap.item_9.i_category_id)]
-|  |  mem-estimate=6.06MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=1.36MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=137 row-size=36B cardinality=596.48K cost=165046
 |  |  in pipelines: 92(GETNEXT)
 |  |
 |  F86:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.item_9.i_item_sk)] hosts=4 instances=24 (adjusted from 4)
-|  Per-Instance Resources: mem-estimate=18.95MB mem-reservation=9.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=17.81MB mem-reservation=9.00MB thread-reservation=1
 |  max-parallelism=24 segment-costs=[210565760, 1690185] cpu-comparison-result=371 [max(28 (self) vs 371 (sum children))]
 |  123:AGGREGATE [STREAMING]
 |  |  output: sum(multiply(CAST(tpcds_partitioned_parquet_snap.web_sales_3.ws_quantity AS DECIMAL(10,0)), tpcds_partitioned_parquet_snap.web_sales_3.ws_list_price)), count()
@@ -5341,12 +5341,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  in pipelines: 217(GETNEXT), 205(OPEN), 215(OPEN)
 |  |  |  |  |
 |  |  |  |  216:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=4.23MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=133 row-size=20B cardinality=298.24K cost=60572
 |  |  |  |  |  in pipelines: 205(GETNEXT), 215(GETNEXT)
 |  |  |  |  |
 |  |  |  |  F82:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  |  Per-Instance Resources: mem-estimate=32.25MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=23.96MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  |  max-parallelism=120 segment-costs=[28239822, 1142014, 1769895, 537786] cpu-comparison-result=360 [max(120 (self) vs 360 (sum children))]
 |  |  |  |  116:AGGREGATE [STREAMING]
 |  |  |  |  |  output: count()
@@ -5370,12 +5370,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  in pipelines: 215(GETNEXT), 209(OPEN), 213(OPEN)
 |  |  |  |  |  |
 |  |  |  |  |  214:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  mem-estimate=2.86MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  tuple-ids=124 row-size=20B cardinality=295.92K cost=60101
 |  |  |  |  |  |  in pipelines: 209(GETNEXT), 213(GETNEXT)
 |  |  |  |  |  |
 |  |  |  |  |  F80:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  |  |  Per-Instance Resources: mem-estimate=43.12MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  |  |  Per-Instance Resources: mem-estimate=34.83MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  |  |  max-parallelism=120 segment-costs=[28239822, 28239822, 1749885, 533602] cpu-comparison-result=240 [max(120 (self) vs 240 (sum children))]
 |  |  |  |  |  109:AGGREGATE [STREAMING]
 |  |  |  |  |  |  output: count()
@@ -5397,7 +5397,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  |  in pipelines: 213(GETNEXT), 103(OPEN)
 |  |  |  |  |  |  |
 |  |  |  |  |  |  212:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_12.i_brand_id,tpcds_partitioned_parquet_snap.item_12.i_class_id,tpcds_partitioned_parquet_snap.item_12.i_category_id)]
-|  |  |  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  |  tuple-ids=122 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  |  |  in pipelines: 103(GETNEXT)
 |  |  |  |  |  |  |
@@ -5507,7 +5507,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  in pipelines: 209(GETNEXT), 97(OPEN)
 |  |  |  |  |  |
 |  |  |  |  |  208:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_11.i_brand_id,tpcds_partitioned_parquet_snap.item_11.i_class_id,tpcds_partitioned_parquet_snap.item_11.i_category_id)]
-|  |  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  tuple-ids=115 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  |  in pipelines: 97(GETNEXT)
 |  |  |  |  |  |
@@ -5617,7 +5617,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  in pipelines: 205(GETNEXT), 110(OPEN)
 |  |  |  |  |
 |  |  |  |  204:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_13.i_brand_id,tpcds_partitioned_parquet_snap.item_13.i_class_id,tpcds_partitioned_parquet_snap.item_13.i_category_id)]
-|  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=131 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  in pipelines: 110(GETNEXT)
 |  |  |  |  |
@@ -5756,7 +5756,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |     in pipelines: 93(GETNEXT)
 |  |
 |  223:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_9.i_item_sk)]
-|  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=314.38KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=103 row-size=16B cardinality=360.00K cost=66492
 |  |  in pipelines: 92(GETNEXT)
 |  |
@@ -5801,7 +5801,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  in pipelines: 200(GETNEXT)
 |  |  |
 |  |  F63:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  200:AGGREGATE [FINALIZE]
 |  |  |  output: avg:merge(multiply(QUANTITY, LIST_PRICE))
@@ -5811,7 +5811,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  in pipelines: 200(GETNEXT), 90(OPEN)
 |  |  |
 |  |  199:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=100 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 90(GETNEXT)
 |  |  |
@@ -5991,12 +5991,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  in pipelines: 195(GETNEXT), 47(OPEN)
 |  |
 |  194:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_4.i_brand_id,tpcds_partitioned_parquet_snap.item_4.i_class_id,tpcds_partitioned_parquet_snap.item_4.i_category_id)]
-|  |  mem-estimate=6.84MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=2.15MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=85 row-size=36B cardinality=596.48K cost=165046
 |  |  in pipelines: 47(GETNEXT)
 |  |
 |  F53:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.item_4.i_item_sk)] hosts=4 instances=44 (adjusted from 4)
-|  Per-Instance Resources: mem-estimate=18.95MB mem-reservation=9.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=17.70MB mem-reservation=9.00MB thread-reservation=1
 |  max-parallelism=44 segment-costs=[414743989, 1690185] cpu-comparison-result=371 [max(48 (self) vs 371 (sum children))]
 |  78:AGGREGATE [STREAMING]
 |  |  output: sum(multiply(CAST(tpcds_partitioned_parquet_snap.catalog_sales_1.cs_quantity AS DECIMAL(10,0)), tpcds_partitioned_parquet_snap.catalog_sales_1.cs_list_price)), count()
@@ -6140,12 +6140,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  in pipelines: 186(GETNEXT), 174(OPEN), 184(OPEN)
 |  |  |  |  |
 |  |  |  |  185:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=4.23MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=81 row-size=20B cardinality=298.24K cost=60572
 |  |  |  |  |  in pipelines: 174(GETNEXT), 184(GETNEXT)
 |  |  |  |  |
 |  |  |  |  F49:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  |  Per-Instance Resources: mem-estimate=32.25MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=23.96MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  |  max-parallelism=120 segment-costs=[28239822, 1142014, 1769895, 537786] cpu-comparison-result=360 [max(120 (self) vs 360 (sum children))]
 |  |  |  |  71:AGGREGATE [STREAMING]
 |  |  |  |  |  output: count()
@@ -6169,12 +6169,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  in pipelines: 184(GETNEXT), 178(OPEN), 182(OPEN)
 |  |  |  |  |  |
 |  |  |  |  |  183:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  mem-estimate=2.86MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  tuple-ids=72 row-size=20B cardinality=295.92K cost=60101
 |  |  |  |  |  |  in pipelines: 178(GETNEXT), 182(GETNEXT)
 |  |  |  |  |  |
 |  |  |  |  |  F47:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  |  |  Per-Instance Resources: mem-estimate=43.12MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  |  |  Per-Instance Resources: mem-estimate=34.83MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  |  |  max-parallelism=120 segment-costs=[28239822, 28239822, 1749885, 533602] cpu-comparison-result=240 [max(120 (self) vs 240 (sum children))]
 |  |  |  |  |  64:AGGREGATE [STREAMING]
 |  |  |  |  |  |  output: count()
@@ -6196,7 +6196,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  |  in pipelines: 182(GETNEXT), 58(OPEN)
 |  |  |  |  |  |  |
 |  |  |  |  |  |  181:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_7.i_brand_id,tpcds_partitioned_parquet_snap.item_7.i_class_id,tpcds_partitioned_parquet_snap.item_7.i_category_id)]
-|  |  |  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  |  tuple-ids=70 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  |  |  in pipelines: 58(GETNEXT)
 |  |  |  |  |  |  |
@@ -6306,7 +6306,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  |  in pipelines: 178(GETNEXT), 52(OPEN)
 |  |  |  |  |  |
 |  |  |  |  |  177:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_6.i_brand_id,tpcds_partitioned_parquet_snap.item_6.i_class_id,tpcds_partitioned_parquet_snap.item_6.i_category_id)]
-|  |  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  tuple-ids=63 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  |  in pipelines: 52(GETNEXT)
 |  |  |  |  |  |
@@ -6416,7 +6416,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  |  |  |  in pipelines: 174(GETNEXT), 65(OPEN)
 |  |  |  |  |
 |  |  |  |  173:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_8.i_brand_id,tpcds_partitioned_parquet_snap.item_8.i_class_id,tpcds_partitioned_parquet_snap.item_8.i_category_id)]
-|  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=79 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  in pipelines: 65(GETNEXT)
 |  |  |  |  |
@@ -6555,7 +6555,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |     in pipelines: 48(GETNEXT)
 |  |
 |  192:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_4.i_item_sk)]
-|  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=207.84KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=51 row-size=16B cardinality=360.00K cost=66492
 |  |  in pipelines: 47(GETNEXT)
 |  |
@@ -6595,7 +6595,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  in pipelines: 169(GETNEXT)
 |  |
 |  F31:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  169:AGGREGATE [FINALIZE]
 |  |  output: avg:merge(multiply(QUANTITY, LIST_PRICE))
@@ -6605,7 +6605,7 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  |  in pipelines: 169(GETNEXT), 45(OPEN)
 |  |
 |  168:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=49 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 45(GETNEXT)
 |  |
@@ -6785,12 +6785,12 @@ max-parallelism=48 segment-costs=[1701712, 1701712, 1701712, 832981, 1962458] cp
 |  in pipelines: 164(GETNEXT), 02(OPEN)
 |
 163:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item.i_brand_id,tpcds_partitioned_parquet_snap.item.i_class_id,tpcds_partitioned_parquet_snap.item.i_category_id)]
-|  mem-estimate=6.99MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=2.30MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=34 row-size=36B cardinality=596.48K cost=165046
 |  in pipelines: 02(GETNEXT)
 |
 F21:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.item.i_item_sk)] hosts=4 instances=48 (adjusted from 4)
-Per-Instance Resources: mem-estimate=18.95MB mem-reservation=9.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=17.69MB mem-reservation=9.00MB thread-reservation=1
 max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 [max(52 (self) vs 371 (sum children))]
 33:AGGREGATE [STREAMING]
 |  output: sum(multiply(CAST(tpcds_partitioned_parquet_snap.store_sales.ss_quantity AS DECIMAL(10,0)), tpcds_partitioned_parquet_snap.store_sales.ss_list_price)), count()
@@ -6934,12 +6934,12 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |  |  |  |  in pipelines: 155(GETNEXT), 143(OPEN), 153(OPEN)
 |  |  |  |
 |  |  |  154:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=4.23MB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=30 row-size=20B cardinality=298.24K cost=60572
 |  |  |  |  in pipelines: 143(GETNEXT), 153(GETNEXT)
 |  |  |  |
 |  |  |  F17:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  Per-Instance Resources: mem-estimate=32.25MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=23.96MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  max-parallelism=120 segment-costs=[28239822, 1142014, 1769895, 537786] cpu-comparison-result=360 [max(120 (self) vs 360 (sum children))]
 |  |  |  26:AGGREGATE [STREAMING]
 |  |  |  |  output: count()
@@ -6963,12 +6963,12 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |  |  |  |  |  in pipelines: 153(GETNEXT), 147(OPEN), 151(OPEN)
 |  |  |  |  |
 |  |  |  |  152:EXCHANGE [HASH(BRAND_ID,CLASS_ID,CATEGORY_ID)]
-|  |  |  |  |  mem-estimate=3.38MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=2.86MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=21 row-size=20B cardinality=295.92K cost=60101
 |  |  |  |  |  in pipelines: 147(GETNEXT), 151(GETNEXT)
 |  |  |  |  |
 |  |  |  |  F15:PLAN FRAGMENT [RANDOM] hosts=10 instances=120
-|  |  |  |  Per-Instance Resources: mem-estimate=43.12MB mem-reservation=6.75MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=34.83MB mem-reservation=6.75MB thread-reservation=1
 |  |  |  |  max-parallelism=120 segment-costs=[28239822, 28239822, 1749885, 533602] cpu-comparison-result=240 [max(120 (self) vs 240 (sum children))]
 |  |  |  |  19:AGGREGATE [STREAMING]
 |  |  |  |  |  output: count()
@@ -6990,7 +6990,7 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |  |  |  |  |  |  in pipelines: 151(GETNEXT), 13(OPEN)
 |  |  |  |  |  |
 |  |  |  |  |  150:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_2.i_brand_id,tpcds_partitioned_parquet_snap.item_2.i_class_id,tpcds_partitioned_parquet_snap.item_2.i_category_id)]
-|  |  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  |  tuple-ids=19 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  |  in pipelines: 13(GETNEXT)
 |  |  |  |  |  |
@@ -7100,7 +7100,7 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |  |  |  |  |  in pipelines: 147(GETNEXT), 07(OPEN)
 |  |  |  |  |
 |  |  |  |  146:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_1.i_brand_id,tpcds_partitioned_parquet_snap.item_1.i_class_id,tpcds_partitioned_parquet_snap.item_1.i_category_id)]
-|  |  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  |  tuple-ids=12 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  |  in pipelines: 07(GETNEXT)
 |  |  |  |  |
@@ -7210,7 +7210,7 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |  |  |  |  in pipelines: 143(GETNEXT), 20(OPEN)
 |  |  |  |
 |  |  |  142:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item_3.i_brand_id,tpcds_partitioned_parquet_snap.item_3.i_class_id,tpcds_partitioned_parquet_snap.item_3.i_category_id)]
-|  |  |  |  mem-estimate=11.88MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=3.58MB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=28 row-size=12B cardinality=17.89M cost=2975838
 |  |  |  |  in pipelines: 20(GETNEXT)
 |  |  |  |
@@ -7350,7 +7350,7 @@ max-parallelism=80 segment-costs=[796373359, 1690185] cpu-comparison-result=371 
 |     in pipelines: 03(GETNEXT)
 |
 161:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.item.i_item_sk)]
-|  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=197.19KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0 row-size=16B cardinality=360.00K cost=66492
 |  in pipelines: 02(GETNEXT)
 |

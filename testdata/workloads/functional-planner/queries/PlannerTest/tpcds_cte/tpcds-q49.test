@@ -499,7 +499,7 @@ PLAN-ROOT SINK
    in pipelines: 05(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=321.72MB Threads=38
-Per-Host Resource Estimates: Memory=1.23GB
+Per-Host Resource Estimates: Memory=1.24GB
 ImpalaSequence
   ImpalaSortRel(sort0=[$0], sort1=[$3], sort2=[$4], sort3=[$1], dir0=[ASC], dir1=[ASC], dir2=[ASC], dir3=[ASC], fetch=[100:TINYINT])
     ImpalaAggRel(group=[{0, 1, 2, 3, 4}])
@@ -557,7 +557,7 @@ ImpalaSequence
         ImpalaProjectRel(d_date_sk=[$0], d_year=[$6], d_moy=[$8])
           ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F19:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=44.31MB mem-reservation=27.25MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=57.02MB mem-reservation=27.25MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1575427, 559272, 1109040, 994746, 1171279, 676429, 500] cpu-comparison-result=140 [max(1 (self) vs 140 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: CHANNEL, ITEM, RETURN_RATIO, RETURN_RANK, CURRENCY_RANK
@@ -610,7 +610,7 @@ PLAN-ROOT SINK
 |  |
 |  58:MERGING-EXCHANGE [UNPARTITIONED]
 |  |  order by: divide(CAST(sum(coalesce(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity, 0)) AS DECIMAL(15,4)), CAST(sum(coalesce(tpcds_partitioned_parquet_snap.store_sales.ss_quantity, 0)) AS DECIMAL(15,4))) ASC NULLS LAST
-|  |  mem-estimate=2.33MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=18.41MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=48 row-size=52B cardinality=360.18K cost=128548
 |  |  in pipelines: 34(GETNEXT)
 |  |
@@ -803,7 +803,7 @@ PLAN-ROOT SINK
 |  |
 |  52:MERGING-EXCHANGE [UNPARTITIONED]
 |  |  order by: divide(CAST(sum(coalesce(tpcds_partitioned_parquet_snap.catalog_returns.cr_return_quantity, 0)) AS DECIMAL(15,4)), CAST(sum(coalesce(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity, 0)) AS DECIMAL(15,4))) ASC NULLS LAST
-|  |  mem-estimate=1.80MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=13.12MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=30 row-size=52B cardinality=253.55K cost=90493
 |  |  in pipelines: 22(GETNEXT)
 |  |
@@ -985,7 +985,7 @@ PLAN-ROOT SINK
 |
 46:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: divide(CAST(sum(coalesce(tpcds_partitioned_parquet_snap.web_returns.wr_return_quantity, 0)) AS DECIMAL(15,4)), CAST(sum(coalesce(tpcds_partitioned_parquet_snap.web_sales.ws_quantity, 0)) AS DECIMAL(15,4))) ASC NULLS LAST
-|  mem-estimate=1.18MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=6.89MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=52B cardinality=127.86K cost=45634
 |  in pipelines: 11(GETNEXT)
 |
@@ -1162,7 +1162,7 @@ LOCAL MULTI SINK [FRAGMENT=F20, EXCHANGE=01, cte_suggestion_0]
    in pipelines: 02(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=321.72MB Threads=38
-Per-Host Resource Estimates: Memory=1.23GB
+Per-Host Resource Estimates: Memory=1.24GB
 ImpalaSequence
   ImpalaSortRel(sort0=[$0], sort1=[$3], sort2=[$4], sort3=[$1], dir0=[ASC], dir1=[ASC], dir2=[ASC], dir3=[ASC], fetch=[100:TINYINT])
     ImpalaAggRel(group=[{0, 1, 2, 3, 4}])
@@ -1220,7 +1220,7 @@ ImpalaSequence
         ImpalaProjectRel(d_date_sk=[$0], d_year=[$6], d_moy=[$8])
           ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F19:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=44.31MB mem-reservation=27.25MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=57.02MB mem-reservation=27.25MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1575427, 559272, 1109040, 994746, 1171279, 676429, 500] cpu-comparison-result=140 [max(1 (self) vs 140 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: CHANNEL, ITEM, RETURN_RATIO, RETURN_RANK, CURRENCY_RANK
@@ -1273,7 +1273,7 @@ PLAN-ROOT SINK
 |  |
 |  58:MERGING-EXCHANGE [UNPARTITIONED]
 |  |  order by: divide(CAST(sum(coalesce(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity, 0)) AS DECIMAL(15,4)), CAST(sum(coalesce(tpcds_partitioned_parquet_snap.store_sales.ss_quantity, 0)) AS DECIMAL(15,4))) ASC NULLS LAST
-|  |  mem-estimate=2.33MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=18.41MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=48 row-size=52B cardinality=360.18K cost=128548
 |  |  in pipelines: 34(GETNEXT)
 |  |
@@ -1466,7 +1466,7 @@ PLAN-ROOT SINK
 |  |
 |  52:MERGING-EXCHANGE [UNPARTITIONED]
 |  |  order by: divide(CAST(sum(coalesce(tpcds_partitioned_parquet_snap.catalog_returns.cr_return_quantity, 0)) AS DECIMAL(15,4)), CAST(sum(coalesce(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity, 0)) AS DECIMAL(15,4))) ASC NULLS LAST
-|  |  mem-estimate=1.80MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=13.12MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=30 row-size=52B cardinality=253.55K cost=90493
 |  |  in pipelines: 22(GETNEXT)
 |  |
@@ -1648,7 +1648,7 @@ PLAN-ROOT SINK
 |
 46:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: divide(CAST(sum(coalesce(tpcds_partitioned_parquet_snap.web_returns.wr_return_quantity, 0)) AS DECIMAL(15,4)), CAST(sum(coalesce(tpcds_partitioned_parquet_snap.web_sales.ws_quantity, 0)) AS DECIMAL(15,4))) ASC NULLS LAST
-|  mem-estimate=1.18MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=6.89MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=52B cardinality=127.86K cost=45634
 |  in pipelines: 11(GETNEXT)
 |

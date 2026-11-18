@@ -613,7 +613,7 @@ PLAN-ROOT SINK
 73:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_item_id ASC NULLS LAST, sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_sales_price) ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=78.87KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=85.55KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=32 row-size=76B cardinality=100 cost=40
 |  in pipelines: 48(GETNEXT)
 |
@@ -1717,7 +1717,7 @@ PLAN-ROOT SINK
 74:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_item_id ASC NULLS LAST, sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_sales_price) ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=78.87KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=85.55KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=32 row-size=76B cardinality=100 cost=40
 |  in pipelines: 48(GETNEXT)
 |
@@ -2371,7 +2371,7 @@ max-parallelism=10 segment-costs=[29814322, 25824873] cpu-comparison-result=120 
 |  in pipelines: 10(GETNEXT), 02(OPEN)
 |
 |--F38:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.web_sales.ws_item_sk)] hosts=10 instances=10 (adjusted from 120)
-|  |  Per-Instance Resources: mem-estimate=4.33MB mem-reservation=2.88MB thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=3.50MB mem-reservation=2.88MB thread-reservation=1
 |  |  max-parallelism=10 segment-costs=[426492]
 |  JOIN BUILD
 |  |  join-table-id=10 plan-id=11 cohort-id=01
@@ -2380,7 +2380,7 @@ max-parallelism=10 segment-costs=[29814322, 25824873] cpu-comparison-result=120 
 |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0 cost=360000
 |  |
 |  55:EXCHANGE [HASH(i_item_sk)]
-|  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=642.50KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=14 row-size=16B cardinality=360.00K cost=66492
 |  |  in pipelines: 02(GETNEXT)
 |  |

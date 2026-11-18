@@ -383,7 +383,7 @@ PLAN-ROOT SINK
 34:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.customer_address.ca_state ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_gender ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_marital_status ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_count ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_employed_count ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_college_count ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=98.59KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=107.03KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=23 row-size=96B cardinality=100 cost=44
 |  in pipelines: 20(GETNEXT)
 |
@@ -821,7 +821,7 @@ PLAN-ROOT SINK
 34:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.customer_address.ca_state ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_gender ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_marital_status ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_count ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_employed_count ASC NULLS LAST, tpcds_partitioned_parquet_snap.customer_demographics.cd_dep_college_count ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=98.59KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=107.03KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=23 row-size=96B cardinality=100 cost=44
 |  in pipelines: 20(GETNEXT)
 |

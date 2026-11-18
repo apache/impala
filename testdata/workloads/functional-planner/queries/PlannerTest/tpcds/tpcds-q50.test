@@ -348,7 +348,7 @@ PLAN-ROOT SINK
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: s_store_name ASC, s_company_id ASC, s_street_number ASC, s_street_name ASC, s_street_type ASC, s_suite_number ASC, s_city ASC, s_county ASC, s_state ASC, s_zip ASC
 |  limit: 100
-|  mem-estimate=16.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=17.45KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=209B cardinality=12
 |  in pipelines: 10(GETNEXT)
 |
@@ -368,7 +368,7 @@ Per-Instance Resources: mem-estimate=10.09MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 16(GETNEXT), 00(OPEN)
 |
 15:EXCHANGE [HASH(s_store_name,s_company_id,s_street_number,s_street_name,s_street_type,s_suite_number,s_city,s_county,s_state,s_zip)]
-|  mem-estimate=94.87KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=92.42KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=209B cardinality=72
 |  in pipelines: 00(GETNEXT)
 |

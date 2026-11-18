@@ -149,9 +149,9 @@ PLAN-ROOT SINK
    in pipelines: 08(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=395.70MB Threads=22
-Per-Host Resource Estimates: Memory=885MB
+Per-Host Resource Estimates: Memory=889MB
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=126.26MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=130.11MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[21326023] cpu-comparison-result=100 [max(1 (self) vs 100 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: c_last_name, c_first_name, c_salutation, c_preferred_cust_flag, ss_ticket_number, cnt
@@ -159,7 +159,7 @@ PLAN-ROOT SINK
 |
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_last_name ASC, c_first_name ASC, c_salutation ASC, c_preferred_cust_flag DESC, ss_ticket_number ASC
-|  mem-estimate=26.26MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.11MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=80B cardinality=3.33M cost=1374397
 |  in pipelines: 10(GETNEXT)
 |
@@ -360,9 +360,9 @@ max-parallelism=10 segment-costs=[23141949, 8033154] cpu-comparison-result=100 [
    in pipelines: 08(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=395.70MB Threads=22
-Per-Host Resource Estimates: Memory=885MB
+Per-Host Resource Estimates: Memory=889MB
 F06:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=126.26MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=130.11MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[21326023] cpu-comparison-result=100 [max(1 (self) vs 100 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: c_last_name, c_first_name, c_salutation, c_preferred_cust_flag, ss_ticket_number, cnt
@@ -370,7 +370,7 @@ PLAN-ROOT SINK
 |
 17:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_last_name ASC, c_first_name ASC, c_salutation ASC, c_preferred_cust_flag DESC, ss_ticket_number ASC
-|  mem-estimate=26.26MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.11MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=80B cardinality=3.33M cost=1374397
 |  in pipelines: 10(GETNEXT)
 |

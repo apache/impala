@@ -117,7 +117,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=76.56MB Threads=8
 Per-Host Resource Estimates: Memory=297MB
 F04:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.06MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: i_item_id, i_item_desc, i_category, i_class, i_current_price, sum(ws_ext_sales_price), sum(ws_ext_sales_price) * CAST(100.0000 AS DECIMAL(7,4)) / sum(sum(ws_ext_sales_price))
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -125,7 +125,7 @@ PLAN-ROOT SINK
 13:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_category ASC, i_class ASC, i_item_id ASC, i_item_desc ASC, sum(ws_ext_sales_price) * 100.0000 / sum(sum(ws_ext_sales_price)) ASC
 |  limit: 100
-|  mem-estimate=53.05KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=63.51KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=214B cardinality=100
 |  in pipelines: 08(GETNEXT)
 |
@@ -241,7 +241,7 @@ Per-Host Resources: mem-estimate=138.39MB mem-reservation=48.81MB thread-reserva
 Max Per-Host Resource Reservation: Memory=83.38MB Threads=7
 Per-Host Resource Estimates: Memory=146MB
 F04:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.06MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: i_item_id, i_item_desc, i_category, i_class, i_current_price, sum(ws_ext_sales_price), sum(ws_ext_sales_price) * CAST(100.0000 AS DECIMAL(7,4)) / sum(sum(ws_ext_sales_price))
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -249,7 +249,7 @@ PLAN-ROOT SINK
 13:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_category ASC, i_class ASC, i_item_id ASC, i_item_desc ASC, sum(ws_ext_sales_price) * 100.0000 / sum(sum(ws_ext_sales_price)) ASC
 |  limit: 100
-|  mem-estimate=53.05KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=63.51KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=214B cardinality=100
 |  in pipelines: 08(GETNEXT)
 |

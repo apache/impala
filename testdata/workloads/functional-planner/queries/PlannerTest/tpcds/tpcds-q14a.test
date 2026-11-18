@@ -1289,7 +1289,7 @@ PLAN-ROOT SINK
 207:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(104,105,106,107,108) WHEN 104 THEN channel WHEN 105 THEN channel WHEN 106 THEN channel WHEN 107 THEN channel WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_brand_id WHEN 105 THEN i_brand_id WHEN 106 THEN i_brand_id WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_class_id WHEN 105 THEN i_class_id WHEN 106 THEN NULL WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_category_id WHEN 105 THEN NULL WHEN 106 THEN NULL WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=16.80KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=19.92KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=110 row-size=48B cardinality=100
 |  in pipelines: 126(GETNEXT)
 |
@@ -1525,7 +1525,7 @@ Per-Host Resources: mem-estimate=63.77MB mem-reservation=17.94MB thread-reservat
 |  |  in pipelines: 198(GETNEXT), 83(OPEN)
 |  |
 |  197:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  mem-estimate=520.40KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=373.60KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=88 row-size=36B cardinality=25.05K
 |  |  in pipelines: 83(GETNEXT)
 |  |
@@ -1551,7 +1551,7 @@ Per-Host Resources: mem-estimate=63.77MB mem-reservation=17.94MB thread-reservat
 |  |  |  in pipelines: 184(GETNEXT)
 |  |  |
 |  |  F56:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=3
-|  |  Per-Host Resources: mem-estimate=16.68MB mem-reservation=7.75MB thread-reservation=1
+|  |  Per-Host Resources: mem-estimate=16.42MB mem-reservation=7.75MB thread-reservation=1
 |  |  107:HASH JOIN [INNER JOIN, PARTITIONED]
 |  |  |  hash predicates: iss.i_brand_id = i_brand_id, iss.i_category_id = i_category_id, iss.i_class_id = i_class_id
 |  |  |  fk/pk conjuncts: iss.i_brand_id = i_brand_id, iss.i_category_id = i_category_id, iss.i_class_id = i_class_id
@@ -1561,7 +1561,7 @@ Per-Host Resources: mem-estimate=63.77MB mem-reservation=17.94MB thread-reservat
 |  |  |  in pipelines: 184(GETNEXT), 86(OPEN)
 |  |  |
 |  |  |--195:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  |  mem-estimate=375.56KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=141.19KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=71 row-size=20B cardinality=18.00K
 |  |  |  |  in pipelines: 86(GETNEXT)
 |  |  |  |
@@ -1584,7 +1584,7 @@ Per-Host Resources: mem-estimate=63.77MB mem-reservation=17.94MB thread-reservat
 |  |  |  in pipelines: 184(GETNEXT), 193(OPEN)
 |  |  |
 |  |  |--194:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  |  mem-estimate=137.47KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=102.31KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=167 row-size=12B cardinality=18.00K
 |  |  |  |  in pipelines: 193(GETNEXT)
 |  |  |  |
@@ -2105,7 +2105,7 @@ Per-Host Resources: mem-estimate=63.77MB mem-reservation=17.94MB thread-reservat
 |  |  |  in pipelines: 158(GETNEXT)
 |  |  |
 |  |  F31:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=3
-|  |  Per-Host Resources: mem-estimate=16.68MB mem-reservation=7.75MB thread-reservation=1
+|  |  Per-Host Resources: mem-estimate=16.42MB mem-reservation=7.75MB thread-reservation=1
 |  |  66:HASH JOIN [INNER JOIN, PARTITIONED]
 |  |  |  hash predicates: iss.i_brand_id = i_brand_id, iss.i_category_id = i_category_id, iss.i_class_id = i_class_id
 |  |  |  fk/pk conjuncts: iss.i_brand_id = i_brand_id, iss.i_category_id = i_category_id, iss.i_class_id = i_class_id
@@ -2115,7 +2115,7 @@ Per-Host Resources: mem-estimate=63.77MB mem-reservation=17.94MB thread-reservat
 |  |  |  in pipelines: 158(GETNEXT), 45(OPEN)
 |  |  |
 |  |  |--169:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  |  mem-estimate=375.56KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=141.19KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=37 row-size=20B cardinality=18.00K
 |  |  |  |  in pipelines: 45(GETNEXT)
 |  |  |  |
@@ -2138,7 +2138,7 @@ Per-Host Resources: mem-estimate=63.77MB mem-reservation=17.94MB thread-reservat
 |  |  |  in pipelines: 158(GETNEXT), 167(OPEN)
 |  |  |
 |  |  |--168:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  |  mem-estimate=137.47KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=102.31KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=146 row-size=12B cardinality=18.00K
 |  |  |  |  in pipelines: 167(GETNEXT)
 |  |  |  |
@@ -2659,7 +2659,7 @@ Per-Host Resources: mem-estimate=67.86MB mem-reservation=12.81MB thread-reservat
 |  |  in pipelines: 132(GETNEXT)
 |  |
 |  F06:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=3
-|  Per-Host Resources: mem-estimate=21.68MB mem-reservation=12.75MB thread-reservation=1 runtime-filters-memory=5.00MB
+|  Per-Host Resources: mem-estimate=21.42MB mem-reservation=12.75MB thread-reservation=1 runtime-filters-memory=5.00MB
 |  25:HASH JOIN [INNER JOIN, PARTITIONED]
 |  |  hash predicates: iss.i_brand_id = i_brand_id, iss.i_category_id = i_category_id, iss.i_class_id = i_class_id
 |  |  fk/pk conjuncts: iss.i_brand_id = i_brand_id, iss.i_category_id = i_category_id, iss.i_class_id = i_class_id
@@ -2669,7 +2669,7 @@ Per-Host Resources: mem-estimate=67.86MB mem-reservation=12.81MB thread-reservat
 |  |  in pipelines: 132(GETNEXT), 04(OPEN)
 |  |
 |  |--143:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  mem-estimate=375.56KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=141.19KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=3 row-size=20B cardinality=18.00K
 |  |  |  in pipelines: 04(GETNEXT)
 |  |  |
@@ -2693,7 +2693,7 @@ Per-Host Resources: mem-estimate=67.86MB mem-reservation=12.81MB thread-reservat
 |  |  in pipelines: 132(GETNEXT), 141(OPEN)
 |  |
 |  |--142:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  mem-estimate=137.47KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=102.31KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=125 row-size=12B cardinality=18.00K
 |  |  |  in pipelines: 141(GETNEXT)
 |  |  |
@@ -3039,12 +3039,12 @@ PLAN-ROOT SINK
 207:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(104,105,106,107,108) WHEN 104 THEN channel WHEN 105 THEN channel WHEN 106 THEN channel WHEN 107 THEN channel WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_brand_id WHEN 105 THEN i_brand_id WHEN 106 THEN i_brand_id WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_class_id WHEN 105 THEN i_class_id WHEN 106 THEN NULL WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_category_id WHEN 105 THEN NULL WHEN 106 THEN NULL WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=32.03KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=35.16KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=110 row-size=48B cardinality=100
 |  in pipelines: 126(GETNEXT)
 |
 F76:PLAN FRAGMENT [HASH(CASE valid_tid(104,105,106,107,108) WHEN 104 THEN murmur_hash(channel) WHEN 105 THEN murmur_hash(channel) WHEN 106 THEN murmur_hash(channel) WHEN 107 THEN murmur_hash(channel) WHEN 108 THEN murmur_hash(NULL) END,CASE valid_tid(104,105,106,107,108) WHEN 104 THEN murmur_hash(i_brand_id) WHEN 105 THEN murmur_hash(i_brand_id) WHEN 106 THEN murmur_hash(i_brand_id) WHEN 107 THEN murmur_hash(NULL) WHEN 108 THEN murmur_hash(NULL) END,CASE valid_tid(104,105,106,107,108) WHEN 104 THEN murmur_hash(i_class_id) WHEN 105 THEN murmur_hash(i_class_id) WHEN 106 THEN murmur_hash(NULL) WHEN 107 THEN murmur_hash(NULL) WHEN 108 THEN murmur_hash(NULL) END,CASE valid_tid(104,105,106,107,108) WHEN 104 THEN murmur_hash(i_category_id) WHEN 105 THEN murmur_hash(NULL) WHEN 106 THEN murmur_hash(NULL) WHEN 107 THEN murmur_hash(NULL) WHEN 108 THEN murmur_hash(NULL) END)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=60.60MB mem-reservation=16.31MB thread-reservation=1
+Per-Instance Resources: mem-estimate=60.00MB mem-reservation=16.31MB thread-reservation=1
 126:TOP-N [LIMIT=100]
 |  order by: CASE valid_tid(104,105,106,107,108) WHEN 104 THEN channel WHEN 105 THEN channel WHEN 106 THEN channel WHEN 107 THEN channel WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_brand_id WHEN 105 THEN i_brand_id WHEN 106 THEN i_brand_id WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_class_id WHEN 105 THEN i_class_id WHEN 106 THEN NULL WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_category_id WHEN 105 THEN NULL WHEN 106 THEN NULL WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC
 |  mem-estimate=4.69KB mem-reservation=0B thread-reservation=0
@@ -3079,12 +3079,12 @@ Per-Instance Resources: mem-estimate=60.60MB mem-reservation=16.31MB thread-rese
 |  in pipelines: 206(GETNEXT), 146(OPEN), 172(OPEN), 198(OPEN)
 |
 205:EXCHANGE [HASH(CASE valid_tid(104,105,106,107,108) WHEN 104 THEN murmur_hash(channel) WHEN 105 THEN murmur_hash(channel) WHEN 106 THEN murmur_hash(channel) WHEN 107 THEN murmur_hash(channel) WHEN 108 THEN murmur_hash(NULL) END,CASE valid_tid(104,105,106,107,108) WHEN 104 THEN murmur_hash(i_brand_id) WHEN 105 THEN murmur_hash(i_brand_id) WHEN 106 THEN murmur_hash(i_brand_id) WHEN 107 THEN murmur_hash(NULL) WHEN 108 THEN murmur_hash(NULL) END,CASE valid_tid(104,105,106,107,108) WHEN 104 THEN murmur_hash(i_class_id) WHEN 105 THEN murmur_hash(i_class_id) WHEN 106 THEN murmur_hash(NULL) WHEN 107 THEN murmur_hash(NULL) WHEN 108 THEN murmur_hash(NULL) END,CASE valid_tid(104,105,106,107,108) WHEN 104 THEN murmur_hash(i_category_id) WHEN 105 THEN murmur_hash(NULL) WHEN 106 THEN murmur_hash(NULL) WHEN 107 THEN murmur_hash(NULL) WHEN 108 THEN murmur_hash(NULL) END)]
-|  mem-estimate=10.60MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=6.06MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=104N,105N,106N,107N,108N row-size=240B cardinality=119.01K
 |  in pipelines: 146(GETNEXT), 172(GETNEXT), 198(GETNEXT)
 |
 F75:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=66.82MB mem-reservation=13.94MB thread-reservation=1
 124:AGGREGATE [STREAMING]
 |  Class 0
 |    output: sum(sales), sum(number_sales)
@@ -3306,7 +3306,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  in pipelines: 198(GETNEXT), 83(OPEN)
 |  |
 |  197:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  mem-estimate=520.40KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=226.80KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=88 row-size=36B cardinality=25.05K
 |  |  in pipelines: 83(GETNEXT)
 |  |
@@ -3341,7 +3341,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  in pipelines: 184(GETNEXT)
 |  |  |
 |  |  F56:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  Per-Instance Resources: mem-estimate=10.51MB mem-reservation=1.94MB thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=10.30MB mem-reservation=1.94MB thread-reservation=1
 |  |  107:HASH JOIN [INNER JOIN, PARTITIONED]
 |  |  |  hash-table-id=37
 |  |  |  hash predicates: iss.i_brand_id = i_brand_id, iss.i_category_id = i_category_id, iss.i_class_id = i_class_id
@@ -3351,7 +3351,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  in pipelines: 184(GETNEXT), 86(OPEN)
 |  |  |
 |  |  |--F115:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  |  |  Per-Instance Resources: mem-estimate=2.30MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.02MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=37 plan-id=38 cohort-id=11
 |  |  |  |  build expressions: i_brand_id, i_category_id, i_class_id
@@ -3359,7 +3359,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |  |
 |  |  |  195:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  |  mem-estimate=375.56KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=82.59KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=71 row-size=20B cardinality=18.00K
 |  |  |  |  in pipelines: 86(GETNEXT)
 |  |  |  |
@@ -3383,14 +3383,14 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  in pipelines: 184(GETNEXT), 193(OPEN)
 |  |  |
 |  |  |--F116:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  |  |  Per-Instance Resources: mem-estimate=2.07MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.00MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=38 plan-id=39 cohort-id=11
 |  |  |  |  build expressions: iws.i_brand_id, iws.i_category_id, iws.i_class_id
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |  |
 |  |  |  194:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  |  mem-estimate=137.47KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=67.16KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=167 row-size=12B cardinality=18.00K
 |  |  |  |  in pipelines: 193(GETNEXT)
 |  |  |  |
@@ -3503,14 +3503,14 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  in pipelines: 184(GETNEXT), 188(OPEN)
 |  |  |
 |  |  |--F119:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  |  |  Per-Instance Resources: mem-estimate=2.05MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.02MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=41 plan-id=42 cohort-id=11
 |  |  |  |  build expressions: ics.i_brand_id, ics.i_category_id, ics.i_class_id
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |  |
 |  |  |  189:EXCHANGE [HASH(ics.i_brand_id,ics.i_class_id,ics.i_category_id)]
-|  |  |  |  mem-estimate=118.31KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=83.16KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=166 row-size=12B cardinality=18.00K
 |  |  |  |  in pipelines: 188(GETNEXT)
 |  |  |  |
@@ -3622,7 +3622,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  in pipelines: 184(GETNEXT), 87(OPEN)
 |  |  |
 |  |  183:EXCHANGE [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)]
-|  |  |  mem-estimate=517.88KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=306.94KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=75 row-size=12B cardinality=108.00K
 |  |  |  in pipelines: 87(GETNEXT)
 |  |  |
@@ -3988,7 +3988,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  in pipelines: 172(GETNEXT), 42(OPEN)
 |  |
 |  171:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  mem-estimate=622.45KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=371.23KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=54 row-size=36B cardinality=42.88K
 |  |  in pipelines: 42(GETNEXT)
 |  |
@@ -4023,7 +4023,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  in pipelines: 158(GETNEXT)
 |  |  |
 |  |  F31:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  Per-Instance Resources: mem-estimate=10.51MB mem-reservation=1.94MB thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=10.30MB mem-reservation=1.94MB thread-reservation=1
 |  |  66:HASH JOIN [INNER JOIN, PARTITIONED]
 |  |  |  hash-table-id=25
 |  |  |  hash predicates: iss.i_brand_id = i_brand_id, iss.i_category_id = i_category_id, iss.i_class_id = i_class_id
@@ -4033,7 +4033,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  in pipelines: 158(GETNEXT), 45(OPEN)
 |  |  |
 |  |  |--F103:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  |  |  Per-Instance Resources: mem-estimate=2.30MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.02MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=25 plan-id=26 cohort-id=08
 |  |  |  |  build expressions: i_brand_id, i_category_id, i_class_id
@@ -4041,7 +4041,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |  |
 |  |  |  169:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  |  mem-estimate=375.56KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=82.59KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=37 row-size=20B cardinality=18.00K
 |  |  |  |  in pipelines: 45(GETNEXT)
 |  |  |  |
@@ -4065,14 +4065,14 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  in pipelines: 158(GETNEXT), 167(OPEN)
 |  |  |
 |  |  |--F104:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  |  |  Per-Instance Resources: mem-estimate=2.07MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.00MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=26 plan-id=27 cohort-id=08
 |  |  |  |  build expressions: iws.i_brand_id, iws.i_category_id, iws.i_class_id
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |  |
 |  |  |  168:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  |  mem-estimate=137.47KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=67.16KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=146 row-size=12B cardinality=18.00K
 |  |  |  |  in pipelines: 167(GETNEXT)
 |  |  |  |
@@ -4185,14 +4185,14 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  in pipelines: 158(GETNEXT), 162(OPEN)
 |  |  |
 |  |  |--F107:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  |  |  Per-Instance Resources: mem-estimate=2.05MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.02MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=29 plan-id=30 cohort-id=08
 |  |  |  |  build expressions: ics.i_brand_id, ics.i_category_id, ics.i_class_id
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |  |
 |  |  |  163:EXCHANGE [HASH(ics.i_brand_id,ics.i_class_id,ics.i_category_id)]
-|  |  |  |  mem-estimate=118.31KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=83.16KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=145 row-size=12B cardinality=18.00K
 |  |  |  |  in pipelines: 162(GETNEXT)
 |  |  |  |
@@ -4304,7 +4304,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  |  |  in pipelines: 158(GETNEXT), 46(OPEN)
 |  |  |
 |  |  157:EXCHANGE [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)]
-|  |  |  mem-estimate=517.88KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=306.94KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=41 row-size=12B cardinality=108.00K
 |  |  |  in pipelines: 46(GETNEXT)
 |  |  |
@@ -4670,7 +4670,7 @@ Per-Instance Resources: mem-estimate=67.31MB mem-reservation=13.94MB thread-rese
 |  in pipelines: 146(GETNEXT), 01(OPEN)
 |
 145:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  mem-estimate=1.22MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=742.38KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=20 row-size=36B cardinality=85.74K
 |  in pipelines: 01(GETNEXT)
 |
@@ -4705,7 +4705,7 @@ Per-Instance Resources: mem-estimate=26.94MB mem-reservation=3.00MB thread-reser
 |  |  in pipelines: 132(GETNEXT)
 |  |
 |  F06:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  Per-Instance Resources: mem-estimate=10.51MB mem-reservation=1.94MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=10.30MB mem-reservation=1.94MB thread-reservation=1
 |  25:HASH JOIN [INNER JOIN, PARTITIONED]
 |  |  hash-table-id=13
 |  |  hash predicates: iss.i_brand_id = i_brand_id, iss.i_category_id = i_category_id, iss.i_class_id = i_class_id
@@ -4715,7 +4715,7 @@ Per-Instance Resources: mem-estimate=26.94MB mem-reservation=3.00MB thread-reser
 |  |  in pipelines: 132(GETNEXT), 04(OPEN)
 |  |
 |  |--F91:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  |  Per-Instance Resources: mem-estimate=5.30MB mem-reservation=4.94MB thread-reservation=1 runtime-filters-memory=3.00MB
+|  |  |  Per-Instance Resources: mem-estimate=5.02MB mem-reservation=4.94MB thread-reservation=1 runtime-filters-memory=3.00MB
 |  |  JOIN BUILD
 |  |  |  join-table-id=13 plan-id=14 cohort-id=05
 |  |  |  build expressions: i_brand_id, i_category_id, i_class_id
@@ -4723,7 +4723,7 @@ Per-Instance Resources: mem-estimate=26.94MB mem-reservation=3.00MB thread-reser
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |
 |  |  143:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  mem-estimate=375.56KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=82.59KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=3 row-size=20B cardinality=18.00K
 |  |  |  in pipelines: 04(GETNEXT)
 |  |  |
@@ -4747,7 +4747,7 @@ Per-Instance Resources: mem-estimate=26.94MB mem-reservation=3.00MB thread-reser
 |  |  in pipelines: 132(GETNEXT), 141(OPEN)
 |  |
 |  |--F92:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  |  Per-Instance Resources: mem-estimate=4.07MB mem-reservation=3.94MB thread-reservation=1 runtime-filters-memory=2.00MB
+|  |  |  Per-Instance Resources: mem-estimate=4.00MB mem-reservation=3.94MB thread-reservation=1 runtime-filters-memory=2.00MB
 |  |  JOIN BUILD
 |  |  |  join-table-id=14 plan-id=15 cohort-id=05
 |  |  |  build expressions: iws.i_brand_id, iws.i_category_id, iws.i_class_id
@@ -4755,7 +4755,7 @@ Per-Instance Resources: mem-estimate=26.94MB mem-reservation=3.00MB thread-reser
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |
 |  |  142:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  mem-estimate=137.47KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=67.16KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=125 row-size=12B cardinality=18.00K
 |  |  |  in pipelines: 141(GETNEXT)
 |  |  |
@@ -4868,14 +4868,14 @@ Per-Instance Resources: mem-estimate=26.94MB mem-reservation=3.00MB thread-reser
 |  |  in pipelines: 132(GETNEXT), 136(OPEN)
 |  |
 |  |--F95:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=3 instances=6
-|  |  |  Per-Instance Resources: mem-estimate=2.05MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=2.02MB mem-reservation=1.94MB thread-reservation=1
 |  |  JOIN BUILD
 |  |  |  join-table-id=17 plan-id=18 cohort-id=05
 |  |  |  build expressions: ics.i_brand_id, ics.i_category_id, ics.i_class_id
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |
 |  |  137:EXCHANGE [HASH(ics.i_brand_id,ics.i_class_id,ics.i_category_id)]
-|  |  |  mem-estimate=118.31KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=83.16KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=124 row-size=12B cardinality=18.00K
 |  |  |  in pipelines: 136(GETNEXT)
 |  |  |
@@ -4987,7 +4987,7 @@ Per-Instance Resources: mem-estimate=26.94MB mem-reservation=3.00MB thread-reser
 |  |  in pipelines: 132(GETNEXT), 05(OPEN)
 |  |
 |  131:EXCHANGE [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)]
-|  |  mem-estimate=517.88KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=306.94KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=7 row-size=12B cardinality=108.00K
 |  |  in pipelines: 05(GETNEXT)
 |  |

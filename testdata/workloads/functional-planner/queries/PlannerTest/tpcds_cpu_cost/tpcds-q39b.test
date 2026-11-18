@@ -208,9 +208,9 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=2.08GB Threads=63
-Per-Host Resource Estimates: Memory=12.39GB
+Per-Host Resource Estimates: Memory=12.23GB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=301.17MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=137.15MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[443064516] cpu-comparison-result=240 [max(1 (self) vs 240 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: w_warehouse_sk, i_item_sk, d_moy, mean, cov, w_warehouse_sk, i_item_sk, d_moy, mean, cov
@@ -218,7 +218,7 @@ PLAN-ROOT SINK
 |
 30:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: w_warehouse_sk ASC, i_item_sk ASC, d_moy ASC, mean ASC, cov ASC, d_moy ASC, mean ASC, cov ASC
-|  mem-estimate=201.17MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=37.15MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=16 row-size=56B cardinality=42.75M cost=15598244
 |  in pipelines: 17(GETNEXT)
 |
@@ -557,9 +557,9 @@ max-parallelism=108 segment-costs=[3213076826, 1763155857] cpu-comparison-result
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=2.08GB Threads=63
-Per-Host Resource Estimates: Memory=12.39GB
+Per-Host Resource Estimates: Memory=12.23GB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=301.17MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=137.15MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[443064516] cpu-comparison-result=240 [max(1 (self) vs 240 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: w_warehouse_sk, i_item_sk, d_moy, mean, cov, w_warehouse_sk, i_item_sk, d_moy, mean, cov
@@ -567,7 +567,7 @@ PLAN-ROOT SINK
 |
 30:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: w_warehouse_sk ASC, i_item_sk ASC, d_moy ASC, mean ASC, cov ASC, d_moy ASC, mean ASC, cov ASC
-|  mem-estimate=201.17MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=37.15MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=16 row-size=56B cardinality=42.75M cost=15598244
 |  in pipelines: 17(GETNEXT)
 |

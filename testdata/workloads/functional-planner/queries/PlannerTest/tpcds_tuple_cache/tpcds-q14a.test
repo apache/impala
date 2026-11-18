@@ -2007,7 +2007,7 @@ PLAN-ROOT SINK
    in pipelines: 01(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=7.36GB Threads=293
-Per-Host Resource Estimates: Memory=12.19GB
+Per-Host Resource Estimates: Memory=12.14GB
 F80:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[634] cpu-comparison-result=1587 [max(1 (self) vs 1587 (sum children))]
@@ -2018,7 +2018,7 @@ PLAN-ROOT SINK
 216:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(104,105,106,107,108) WHEN 104 THEN channel WHEN 105 THEN channel WHEN 106 THEN channel WHEN 107 THEN channel WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_brand_id WHEN 105 THEN i_brand_id WHEN 106 THEN i_brand_id WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_class_id WHEN 105 THEN i_class_id WHEN 106 THEN NULL WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_category_id WHEN 105 THEN NULL WHEN 106 THEN NULL WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=51.25KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=55.47KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=110 row-size=48B cardinality=100 cost=34
 |  in pipelines: 129(GETNEXT)
 |
@@ -2064,7 +2064,7 @@ max-parallelism=10 segment-costs=[5396313, 2955815, 5278200, 157] cpu-comparison
 |  in pipelines: 151(GETNEXT), 179(GETNEXT), 207(GETNEXT)
 |
 F78:PLAN FRAGMENT [RANDOM] hosts=10 instances=109 (adjusted from 120)
-Per-Instance Resources: mem-estimate=84.41MB mem-reservation=18.50MB thread-reservation=1
+Per-Instance Resources: mem-estimate=80.05MB mem-reservation=18.50MB thread-reservation=1
 max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 20273016] cpu-comparison-result=1587 [max(109 (self) vs 1587 (sum children))]
 127:AGGREGATE [STREAMING]
 |  Class 0
@@ -2115,7 +2115,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 212(GETNEXT)
 |  |  |
 |  |  F77:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  212:AGGREGATE [FINALIZE]
 |  |  |  output: avg:merge(quantity * list_price)
@@ -2124,7 +2124,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 212(GETNEXT), 125(OPEN)
 |  |  |
 |  |  211:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=98 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 125(GETNEXT)
 |  |  |
@@ -2354,7 +2354,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  in pipelines: 207(GETNEXT), 85(OPEN)
 |  |
 |  206:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  mem-estimate=11.95MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=7.58MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=88 row-size=36B cardinality=17.88M cost=4947462
 |  |  in pipelines: 85(GETNEXT)
 |  |
@@ -2422,7 +2422,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 191(GETNEXT), 88(OPEN)
 |  |  |
 |  |  |--F118:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=4.33MB mem-reservation=2.88MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=3.23MB mem-reservation=2.88MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[426492]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=37 plan-id=38 cohort-id=11
@@ -2431,7 +2431,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0 cost=360000
 |  |  |  |
 |  |  |  202:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=361.25KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=71 row-size=16B cardinality=360.00K cost=66492
 |  |  |  |  in pipelines: 88(GETNEXT)
 |  |  |  |
@@ -2456,7 +2456,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 191(GETNEXT), 200(OPEN)
 |  |  |
 |  |  |--F119:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=38 plan-id=39 cohort-id=11
@@ -2464,7 +2464,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |  |
 |  |  |  201:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=169 row-size=12B cardinality=149.12K cost=24798
 |  |  |  |  in pipelines: 200(GETNEXT)
 |  |  |  |
@@ -2597,7 +2597,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 191(GETNEXT), 195(OPEN)
 |  |  |
 |  |  |--F122:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=41 plan-id=42 cohort-id=11
@@ -2605,7 +2605,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |  |
 |  |  |  196:EXCHANGE [HASH(ics.i_brand_id,ics.i_class_id,ics.i_category_id)]
-|  |  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=168 row-size=12B cardinality=149.12K cost=24798
 |  |  |  |  in pipelines: 195(GETNEXT)
 |  |  |  |
@@ -2985,7 +2985,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 184(GETNEXT)
 |  |  |
 |  |  F51:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  184:AGGREGATE [FINALIZE]
 |  |  |  output: avg:merge(quantity * list_price)
@@ -2994,7 +2994,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 184(GETNEXT), 83(OPEN)
 |  |  |
 |  |  183:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=64 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 83(GETNEXT)
 |  |  |
@@ -3224,7 +3224,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  in pipelines: 179(GETNEXT), 43(OPEN)
 |  |
 |  178:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  mem-estimate=13.52MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=9.15MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=54 row-size=36B cardinality=17.89M cost=4951380
 |  |  in pipelines: 43(GETNEXT)
 |  |
@@ -3292,7 +3292,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 163(GETNEXT), 46(OPEN)
 |  |  |
 |  |  |--F106:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=4.33MB mem-reservation=2.88MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=3.23MB mem-reservation=2.88MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[426492]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=25 plan-id=26 cohort-id=08
@@ -3301,7 +3301,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0 cost=360000
 |  |  |  |
 |  |  |  174:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=361.25KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=37 row-size=16B cardinality=360.00K cost=66492
 |  |  |  |  in pipelines: 46(GETNEXT)
 |  |  |  |
@@ -3326,7 +3326,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 163(GETNEXT), 172(OPEN)
 |  |  |
 |  |  |--F107:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=26 plan-id=27 cohort-id=08
@@ -3334,7 +3334,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |  |
 |  |  |  173:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=147 row-size=12B cardinality=149.12K cost=24798
 |  |  |  |  in pipelines: 172(GETNEXT)
 |  |  |  |
@@ -3467,7 +3467,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 163(GETNEXT), 167(OPEN)
 |  |  |
 |  |  |--F110:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=29 plan-id=30 cohort-id=08
@@ -3475,7 +3475,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |  |
 |  |  |  168:EXCHANGE [HASH(ics.i_brand_id,ics.i_class_id,ics.i_category_id)]
-|  |  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=146 row-size=12B cardinality=149.12K cost=24798
 |  |  |  |  in pipelines: 167(GETNEXT)
 |  |  |  |
@@ -3855,7 +3855,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  in pipelines: 156(GETNEXT)
 |  |
 |  F25:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  156:AGGREGATE [FINALIZE]
 |  |  output: avg:merge(quantity * list_price)
@@ -3864,7 +3864,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  in pipelines: 156(GETNEXT), 41(OPEN)
 |  |
 |  155:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=30 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 41(GETNEXT)
 |  |
@@ -4094,7 +4094,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  in pipelines: 151(GETNEXT), 01(OPEN)
 |
 150:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  mem-estimate=14.26MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=9.89MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=20 row-size=36B cardinality=17.89M cost=4951380
 |  in pipelines: 01(GETNEXT)
 |
@@ -4162,7 +4162,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  in pipelines: 135(GETNEXT), 04(OPEN)
 |  |
 |  |--F94:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  Per-Instance Resources: mem-estimate=4.33MB mem-reservation=2.88MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=3.23MB mem-reservation=2.88MB thread-reservation=1
 |  |  |  max-parallelism=20 segment-costs=[426492]
 |  |  JOIN BUILD
 |  |  |  join-table-id=13 plan-id=14 cohort-id=05
@@ -4171,7 +4171,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0 cost=360000
 |  |  |
 |  |  146:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=361.25KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=3 row-size=16B cardinality=360.00K cost=66492
 |  |  |  in pipelines: 04(GETNEXT)
 |  |  |
@@ -4196,7 +4196,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  in pipelines: 135(GETNEXT), 144(OPEN)
 |  |
 |  |--F95:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  JOIN BUILD
 |  |  |  join-table-id=14 plan-id=15 cohort-id=05
@@ -4204,7 +4204,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |
 |  |  145:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=125 row-size=12B cardinality=149.12K cost=24798
 |  |  |  in pipelines: 144(GETNEXT)
 |  |  |
@@ -4337,7 +4337,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  in pipelines: 135(GETNEXT), 139(OPEN)
 |  |
 |  |--F98:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  JOIN BUILD
 |  |  |  join-table-id=17 plan-id=18 cohort-id=05
@@ -4345,7 +4345,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |
 |  |  140:EXCHANGE [HASH(ics.i_brand_id,ics.i_class_id,ics.i_category_id)]
-|  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=124 row-size=12B cardinality=149.12K cost=24798
 |  |  |  in pipelines: 139(GETNEXT)
 |  |  |
@@ -4707,7 +4707,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
    in pipelines: 01(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=7.36GB Threads=293
-Per-Host Resource Estimates: Memory=12.19GB
+Per-Host Resource Estimates: Memory=12.14GB
 F80:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[634] cpu-comparison-result=1587 [max(1 (self) vs 1587 (sum children))]
@@ -4718,7 +4718,7 @@ PLAN-ROOT SINK
 216:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(104,105,106,107,108) WHEN 104 THEN channel WHEN 105 THEN channel WHEN 106 THEN channel WHEN 107 THEN channel WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_brand_id WHEN 105 THEN i_brand_id WHEN 106 THEN i_brand_id WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_class_id WHEN 105 THEN i_class_id WHEN 106 THEN NULL WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC, CASE valid_tid(104,105,106,107,108) WHEN 104 THEN i_category_id WHEN 105 THEN NULL WHEN 106 THEN NULL WHEN 107 THEN NULL WHEN 108 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=51.25KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=55.47KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=110 row-size=48B cardinality=100 cost=34
 |  in pipelines: 129(GETNEXT)
 |
@@ -4764,7 +4764,7 @@ max-parallelism=10 segment-costs=[5396313, 2955815, 5278200, 157] cpu-comparison
 |  in pipelines: 151(GETNEXT), 179(GETNEXT), 207(GETNEXT)
 |
 F78:PLAN FRAGMENT [RANDOM] hosts=10 instances=109 (adjusted from 120)
-Per-Instance Resources: mem-estimate=84.41MB mem-reservation=18.50MB thread-reservation=1
+Per-Instance Resources: mem-estimate=80.05MB mem-reservation=18.50MB thread-reservation=1
 max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 20273016] cpu-comparison-result=1587 [max(109 (self) vs 1587 (sum children))]
 127:AGGREGATE [STREAMING]
 |  Class 0
@@ -4815,7 +4815,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 212(GETNEXT)
 |  |  |
 |  |  F77:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  212:AGGREGATE [FINALIZE]
 |  |  |  output: avg:merge(quantity * list_price)
@@ -4824,7 +4824,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 212(GETNEXT), 125(OPEN)
 |  |  |
 |  |  211:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=98 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 125(GETNEXT)
 |  |  |
@@ -5054,7 +5054,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  in pipelines: 207(GETNEXT), 85(OPEN)
 |  |
 |  206:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  mem-estimate=11.95MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=7.58MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=88 row-size=36B cardinality=17.88M cost=4947462
 |  |  in pipelines: 85(GETNEXT)
 |  |
@@ -5122,7 +5122,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 191(GETNEXT), 88(OPEN)
 |  |  |
 |  |  |--F118:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=4.33MB mem-reservation=2.88MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=3.23MB mem-reservation=2.88MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[426492]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=37 plan-id=38 cohort-id=11
@@ -5131,7 +5131,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0 cost=360000
 |  |  |  |
 |  |  |  202:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=361.25KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=71 row-size=16B cardinality=360.00K cost=66492
 |  |  |  |  in pipelines: 88(GETNEXT)
 |  |  |  |
@@ -5156,7 +5156,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 191(GETNEXT), 200(OPEN)
 |  |  |
 |  |  |--F119:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=38 plan-id=39 cohort-id=11
@@ -5164,7 +5164,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |  |
 |  |  |  201:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=169 row-size=12B cardinality=149.12K cost=24798
 |  |  |  |  in pipelines: 200(GETNEXT)
 |  |  |  |
@@ -5297,7 +5297,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 191(GETNEXT), 195(OPEN)
 |  |  |
 |  |  |--F122:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=41 plan-id=42 cohort-id=11
@@ -5305,7 +5305,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |  |
 |  |  |  196:EXCHANGE [HASH(ics.i_brand_id,ics.i_class_id,ics.i_category_id)]
-|  |  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=168 row-size=12B cardinality=149.12K cost=24798
 |  |  |  |  in pipelines: 195(GETNEXT)
 |  |  |  |
@@ -5685,7 +5685,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 184(GETNEXT)
 |  |  |
 |  |  F51:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  |  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  |  184:AGGREGATE [FINALIZE]
 |  |  |  output: avg:merge(quantity * list_price)
@@ -5694,7 +5694,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 184(GETNEXT), 83(OPEN)
 |  |  |
 |  |  183:EXCHANGE [UNPARTITIONED]
-|  |  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=64 row-size=16B cardinality=120 cost=22
 |  |  |  in pipelines: 83(GETNEXT)
 |  |  |
@@ -5924,7 +5924,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  in pipelines: 179(GETNEXT), 43(OPEN)
 |  |
 |  178:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  mem-estimate=13.52MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=9.15MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=54 row-size=36B cardinality=17.89M cost=4951380
 |  |  in pipelines: 43(GETNEXT)
 |  |
@@ -5992,7 +5992,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 163(GETNEXT), 46(OPEN)
 |  |  |
 |  |  |--F106:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=4.33MB mem-reservation=2.88MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=3.23MB mem-reservation=2.88MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[426492]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=25 plan-id=26 cohort-id=08
@@ -6001,7 +6001,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0 cost=360000
 |  |  |  |
 |  |  |  174:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=361.25KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=37 row-size=16B cardinality=360.00K cost=66492
 |  |  |  |  in pipelines: 46(GETNEXT)
 |  |  |  |
@@ -6026,7 +6026,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 163(GETNEXT), 172(OPEN)
 |  |  |
 |  |  |--F107:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=26 plan-id=27 cohort-id=08
@@ -6034,7 +6034,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |  |
 |  |  |  173:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=147 row-size=12B cardinality=149.12K cost=24798
 |  |  |  |  in pipelines: 172(GETNEXT)
 |  |  |  |
@@ -6167,7 +6167,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  in pipelines: 163(GETNEXT), 167(OPEN)
 |  |  |
 |  |  |--F110:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  |  JOIN BUILD
 |  |  |  |  join-table-id=29 plan-id=30 cohort-id=08
@@ -6175,7 +6175,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |  |
 |  |  |  168:EXCHANGE [HASH(ics.i_brand_id,ics.i_class_id,ics.i_category_id)]
-|  |  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  |  tuple-ids=146 row-size=12B cardinality=149.12K cost=24798
 |  |  |  |  in pipelines: 167(GETNEXT)
 |  |  |  |
@@ -6555,7 +6555,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  in pipelines: 156(GETNEXT)
 |  |
 |  F25:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=297.44KB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=299.12KB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[30, 0] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 |  156:AGGREGATE [FINALIZE]
 |  |  output: avg:merge(quantity * list_price)
@@ -6564,7 +6564,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  |  in pipelines: 156(GETNEXT), 41(OPEN)
 |  |
 |  155:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=281.44KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=283.12KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=30 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 41(GETNEXT)
 |  |
@@ -6794,7 +6794,7 @@ max-parallelism=109 segment-costs=[31467972, 31467972, 31443606, 8492690, 202730
 |  in pipelines: 151(GETNEXT), 01(OPEN)
 |
 150:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  mem-estimate=14.26MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=9.89MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=20 row-size=36B cardinality=17.89M cost=4951380
 |  in pipelines: 01(GETNEXT)
 |
@@ -6862,7 +6862,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  in pipelines: 135(GETNEXT), 04(OPEN)
 |  |
 |  |--F94:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  Per-Instance Resources: mem-estimate=4.33MB mem-reservation=2.88MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=3.23MB mem-reservation=2.88MB thread-reservation=1
 |  |  |  max-parallelism=20 segment-costs=[426492]
 |  |  JOIN BUILD
 |  |  |  join-table-id=13 plan-id=14 cohort-id=05
@@ -6871,7 +6871,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0 cost=360000
 |  |  |
 |  |  146:EXCHANGE [HASH(i_brand_id,i_class_id,i_category_id)]
-|  |  |  mem-estimate=1.45MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=361.25KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=3 row-size=16B cardinality=360.00K cost=66492
 |  |  |  in pipelines: 04(GETNEXT)
 |  |  |
@@ -6896,7 +6896,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  in pipelines: 135(GETNEXT), 144(OPEN)
 |  |
 |  |--F95:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  JOIN BUILD
 |  |  |  join-table-id=14 plan-id=15 cohort-id=05
@@ -6904,7 +6904,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |
 |  |  145:EXCHANGE [HASH(iws.i_brand_id,iws.i_class_id,iws.i_category_id)]
-|  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=125 row-size=12B cardinality=149.12K cost=24798
 |  |  |  in pipelines: 144(GETNEXT)
 |  |  |
@@ -7037,7 +7037,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  in pipelines: 135(GETNEXT), 139(OPEN)
 |  |
 |  |--F98:PLAN FRAGMENT [HASH(iss.i_brand_id,iss.i_class_id,iss.i_category_id)] hosts=10 instances=20 (adjusted from 120)
-|  |  |  Per-Instance Resources: mem-estimate=2.26MB mem-reservation=1.94MB thread-reservation=1
+|  |  |  Per-Instance Resources: mem-estimate=2.18MB mem-reservation=1.94MB thread-reservation=1
 |  |  |  max-parallelism=20 segment-costs=[173918] cpu-comparison-result=120 [max(20 (self) vs 120 (sum children))]
 |  |  JOIN BUILD
 |  |  |  join-table-id=17 plan-id=18 cohort-id=05
@@ -7045,7 +7045,7 @@ max-parallelism=109 segment-costs=[1608473849, 50705571] cpu-comparison-result=4
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=149120
 |  |  |
 |  |  140:EXCHANGE [HASH(ics.i_brand_id,ics.i_class_id,ics.i_category_id)]
-|  |  |  mem-estimate=334.75KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=247.38KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=124 row-size=12B cardinality=149.12K cost=24798
 |  |  |  in pipelines: 139(GETNEXT)
 |  |  |

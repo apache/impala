@@ -307,7 +307,7 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=3.91GB Threads=142
-Per-Host Resource Estimates: Memory=54.25GB
+Per-Host Resource Estimates: Memory=54.17GB
 ImpalaSortRel(sort0=[$0], dir0=[ASC], fetch=[100:TINYINT])
   ImpalaAggRel(group=[{}], order count=[COUNT(DISTINCT $0)], total shipping cost=[SUM($1)], total net profit=[SUM($2)])
     ImpalaProjectRel(ws_order_number=[$5], ws_ext_ship_cost=[$6], ws_net_profit=[$7])
@@ -457,7 +457,7 @@ max-parallelism=1400 segment-costs=[13902943185, 540018042, 28954372, 3] cpu-com
 |  |  in pipelines: 09(GETNEXT), 10(OPEN)
 |  |
 |  |--F14:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.web_sales.ws_order_number)] hosts=10 instances=120
-|  |  |  Per-Instance Resources: mem-estimate=35.64MB mem-reservation=16.50MB thread-reservation=1 runtime-filters-memory=8.00MB
+|  |  |  Per-Instance Resources: mem-estimate=29.05MB mem-reservation=16.50MB thread-reservation=1 runtime-filters-memory=8.00MB
 |  |  |  max-parallelism=1400 segment-costs=[9707332] cpu-comparison-result=240 [max(240 (self) vs 31 (sum children))]
 |  |  JOIN BUILD
 |  |  |  join-table-id=02 plan-id=03 cohort-id=02
@@ -466,7 +466,7 @@ max-parallelism=1400 segment-costs=[13902943185, 540018042, 28954372, 3] cpu-com
 |  |  |  mem-estimate=8.50MB mem-reservation=8.50MB spill-buffer=512.00KB thread-reservation=0 cost=6523375
 |  |  |
 |  |  29:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.web_sales_3.ws_order_number)]
-|  |  |  mem-estimate=19.14MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=12.55MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=12,14,16 row-size=66B cardinality=6.52M cost=3183957
 |  |  |  in pipelines: 10(GETNEXT)
 |  |  |
@@ -745,7 +745,7 @@ max-parallelism=330 segment-costs=[3275975495]
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=3.91GB Threads=142
-Per-Host Resource Estimates: Memory=54.25GB
+Per-Host Resource Estimates: Memory=54.17GB
 ImpalaSortRel(sort0=[$0], dir0=[ASC], fetch=[100:TINYINT])
   ImpalaAggRel(group=[{}], order count=[COUNT(DISTINCT $0)], total shipping cost=[SUM($1)], total net profit=[SUM($2)])
     ImpalaProjectRel(ws_order_number=[$5], ws_ext_ship_cost=[$6], ws_net_profit=[$7])
@@ -895,7 +895,7 @@ max-parallelism=1400 segment-costs=[13902943185, 540018042, 28954372, 3] cpu-com
 |  |  in pipelines: 09(GETNEXT), 10(OPEN)
 |  |
 |  |--F14:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.web_sales.ws_order_number)] hosts=10 instances=120
-|  |  |  Per-Instance Resources: mem-estimate=35.64MB mem-reservation=16.50MB thread-reservation=1 runtime-filters-memory=8.00MB
+|  |  |  Per-Instance Resources: mem-estimate=29.05MB mem-reservation=16.50MB thread-reservation=1 runtime-filters-memory=8.00MB
 |  |  |  max-parallelism=1400 segment-costs=[9707332] cpu-comparison-result=240 [max(240 (self) vs 31 (sum children))]
 |  |  JOIN BUILD
 |  |  |  join-table-id=02 plan-id=03 cohort-id=02
@@ -904,7 +904,7 @@ max-parallelism=1400 segment-costs=[13902943185, 540018042, 28954372, 3] cpu-com
 |  |  |  mem-estimate=8.50MB mem-reservation=8.50MB spill-buffer=512.00KB thread-reservation=0 cost=6523375
 |  |  |
 |  |  29:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.web_sales_3.ws_order_number)]
-|  |  |  mem-estimate=19.14MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=12.55MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=12,14,16 row-size=66B cardinality=6.52M cost=3183957
 |  |  |  in pipelines: 10(GETNEXT)
 |  |  |

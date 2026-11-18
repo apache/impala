@@ -107,7 +107,7 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(ss_ext_sales_price) DESC, i_brand_id ASC
 |  limit: 100
-|  mem-estimate=16.86KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=20.00KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=48B cardinality=100
 |  in pipelines: 06(GETNEXT)
 |
@@ -219,12 +219,12 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(ss_ext_sales_price) DESC, i_brand_id ASC
 |  limit: 100
-|  mem-estimate=32.15KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=35.29KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=48B cardinality=100
 |  in pipelines: 06(GETNEXT)
 |
 F03:PLAN FRAGMENT [HASH(i_brand,i_brand_id)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=10.33MB mem-reservation=1.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=10.32MB mem-reservation=1.94MB thread-reservation=1
 06:TOP-N [LIMIT=100]
 |  order by: sum(ss_ext_sales_price) DESC, i_brand_id ASC
 |  mem-estimate=4.71KB mem-reservation=0B thread-reservation=0
@@ -239,7 +239,7 @@ Per-Instance Resources: mem-estimate=10.33MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 10(GETNEXT), 01(OPEN)
 |
 09:EXCHANGE [HASH(i_brand,i_brand_id)]
-|  mem-estimate=340.11KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=326.64KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=3 row-size=48B cardinality=1.72K
 |  in pipelines: 01(GETNEXT)
 |

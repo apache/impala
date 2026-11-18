@@ -187,7 +187,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=115.88MB Threads=17
 Per-Host Resource Estimates: Memory=374MB
 F10:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.97MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=5.11MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[7460] cpu-comparison-result=73 [max(1 (self) vs 73 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: cc_call_center_id, cc_name, cc_manager, sum(cr_net_loss)
@@ -195,7 +195,7 @@ PLAN-ROOT SINK
 |
 25:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(cr_net_loss) DESC
-|  mem-estimate=996.06KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.11MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=8 row-size=94B cardinality=1.68K cost=740
 |  in pipelines: 14(GETNEXT)
 |
@@ -485,7 +485,7 @@ max-parallelism=10 segment-costs=[2266071]
 Max Per-Host Resource Reservation: Memory=115.88MB Threads=17
 Per-Host Resource Estimates: Memory=374MB
 F10:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.97MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=5.11MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[7460] cpu-comparison-result=73 [max(1 (self) vs 73 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: cc_call_center_id, cc_name, cc_manager, sum(cr_net_loss)
@@ -493,7 +493,7 @@ PLAN-ROOT SINK
 |
 25:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(cr_net_loss) DESC
-|  mem-estimate=996.06KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.11MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=8 row-size=94B cardinality=1.68K cost=740
 |  in pipelines: 14(GETNEXT)
 |

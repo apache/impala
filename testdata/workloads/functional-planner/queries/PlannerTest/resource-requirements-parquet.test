@@ -262,18 +262,18 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=59.00MB Threads=4
-Per-Host Resource Estimates: Memory=179MB
+Per-Host Resource Estimates: Memory=181MB
 Analyzed query: SELECT l_orderkey, count(*) FROM tpch_parquet.lineitem GROUP BY
 l_orderkey
 
 F02:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=31.87MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=33.91MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: l_orderkey, count(*)
 |  mem-estimate=23.86MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 04:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=8.01MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=10.06MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=1 row-size=16B cardinality=1.56M
 |  in pipelines: 03(GETNEXT)
 |
@@ -311,18 +311,18 @@ Per-Host Resources: mem-estimate=120.30MB mem-reservation=38.00MB thread-reserva
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=59.00MB Threads=3
-Per-Host Resource Estimates: Memory=179MB
+Per-Host Resource Estimates: Memory=181MB
 Analyzed query: SELECT l_orderkey, count(*) FROM tpch_parquet.lineitem GROUP BY
 l_orderkey
 
 F02:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=31.87MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=33.91MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: l_orderkey, count(*)
 |  mem-estimate=23.86MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 04:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=8.01MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=10.06MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=1 row-size=16B cardinality=1.56M
 |  in pipelines: 03(GETNEXT)
 |
@@ -501,18 +501,18 @@ PLAN-ROOT SINK
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=56.00MB Threads=3
-Per-Host Resource Estimates: Memory=651MB
+Per-Host Resource Estimates: Memory=639MB
 Analyzed query: SELECT * FROM tpch_parquet.lineitem ORDER BY l_comment ASC
 
 F01:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=130.69MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=119.02MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: l_orderkey, l_partkey, l_suppkey, l_linenumber, l_quantity, l_extendedprice, l_discount, l_tax, l_returnflag, l_linestatus, l_shipdate, l_commitdate, l_receiptdate, l_shipinstruct, l_shipmode, l_comment
 |  mem-estimate=100.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 02:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: l_comment ASC
-|  mem-estimate=30.69MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=19.02MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=1 row-size=231B cardinality=6.00M
 |  in pipelines: 01(GETNEXT)
 |
@@ -535,18 +535,18 @@ Per-Host Resources: mem-estimate=520.26MB mem-reservation=52.00MB thread-reserva
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=56.00MB Threads=2
-Per-Host Resource Estimates: Memory=651MB
+Per-Host Resource Estimates: Memory=639MB
 Analyzed query: SELECT * FROM tpch_parquet.lineitem ORDER BY l_comment ASC
 
 F01:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=130.69MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=119.02MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: l_orderkey, l_partkey, l_suppkey, l_linenumber, l_quantity, l_extendedprice, l_discount, l_tax, l_returnflag, l_linestatus, l_shipdate, l_commitdate, l_receiptdate, l_shipinstruct, l_shipmode, l_comment
 |  mem-estimate=100.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
 |
 02:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: l_comment ASC
-|  mem-estimate=30.69MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=19.02MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=1 row-size=231B cardinality=6.00M
 |  in pipelines: 01(GETNEXT)
 |
@@ -607,7 +607,7 @@ Analyzed query: SELECT * FROM tpch_parquet.lineitem ORDER BY l_comment ASC LIMIT
 CAST(100 AS TINYINT)
 
 F01:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.07MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.09MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: l_orderkey, l_partkey, l_suppkey, l_linenumber, l_quantity, l_extendedprice, l_discount, l_tax, l_returnflag, l_linestatus, l_shipdate, l_commitdate, l_receiptdate, l_shipinstruct, l_shipmode, l_comment
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -615,7 +615,7 @@ PLAN-ROOT SINK
 02:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: l_comment ASC
 |  limit: 100
-|  mem-estimate=76.29KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=91.32KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=1 row-size=231B cardinality=100
 |  in pipelines: 01(GETNEXT)
 |
@@ -643,7 +643,7 @@ Analyzed query: SELECT * FROM tpch_parquet.lineitem ORDER BY l_comment ASC LIMIT
 CAST(100 AS TINYINT)
 
 F01:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.07MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.09MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: l_orderkey, l_partkey, l_suppkey, l_linenumber, l_quantity, l_extendedprice, l_discount, l_tax, l_returnflag, l_linestatus, l_shipdate, l_commitdate, l_receiptdate, l_shipinstruct, l_shipmode, l_comment
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -651,7 +651,7 @@ PLAN-ROOT SINK
 02:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: l_comment ASC
 |  limit: 100
-|  mem-estimate=76.29KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=91.32KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=1 row-size=231B cardinality=100
 |  in pipelines: 01(GETNEXT)
 |
@@ -794,7 +794,7 @@ PLAN-ROOT SINK
 |
 07:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: o_totalprice ASC
-|  mem-estimate=20.34MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=15.34MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=171B cardinality=1.50M
 |  in pipelines: 01(GETNEXT)
 |
@@ -866,7 +866,7 @@ PLAN-ROOT SINK
 |
 07:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: o_totalprice ASC
-|  mem-estimate=20.34MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=15.34MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=171B cardinality=1.50M
 |  in pipelines: 01(GETNEXT)
 |
@@ -1027,7 +1027,7 @@ PLAN-ROOT SINK
    in pipelines: 01(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=160.00MB Threads=12
-Per-Host Resource Estimates: Memory=535MB
+Per-Host Resource Estimates: Memory=533MB
 Analyzed query: SELECT DISTINCT l_orderkey, l_partkey, l_suppkey, l_linenumber,
 l_comment FROM tpch_parquet.lineitem INNER JOIN tpch_parquet.orders ON
 l_orderkey = o_orderkey WHERE l_tax > CAST(10 AS DECIMAL(3,0)) UNION ALL SELECT
@@ -1146,7 +1146,7 @@ Per-Host Resources: mem-estimate=152.74MB mem-reservation=61.00MB thread-reserva
 |  in pipelines: 01(GETNEXT)
 |
 F02:PLAN FRAGMENT [HASH(l_orderkey)] hosts=3 instances=3
-Per-Host Resources: mem-estimate=68.98MB mem-reservation=53.00MB thread-reservation=1 runtime-filters-memory=2.00MB
+Per-Host Resources: mem-estimate=67.07MB mem-reservation=53.00MB thread-reservation=1 runtime-filters-memory=2.00MB
 04:AGGREGATE [STREAMING]
 |  group by: l_orderkey, l_partkey, l_suppkey, l_linenumber, l_comment
 |  mem-estimate=17.00MB mem-reservation=17.00MB spill-buffer=1.00MB thread-reservation=0
@@ -1162,7 +1162,7 @@ Per-Host Resources: mem-estimate=68.98MB mem-reservation=53.00MB thread-reservat
 |  in pipelines: 01(GETNEXT), 02(OPEN)
 |
 |--12:EXCHANGE [HASH(o_orderkey)]
-|  |  mem-estimate=5.75MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=3.84MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=1 row-size=8B cardinality=1.50M
 |  |  in pipelines: 02(GETNEXT)
 |  |
@@ -1200,7 +1200,7 @@ Per-Host Resources: mem-estimate=82.92MB mem-reservation=26.00MB thread-reservat
    in pipelines: 01(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=231.00MB Threads=10
-Per-Host Resource Estimates: Memory=590MB
+Per-Host Resource Estimates: Memory=588MB
 Analyzed query: SELECT DISTINCT l_orderkey, l_partkey, l_suppkey, l_linenumber,
 l_comment FROM tpch_parquet.lineitem INNER JOIN tpch_parquet.orders ON
 l_orderkey = o_orderkey WHERE l_tax > CAST(10 AS DECIMAL(3,0)) UNION ALL SELECT
@@ -1352,7 +1352,7 @@ Per-Instance Resources: mem-estimate=28.06MB mem-reservation=17.00MB thread-rese
 |  in pipelines: 01(GETNEXT), 02(OPEN)
 |
 |--F12:PLAN FRAGMENT [HASH(l_orderkey)] hosts=3 instances=3
-|  |  Per-Instance Resources: mem-estimate=41.75MB mem-reservation=36.00MB thread-reservation=1 runtime-filters-memory=2.00MB
+|  |  Per-Instance Resources: mem-estimate=39.84MB mem-reservation=36.00MB thread-reservation=1 runtime-filters-memory=2.00MB
 |  JOIN BUILD
 |  |  join-table-id=02 plan-id=03 cohort-id=01
 |  |  build expressions: o_orderkey
@@ -1360,7 +1360,7 @@ Per-Instance Resources: mem-estimate=28.06MB mem-reservation=17.00MB thread-rese
 |  |  mem-estimate=34.00MB mem-reservation=34.00MB spill-buffer=2.00MB thread-reservation=0
 |  |
 |  12:EXCHANGE [HASH(o_orderkey)]
-|  |  mem-estimate=5.75MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=3.84MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=1 row-size=8B cardinality=1.50M
 |  |  in pipelines: 02(GETNEXT)
 |  |

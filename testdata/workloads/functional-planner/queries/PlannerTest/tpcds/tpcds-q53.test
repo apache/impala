@@ -287,7 +287,7 @@ Per-Instance Resources: mem-estimate=10.02MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 13(GETNEXT), 01(OPEN)
 |
 12:EXCHANGE [HASH(i_manufact_id,d_qoy)]
-|  mem-estimate=16.50KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=16.12KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=24B cardinality=96
 |  in pipelines: 01(GETNEXT)
 |

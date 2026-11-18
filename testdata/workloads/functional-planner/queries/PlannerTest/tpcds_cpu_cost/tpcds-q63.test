@@ -152,7 +152,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_manager_id ASC, avg_monthly_sales ASC, sum_sales ASC
 |  limit: 100
-|  mem-estimate=39.41KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=42.58KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=8 row-size=36B cardinality=100 cost=32
 |  in pipelines: 11(GETNEXT)
 |
@@ -348,7 +348,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_manager_id ASC, avg_monthly_sales ASC, sum_sales ASC
 |  limit: 100
-|  mem-estimate=39.41KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=42.58KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=8 row-size=36B cardinality=100 cost=32
 |  in pipelines: 11(GETNEXT)
 |

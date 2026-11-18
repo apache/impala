@@ -164,7 +164,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=280.31MB Threads=10
 Per-Host Resource Estimates: Memory=955MB
 F05:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.21MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.23MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[768] cpu-comparison-result=30 [max(1 (self) vs 30 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: i_item_id, i_item_desc, i_category, i_class, i_current_price, sum(cs_ext_sales_price), sum(cs_ext_sales_price) * CAST(100 AS DECIMAL(3,0)) / sum(sum(cs_ext_sales_price))
@@ -173,7 +173,7 @@ PLAN-ROOT SINK
 14:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_category ASC, i_class ASC, i_item_id ASC, i_item_desc ASC, sum(cs_ext_sales_price) * 100 / sum(sum(cs_ext_sales_price)) ASC
 |  limit: 100
-|  mem-estimate=215.28KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=234.11KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=214B cardinality=100 cost=68
 |  in pipelines: 08(GETNEXT)
 |
@@ -349,7 +349,7 @@ max-parallelism=30 segment-costs=[175406369, 228483356] cpu-comparison-result=30
 Max Per-Host Resource Reservation: Memory=280.31MB Threads=10
 Per-Host Resource Estimates: Memory=955MB
 F05:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.21MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.23MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[768] cpu-comparison-result=30 [max(1 (self) vs 30 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: i_item_id, i_item_desc, i_category, i_class, i_current_price, sum(cs_ext_sales_price), sum(cs_ext_sales_price) * CAST(100 AS DECIMAL(3,0)) / sum(sum(cs_ext_sales_price))
@@ -358,7 +358,7 @@ PLAN-ROOT SINK
 14:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: i_category ASC, i_class ASC, i_item_id ASC, i_item_desc ASC, sum(cs_ext_sales_price) * 100 / sum(sum(cs_ext_sales_price)) ASC
 |  limit: 100
-|  mem-estimate=215.28KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=234.11KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=214B cardinality=100 cost=68
 |  in pipelines: 08(GETNEXT)
 |

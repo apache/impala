@@ -233,7 +233,7 @@ PLAN-ROOT SINK
 21:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.item_2.i_product_name ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=16.03KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=18.58KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=35B cardinality=100 cost=32
 |  in pipelines: 11(GETNEXT)
 |
@@ -476,7 +476,7 @@ PLAN-ROOT SINK
 21:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.item_2.i_product_name ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=16.03KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=18.58KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=12 row-size=35B cardinality=100 cost=32
 |  in pipelines: 11(GETNEXT)
 |

@@ -496,7 +496,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 48(GETNEXT), 32(OPEN)
 |  |
 |  47:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=23.62KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=25.31KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=25 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 32(GETNEXT)
 |  |
@@ -791,7 +791,7 @@ PLAN-ROOT SINK
 |  in pipelines: 41(GETNEXT), 22(OPEN)
 |
 40:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=140.81KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=142.50KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=18 row-size=16B cardinality=120 cost=22
 |  in pipelines: 22(GETNEXT)
 |
@@ -1355,7 +1355,7 @@ PLAN-ROOT SINK
 |  |  in pipelines: 49(GETNEXT), 32(OPEN)
 |  |
 |  48:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=23.62KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=25.31KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=25 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 32(GETNEXT)
 |  |
@@ -1650,7 +1650,7 @@ PLAN-ROOT SINK
 |  in pipelines: 42(GETNEXT), 22(OPEN)
 |
 41:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=23.62KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=25.31KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=18 row-size=16B cardinality=120 cost=22
 |  in pipelines: 22(GETNEXT)
 |

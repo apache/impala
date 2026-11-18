@@ -369,7 +369,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=5.29GB Threads=90
 Per-Host Resource Estimates: Memory=55.97GB
 F15:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=5.09MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=5.10MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[743] cpu-comparison-result=360 [max(1 (self) vs 360 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: s_company_name, d_year, d_moy, avg_monthly_sales, sum_sales, psum, nsum
@@ -378,7 +378,7 @@ PLAN-ROOT SINK
 53:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum_sales - avg_monthly_sales ASC, avg_monthly_sales ASC
 |  limit: 100
-|  mem-estimate=1.09MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.10MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=25 row-size=91B cardinality=100 cost=43
 |  in pipelines: 35(GETNEXT)
 |
@@ -929,7 +929,7 @@ max-parallelism=434 segment-costs=[14827402635, 14192463331] cpu-comparison-resu
 Max Per-Host Resource Reservation: Memory=5.29GB Threads=90
 Per-Host Resource Estimates: Memory=55.97GB
 F15:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=5.09MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=5.10MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[743] cpu-comparison-result=360 [max(1 (self) vs 360 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: s_company_name, d_year, d_moy, avg_monthly_sales, sum_sales, psum, nsum
@@ -938,7 +938,7 @@ PLAN-ROOT SINK
 53:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum_sales - avg_monthly_sales ASC, avg_monthly_sales ASC
 |  limit: 100
-|  mem-estimate=1.09MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.10MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=25 row-size=91B cardinality=100 cost=43
 |  in pipelines: 35(GETNEXT)
 |

@@ -399,7 +399,7 @@ ImpalaSequence
               ImpalaProjectRel(s_store_sk=[$0], s_store_name=[$5], s_market_id=[$10], s_state=[$24], s_zip=[$25])
                 ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, store]])
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.78MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=5.44MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[50316] cpu-comparison-result=554 [max(1 (self) vs 554 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: c_last_name, c_first_name, s_store_name, sum(sum(ss_net_paid))
@@ -407,7 +407,7 @@ PLAN-ROOT SINK
 |
 41:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_last_name ASC NULLS LAST, c_first_name ASC NULLS LAST, s_store_name ASC NULLS LAST
-|  mem-estimate=795.10KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.44MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=23 row-size=68B cardinality=11.46K cost=4456
 |  in pipelines: 26(GETNEXT)
 |
@@ -450,7 +450,7 @@ max-parallelism=10 segment-costs=[725295, 40883, 24001] cpu-comparison-result=55
 |  |  in pipelines: 39(GETNEXT), 24(OPEN)
 |  |
 |  38:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=23.62KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=25.31KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=21 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 24(GETNEXT)
 |  |
@@ -1236,7 +1236,7 @@ ImpalaSequence
               ImpalaProjectRel(s_store_sk=[$0], s_store_name=[$5], s_market_id=[$10], s_state=[$24], s_zip=[$25])
                 ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, store]])
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.78MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=5.44MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[50316] cpu-comparison-result=554 [max(1 (self) vs 554 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: c_last_name, c_first_name, s_store_name, sum(sum(ss_net_paid))
@@ -1244,7 +1244,7 @@ PLAN-ROOT SINK
 |
 41:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_last_name ASC NULLS LAST, c_first_name ASC NULLS LAST, s_store_name ASC NULLS LAST
-|  mem-estimate=795.10KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.44MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=23 row-size=68B cardinality=11.46K cost=4456
 |  in pipelines: 26(GETNEXT)
 |
@@ -1287,7 +1287,7 @@ max-parallelism=10 segment-costs=[725295, 40883, 24001] cpu-comparison-result=55
 |  |  in pipelines: 39(GETNEXT), 24(OPEN)
 |  |
 |  38:EXCHANGE [UNPARTITIONED]
-|  |  mem-estimate=23.62KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=25.31KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=21 row-size=16B cardinality=120 cost=22
 |  |  in pipelines: 24(GETNEXT)
 |  |

@@ -23,9 +23,9 @@ WRITE TO HDFS [tpcds_partitioned_parquet_snap.t, OVERWRITE=false]
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=32.00KB Threads=2
-Per-Host Resource Estimates: Memory=17MB
+Per-Host Resource Estimates: Memory=18MB
 F01:PLAN FRAGMENT [RANDOM] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=1.07MB mem-reservation=0B thread-reservation=1
+|  Per-Instance Resources: mem-estimate=1.63MB mem-reservation=0B thread-reservation=1
 |  max-parallelism=1 segment-costs=[3764061]
 WRITE TO HDFS [tpcds_partitioned_parquet_snap.t, OVERWRITE=false]
 |  partitions=1
@@ -33,7 +33,7 @@ WRITE TO HDFS [tpcds_partitioned_parquet_snap.t, OVERWRITE=false]
 |  mem-estimate=100.00KB mem-reservation=0B thread-reservation=0 cost=3760262
 |
 01:EXCHANGE [RANDOM]
-|  mem-estimate=993.45KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.53MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0 row-size=89B cardinality=7.30K cost=3799
 |  in pipelines: 00(GETNEXT)
 |
@@ -474,9 +474,9 @@ WRITE TO HDFS [tpcds_partitioned_parquet_snap.t, OVERWRITE=false]
    in pipelines: 00(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=12.03MB Threads=2
-Per-Host Resource Estimates: Memory=29MB
+Per-Host Resource Estimates: Memory=30MB
 F01:PLAN FRAGMENT [RANDOM] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=12.97MB mem-reservation=12.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=13.53MB mem-reservation=12.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[35032, 3760262]
 WRITE TO HDFS [tpcds_partitioned_parquet_snap.t, OVERWRITE=false]
 |  partitions=1
@@ -490,7 +490,7 @@ WRITE TO HDFS [tpcds_partitioned_parquet_snap.t, OVERWRITE=false]
 |  in pipelines: 02(GETNEXT), 00(OPEN)
 |
 01:EXCHANGE [RANDOM]
-|  mem-estimate=993.45KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.53MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=0 row-size=89B cardinality=7.30K cost=3799
 |  in pipelines: 00(GETNEXT)
 |

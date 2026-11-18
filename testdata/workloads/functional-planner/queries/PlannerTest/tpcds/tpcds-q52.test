@@ -110,7 +110,7 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: dt.d_year ASC, sum(ss_ext_sales_price) DESC, item.i_brand_id ASC
 |  limit: 100
-|  mem-estimate=18.16KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=21.56KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=52B cardinality=100
 |  in pipelines: 06(GETNEXT)
 |
@@ -214,7 +214,7 @@ Per-Host Resources: mem-estimate=48.53MB mem-reservation=8.88MB thread-reservati
 Max Per-Host Resource Reservation: Memory=26.38MB Threads=9
 Per-Host Resource Estimates: Memory=123MB
 F04:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: dt.d_year, item.i_brand_id, item.i_brand, sum(ss_ext_sales_price)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -222,12 +222,12 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: dt.d_year ASC, sum(ss_ext_sales_price) DESC, item.i_brand_id ASC
 |  limit: 100
-|  mem-estimate=34.63KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=38.03KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=52B cardinality=100
 |  in pipelines: 06(GETNEXT)
 |
 F03:PLAN FRAGMENT [HASH(dt.d_year,item.i_brand,item.i_brand_id)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=10.36MB mem-reservation=1.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=10.34MB mem-reservation=1.94MB thread-reservation=1
 06:TOP-N [LIMIT=100]
 |  order by: dt.d_year ASC, sum(ss_ext_sales_price) DESC, item.i_brand_id ASC
 |  mem-estimate=5.10KB mem-reservation=0B thread-reservation=0
@@ -242,7 +242,7 @@ Per-Instance Resources: mem-estimate=10.36MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 10(GETNEXT), 01(OPEN)
 |
 09:EXCHANGE [HASH(dt.d_year,item.i_brand,item.i_brand_id)]
-|  mem-estimate=366.34KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=351.76KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=3 row-size=52B cardinality=1.72K
 |  in pipelines: 01(GETNEXT)
 |

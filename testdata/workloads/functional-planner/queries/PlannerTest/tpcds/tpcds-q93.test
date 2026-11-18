@@ -210,12 +210,12 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(act_sales) ASC, ss_customer_sk ASC
 |  limit: 100
-|  mem-estimate=16.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=16.02KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=5 row-size=20B cardinality=100
 |  in pipelines: 06(GETNEXT)
 |
 F03:PLAN FRAGMENT [HASH(ss_customer_sk)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=10.66MB mem-reservation=1.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=10.40MB mem-reservation=1.94MB thread-reservation=1
 06:TOP-N [LIMIT=100]
 |  order by: sum(act_sales) ASC, ss_customer_sk ASC
 |  mem-estimate=1.95KB mem-reservation=0B thread-reservation=0
@@ -230,7 +230,7 @@ Per-Instance Resources: mem-estimate=10.66MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 10(GETNEXT), 00(OPEN)
 |
 09:EXCHANGE [HASH(ss_customer_sk)]
-|  mem-estimate=679.79KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=411.90KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=4 row-size=20B cardinality=82.30K
 |  in pipelines: 00(GETNEXT)
 |

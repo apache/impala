@@ -234,7 +234,7 @@ PLAN-ROOT SINK
    in pipelines: 04(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=83.65MB Threads=20
-Per-Host Resource Estimates: Memory=651MB
+Per-Host Resource Estimates: Memory=648MB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Host Resources: mem-estimate=4.02MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
@@ -353,7 +353,7 @@ Per-Host Resources: mem-estimate=66.10MB mem-reservation=17.88MB thread-reservat
 |  |  in pipelines: 00(GETNEXT), 05(OPEN)
 |  |
 |  |--22:EXCHANGE [HASH(ca_address_sk)]
-|  |  |  mem-estimate=411.83KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=229.41KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=5 row-size=43B cardinality=8.69K
 |  |  |  in pipelines: 05(GETNEXT)
 |  |  |
@@ -378,7 +378,7 @@ Per-Host Resources: mem-estimate=66.10MB mem-reservation=17.88MB thread-reservat
 |  |  in pipelines: 00(GETNEXT)
 |  |
 |  F04:PLAN FRAGMENT [HASH(ws_item_sk,ws_order_number)] hosts=2 instances=2
-|  Per-Host Resources: mem-estimate=16.48MB mem-reservation=9.69MB thread-reservation=1 runtime-filters-memory=3.00MB
+|  Per-Host Resources: mem-estimate=13.79MB mem-reservation=9.69MB thread-reservation=1 runtime-filters-memory=3.00MB
 |  10:HASH JOIN [INNER JOIN, BROADCAST]
 |  |  hash predicates: ws_sold_date_sk = d_date_sk
 |  |  fk/pk conjuncts: ws_sold_date_sk = d_date_sk
@@ -417,7 +417,7 @@ Per-Host Resources: mem-estimate=66.10MB mem-reservation=17.88MB thread-reservat
 |  |  in pipelines: 00(GETNEXT), 03(OPEN)
 |  |
 |  |--19:EXCHANGE [HASH(wr_item_sk,wr_order_number)]
-|  |  |  mem-estimate=5.46MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=2.77MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=3,1 row-size=79B cardinality=71.76K
 |  |  |  in pipelines: 03(GETNEXT)
 |  |  |
@@ -494,7 +494,7 @@ Per-Host Resources: mem-estimate=66.10MB mem-reservation=17.88MB thread-reservat
    in pipelines: 04(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=103.90MB Threads=19
-Per-Host Resource Estimates: Memory=242MB
+Per-Host Resource Estimates: Memory=239MB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=4.02MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
@@ -638,7 +638,7 @@ Per-Instance Resources: mem-estimate=26.22MB mem-reservation=10.00MB thread-rese
 |  |  in pipelines: 00(GETNEXT), 05(OPEN)
 |  |
 |  |--F15:PLAN FRAGMENT [HASH(wr_refunded_addr_sk)] hosts=2 instances=2
-|  |  |  Per-Instance Resources: mem-estimate=3.34MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
+|  |  |  Per-Instance Resources: mem-estimate=3.16MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
 |  |  JOIN BUILD
 |  |  |  join-table-id=03 plan-id=04 cohort-id=02
 |  |  |  build expressions: ca_address_sk
@@ -646,7 +646,7 @@ Per-Instance Resources: mem-estimate=26.22MB mem-reservation=10.00MB thread-rese
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |
 |  |  22:EXCHANGE [HASH(ca_address_sk)]
-|  |  |  mem-estimate=411.83KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=229.41KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=5 row-size=43B cardinality=8.69K
 |  |  |  in pipelines: 05(GETNEXT)
 |  |  |
@@ -718,7 +718,7 @@ Per-Instance Resources: mem-estimate=26.22MB mem-reservation=10.00MB thread-rese
 |  |  in pipelines: 00(GETNEXT), 03(OPEN)
 |  |
 |  |--F17:PLAN FRAGMENT [HASH(ws_item_sk,ws_order_number)] hosts=2 instances=2
-|  |  |  Per-Instance Resources: mem-estimate=12.21MB mem-reservation=6.75MB thread-reservation=1 runtime-filters-memory=2.00MB
+|  |  |  Per-Instance Resources: mem-estimate=9.52MB mem-reservation=6.75MB thread-reservation=1 runtime-filters-memory=2.00MB
 |  |  JOIN BUILD
 |  |  |  join-table-id=05 plan-id=06 cohort-id=02
 |  |  |  build expressions: wr_item_sk, wr_order_number
@@ -726,7 +726,7 @@ Per-Instance Resources: mem-estimate=26.22MB mem-reservation=10.00MB thread-rese
 |  |  |  mem-estimate=4.75MB mem-reservation=4.75MB spill-buffer=256.00KB thread-reservation=0
 |  |  |
 |  |  19:EXCHANGE [HASH(wr_item_sk,wr_order_number)]
-|  |  |  mem-estimate=5.46MB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=2.77MB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=3,1 row-size=79B cardinality=71.76K
 |  |  |  in pipelines: 03(GETNEXT)
 |  |  |

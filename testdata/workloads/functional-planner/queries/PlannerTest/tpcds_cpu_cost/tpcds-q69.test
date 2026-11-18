@@ -259,7 +259,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=1.37GB Threads=49
 Per-Host Resource Estimates: Memory=2.38GB
 F14:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.08MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.09MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[841] cpu-comparison-result=289 [max(1 (self) vs 289 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: cd_gender, cd_marital_status, cd_education_status, count(*), cd_purchase_estimate, count(*), cd_credit_rating, count(*)
@@ -268,7 +268,7 @@ PLAN-ROOT SINK
 39:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: cd_gender ASC, cd_marital_status ASC, cd_education_status ASC, cd_purchase_estimate ASC, cd_credit_rating ASC
 |  limit: 100
-|  mem-estimate=81.41KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=88.32KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=13 row-size=79B cardinality=100 cost=41
 |  in pipelines: 21(GETNEXT)
 |
@@ -684,7 +684,7 @@ max-parallelism=10 segment-costs=[10948997]
 Max Per-Host Resource Reservation: Memory=1.37GB Threads=49
 Per-Host Resource Estimates: Memory=2.38GB
 F14:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.08MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.09MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[841] cpu-comparison-result=289 [max(1 (self) vs 289 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: cd_gender, cd_marital_status, cd_education_status, count(*), cd_purchase_estimate, count(*), cd_credit_rating, count(*)
@@ -693,7 +693,7 @@ PLAN-ROOT SINK
 39:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: cd_gender ASC, cd_marital_status ASC, cd_education_status ASC, cd_purchase_estimate ASC, cd_credit_rating ASC
 |  limit: 100
-|  mem-estimate=81.41KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=88.32KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=13 row-size=79B cardinality=100 cost=41
 |  in pipelines: 21(GETNEXT)
 |

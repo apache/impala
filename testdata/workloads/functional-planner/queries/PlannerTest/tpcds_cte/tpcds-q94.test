@@ -345,7 +345,7 @@ PLAN-ROOT SINK
    in pipelines: 07(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=2.01GB Threads=77
-Per-Host Resource Estimates: Memory=5.36GB
+Per-Host Resource Estimates: Memory=5.35GB
 ImpalaSequence
   ImpalaSortRel(sort0=[$0], dir0=[ASC], fetch=[100:TINYINT])
     ImpalaAggRel(group=[{}], order count=[COUNT(DISTINCT $0)], total shipping cost=[SUM($1)], total net profit=[SUM($2)])
@@ -500,7 +500,7 @@ max-parallelism=50 segment-costs=[420831285, 33604284, 87434, 3] cpu-comparison-
 |  in pipelines: 33(GETNEXT), 09(OPEN)
 |
 |--F18:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.web_returns.wr_order_number)] hosts=10 instances=50 (adjusted from 120)
-|  |  Per-Instance Resources: mem-estimate=12.10MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
+|  |  Per-Instance Resources: mem-estimate=11.15MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
 |  |  max-parallelism=50 segment-costs=[352468] cpu-comparison-result=170 [max(170 (self) vs 151 (sum children))]
 |  JOIN BUILD
 |  |  join-table-id=01 plan-id=02 cohort-id=01
@@ -509,7 +509,7 @@ max-parallelism=50 segment-costs=[420831285, 33604284, 87434, 3] cpu-comparison-
 |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=241301
 |  |
 |  45:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.web_sales.ws_order_number)]
-|  |  mem-estimate=9.17MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=8.21MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=9,19,20,21 row-size=52B cardinality=241.30K cost=111167
 |  |  in pipelines: 09(GETNEXT)
 |  |
@@ -1015,7 +1015,7 @@ LOCAL MULTI SINK [FRAGMENT=F15, EXCHANGE=03, cte_suggestion_0]
    in pipelines: 04(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=2.01GB Threads=77
-Per-Host Resource Estimates: Memory=5.36GB
+Per-Host Resource Estimates: Memory=5.35GB
 ImpalaSequence
   ImpalaSortRel(sort0=[$0], dir0=[ASC], fetch=[100:TINYINT])
     ImpalaAggRel(group=[{}], order count=[COUNT(DISTINCT $0)], total shipping cost=[SUM($1)], total net profit=[SUM($2)])
@@ -1170,7 +1170,7 @@ max-parallelism=50 segment-costs=[420831285, 33604284, 87434, 3] cpu-comparison-
 |  in pipelines: 33(GETNEXT), 09(OPEN)
 |
 |--F18:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.web_returns.wr_order_number)] hosts=10 instances=50 (adjusted from 120)
-|  |  Per-Instance Resources: mem-estimate=12.10MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
+|  |  Per-Instance Resources: mem-estimate=11.15MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
 |  |  max-parallelism=50 segment-costs=[352468] cpu-comparison-result=170 [max(170 (self) vs 151 (sum children))]
 |  JOIN BUILD
 |  |  join-table-id=01 plan-id=02 cohort-id=01
@@ -1179,7 +1179,7 @@ max-parallelism=50 segment-costs=[420831285, 33604284, 87434, 3] cpu-comparison-
 |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0 cost=241301
 |  |
 |  45:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.web_sales.ws_order_number)]
-|  |  mem-estimate=9.17MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=8.21MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=9,19,20,21 row-size=52B cardinality=241.30K cost=111167
 |  |  in pipelines: 09(GETNEXT)
 |  |

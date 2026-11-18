@@ -416,7 +416,7 @@ PLAN-ROOT SINK
 57:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: item_id ASC, ss_item_rev ASC
 |  limit: 100
-|  mem-estimate=25.91KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=30.86KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=27 row-size=76B cardinality=100
 |  in pipelines: 35(GETNEXT)
 |
@@ -910,7 +910,7 @@ PLAN-ROOT SINK
 57:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: item_id ASC, ss_item_rev ASC
 |  limit: 100
-|  mem-estimate=49.35KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=54.30KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=27 row-size=76B cardinality=100
 |  in pipelines: 35(GETNEXT)
 |
@@ -947,7 +947,7 @@ Per-Instance Resources: mem-estimate=10.08MB mem-reservation=1.94MB thread-reser
 |  |  in pipelines: 56(GETNEXT), 11(OPEN)
 |  |
 |  55:EXCHANGE [HASH(i_item_id)]
-|  |  mem-estimate=21.38KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=20.39KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=16 row-size=44B cardinality=138
 |  |  in pipelines: 11(GETNEXT)
 |  |
@@ -1334,7 +1334,7 @@ Per-Instance Resources: mem-estimate=10.08MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 42(GETNEXT), 00(OPEN)
 |
 41:EXCHANGE [HASH(i_item_id)]
-|  mem-estimate=81.58KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=79.60KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=44B cardinality=276
 |  in pipelines: 00(GETNEXT)
 |

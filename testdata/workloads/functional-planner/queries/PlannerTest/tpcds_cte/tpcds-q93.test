@@ -128,7 +128,7 @@ ImpalaSortRel(sort0=[$1], sort1=[$0], dir0=[ASC], dir1=[ASC], fetch=[100:TINYINT
               ImpalaProjectRel(r_reason_sk=[$0], r_reason_desc=[$2])
                 ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, reason]])
 F04:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.11MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.12MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[229] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.store_sales.ss_customer_sk, sum(CASE WHEN tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity IS NOT NULL THEN multiply(subtract(tpcds_partitioned_parquet_snap.store_sales.ss_quantity, tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), tpcds_partitioned_parquet_snap.store_sales.ss_sales_price) ELSE multiply(tpcds_partitioned_parquet_snap.store_sales.ss_quantity, tpcds_partitioned_parquet_snap.store_sales.ss_sales_price) END)
@@ -137,7 +137,7 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(CASE WHEN tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity IS NOT NULL THEN multiply(subtract(tpcds_partitioned_parquet_snap.store_sales.ss_quantity, tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), tpcds_partitioned_parquet_snap.store_sales.ss_sales_price) ELSE multiply(tpcds_partitioned_parquet_snap.store_sales.ss_quantity, tpcds_partitioned_parquet_snap.store_sales.ss_sales_price) END) ASC NULLS LAST, tpcds_partitioned_parquet_snap.store_sales.ss_customer_sk ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=117.38KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=119.14KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=20B cardinality=100 cost=29
 |  in pipelines: 06(GETNEXT)
 |
@@ -280,7 +280,7 @@ ImpalaSortRel(sort0=[$1], sort1=[$0], dir0=[ASC], dir1=[ASC], fetch=[100:TINYINT
               ImpalaProjectRel(r_reason_sk=[$0], r_reason_desc=[$2])
                 ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, reason]])
 F04:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.11MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.12MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[229] cpu-comparison-result=120 [max(1 (self) vs 120 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.store_sales.ss_customer_sk, sum(CASE WHEN tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity IS NOT NULL THEN multiply(subtract(tpcds_partitioned_parquet_snap.store_sales.ss_quantity, tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), tpcds_partitioned_parquet_snap.store_sales.ss_sales_price) ELSE multiply(tpcds_partitioned_parquet_snap.store_sales.ss_quantity, tpcds_partitioned_parquet_snap.store_sales.ss_sales_price) END)
@@ -289,7 +289,7 @@ PLAN-ROOT SINK
 11:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(CASE WHEN tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity IS NOT NULL THEN multiply(subtract(tpcds_partitioned_parquet_snap.store_sales.ss_quantity, tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), tpcds_partitioned_parquet_snap.store_sales.ss_sales_price) ELSE multiply(tpcds_partitioned_parquet_snap.store_sales.ss_quantity, tpcds_partitioned_parquet_snap.store_sales.ss_sales_price) END) ASC NULLS LAST, tpcds_partitioned_parquet_snap.store_sales.ss_customer_sk ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=117.38KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=119.14KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=20B cardinality=100 cost=29
 |  in pipelines: 06(GETNEXT)
 |

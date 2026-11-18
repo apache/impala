@@ -63,7 +63,7 @@ PLAN-ROOT SINK
 |
 05:EXCHANGE [UNPARTITIONED]
 |  limit: 100
-|  mem-estimate=32.68KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=34.77KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=32B cardinality=100 cost=25
 |  in pipelines: 02(GETNEXT)
 |
@@ -322,7 +322,7 @@ PLAN-ROOT SINK
 |  in pipelines: 02(GETNEXT)
 |
 F03:PLAN FRAGMENT [HASH(alts.id)] hosts=3 instances=2 (adjusted from 6)
-Per-Instance Resources: mem-estimate=193.11KB mem-reservation=0B thread-reservation=1
+Per-Instance Resources: mem-estimate=194.54KB mem-reservation=0B thread-reservation=1
 max-parallelism=3 segment-costs=[713]
 05:HASH JOIN [RIGHT OUTER JOIN, PARTITIONED]
 |  hash-table-id=00
@@ -361,12 +361,12 @@ max-parallelism=3 segment-costs=[713]
 |     in pipelines: 00(GETNEXT)
 |
 07:EXCHANGE [HASH(id)]
-|  mem-estimate=17.11KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=18.54KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7,6 row-size=12B cardinality=730 cost=148
 |  in pipelines: 02(GETNEXT)
 |
 F01:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-Per-Instance Resources: mem-estimate=4.19MB mem-reservation=4.00MB thread-reservation=1
+Per-Instance Resources: mem-estimate=4.21MB mem-reservation=4.00MB thread-reservation=1
 max-parallelism=1 segment-costs=[17820]
 04:SELECT
 |  predicates: dense_rank() < CAST(10 AS BIGINT)
@@ -384,7 +384,7 @@ max-parallelism=1 segment-costs=[17820]
 |
 06:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: id ASC
-|  mem-estimate=33.50KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=52.52KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=4B cardinality=7.30K cost=1904
 |  in pipelines: 02(GETNEXT)
 |

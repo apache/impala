@@ -643,7 +643,7 @@ max-parallelism=430 segment-costs=[4255699063]
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=447.75MB Threads=37
-Per-Host Resource Estimates: Memory=986MB
+Per-Host Resource Estimates: Memory=978MB
 ImpalaSortRel(sort0=[$1], sort1=[$0], dir0=[ASC], dir1=[ASC], fetch=[100:TINYINT])
   ImpalaFilterRel(condition=[>=($1, 10)])
     ImpalaAggRel(group=[{0}], CNT=[COUNT()])
@@ -880,7 +880,7 @@ max-parallelism=90 segment-costs=[891852800]
 |  in pipelines: 00(GETNEXT), 07(OPEN)
 |
 |--F17:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.store_sales.ss_customer_sk)] hosts=10 instances=30 (adjusted from 120)
-|  |  Per-Instance Resources: mem-estimate=60.12MB mem-reservation=50.00MB thread-reservation=1 runtime-filters-memory=16.00MB
+|  |  Per-Instance Resources: mem-estimate=57.75MB mem-reservation=50.00MB thread-reservation=1 runtime-filters-memory=16.00MB
 |  |  max-parallelism=90 segment-costs=[34437000]
 |  JOIN BUILD
 |  |  join-table-id=03 plan-id=04 cohort-id=01
@@ -889,7 +889,7 @@ max-parallelism=90 segment-costs=[891852800]
 |  |  mem-estimate=34.00MB mem-reservation=34.00MB spill-buffer=2.00MB thread-reservation=0 cost=30000000
 |  |
 |  24:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.customer.c_customer_sk)]
-|  |  mem-estimate=10.12MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=7.75MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=7 row-size=8B cardinality=30.00M cost=4437000
 |  |  in pipelines: 07(GETNEXT)
 |  |

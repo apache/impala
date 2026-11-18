@@ -372,7 +372,7 @@ PLAN-ROOT SINK
 |  in pipelines: 40(GETNEXT), 22(OPEN)
 |
 39:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=25 row-size=8B cardinality=120 cost=17
 |  in pipelines: 22(GETNEXT)
 |
@@ -777,7 +777,7 @@ max-parallelism=1380 segment-costs=[13775287711, 6137059648] cpu-comparison-resu
    in pipelines: 15(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=4.54GB Threads=108
-Per-Host Resource Estimates: Memory=123.21GB
+Per-Host Resource Estimates: Memory=123.20GB
 ImpalaSortRel(fetch=[100:TINYINT])
   ImpalaAggRel(group=[{}], EXPR$0=[COUNT()])
     ImpalaFilterRel(condition=[=($3, 2)])
@@ -844,7 +844,7 @@ PLAN-ROOT SINK
 |  in pipelines: 41(GETNEXT), 22(OPEN)
 |
 40:EXCHANGE [UNPARTITIONED]
-|  mem-estimate=168.84KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=169.69KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=25 row-size=8B cardinality=120 cost=17
 |  in pipelines: 22(GETNEXT)
 |
@@ -1204,7 +1204,7 @@ max-parallelism=1380 segment-costs=[13759749102, 6137059648] cpu-comparison-resu
 |  in pipelines: 15(GETNEXT), 16(OPEN)
 |
 |--F19:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.web_sales.ws_bill_customer_sk)] hosts=10 instances=120
-|  |  Per-Instance Resources: mem-estimate=43.43MB mem-reservation=33.00MB thread-reservation=1 runtime-filters-memory=16.00MB
+|  |  Per-Instance Resources: mem-estimate=42.96MB mem-reservation=33.00MB thread-reservation=1 runtime-filters-memory=16.00MB
 |  |  max-parallelism=1380 segment-costs=[38848506]
 |  JOIN BUILD
 |  |  join-table-id=01 plan-id=02 cohort-id=01
@@ -1213,7 +1213,7 @@ max-parallelism=1380 segment-costs=[13759749102, 6137059648] cpu-comparison-resu
 |  |  mem-estimate=17.00MB mem-reservation=17.00MB spill-buffer=1.00MB thread-reservation=0 cost=30000000
 |  |
 |  24:EXCHANGE [HASH(tpcds_partitioned_parquet_snap.customer_1.c_customer_sk)]
-|  |  mem-estimate=10.43MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=9.96MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=18 row-size=40B cardinality=30.00M cost=8848506
 |  |  in pipelines: 16(GETNEXT)
 |  |

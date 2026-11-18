@@ -348,7 +348,7 @@ ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$3], dir0=[ASC], dir1=[
             ImpalaProjectRel(r_reason_sk=[$0], r_reason_desc=[$2])
               ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, reason]])
 F10:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[287] cpu-comparison-result=73 [max(1 (self) vs 73 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: substr(tpcds_partitioned_parquet_snap.reason.r_reason_desc, CAST(1 AS BIGINT), CAST(20 AS BIGINT)), avg(tpcds_partitioned_parquet_snap.web_sales.ws_quantity), avg(tpcds_partitioned_parquet_snap.web_returns.wr_refunded_cash), avg(tpcds_partitioned_parquet_snap.web_returns.wr_fee)
@@ -357,7 +357,7 @@ PLAN-ROOT SINK
 27:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: substr(tpcds_partitioned_parquet_snap.reason.r_reason_desc, 1, 20) ASC NULLS LAST, avg(tpcds_partitioned_parquet_snap.web_sales.ws_quantity) ASC NULLS LAST, avg(tpcds_partitioned_parquet_snap.web_returns.wr_refunded_cash) ASC NULLS LAST, avg(tpcds_partitioned_parquet_snap.web_returns.wr_fee) ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=34.44KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=37.28KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=18 row-size=49B cardinality=66 cost=23
 |  in pipelines: 16(GETNEXT)
 |
@@ -728,7 +728,7 @@ ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], sort3=[$3], dir0=[ASC], dir1=[
             ImpalaProjectRel(r_reason_sk=[$0], r_reason_desc=[$2])
               ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, reason]])
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[287] cpu-comparison-result=73 [max(1 (self) vs 73 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: substr(tpcds_partitioned_parquet_snap.reason.r_reason_desc, CAST(1 AS BIGINT), CAST(20 AS BIGINT)), avg(tpcds_partitioned_parquet_snap.web_sales.ws_quantity), avg(tpcds_partitioned_parquet_snap.web_returns.wr_refunded_cash), avg(tpcds_partitioned_parquet_snap.web_returns.wr_fee)
@@ -737,7 +737,7 @@ PLAN-ROOT SINK
 28:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: substr(tpcds_partitioned_parquet_snap.reason.r_reason_desc, 1, 20) ASC NULLS LAST, avg(tpcds_partitioned_parquet_snap.web_sales.ws_quantity) ASC NULLS LAST, avg(tpcds_partitioned_parquet_snap.web_returns.wr_refunded_cash) ASC NULLS LAST, avg(tpcds_partitioned_parquet_snap.web_returns.wr_fee) ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=34.44KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=37.28KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=18 row-size=49B cardinality=66 cost=23
 |  in pipelines: 16(GETNEXT)
 |

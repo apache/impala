@@ -262,7 +262,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=87.54MB Threads=20
 Per-Host Resource Estimates: Memory=426MB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.09MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.10MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: s_store_name1, s_store_id1, d_week_seq1, sun_sales1 / sun_sales2, mon_sales1 / mon_sales2, tue_sales1 / tue_sales2, wed_sales1 / wed_sales2, thu_sales1 / thu_sales2, fri_sales1 / fri_sales2, sat_sales1 / sat_sales2
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -270,7 +270,7 @@ PLAN-ROOT SINK
 30:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: s_store_name1 ASC, s_store_id1 ASC, d_week_seq1 ASC
 |  limit: 100
-|  mem-estimate=89.79KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=107.52KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=272B cardinality=100
 |  in pipelines: 17(GETNEXT)
 |
@@ -531,9 +531,9 @@ Per-Host Resources: mem-estimate=57.67MB mem-reservation=24.25MB thread-reservat
    in pipelines: 00(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=146.79MB Threads=25
-Per-Host Resource Estimates: Memory=406MB
+Per-Host Resource Estimates: Memory=390MB
 F11:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.17MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.18MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: s_store_name1, s_store_id1, d_week_seq1, sun_sales1 / sun_sales2, mon_sales1 / mon_sales2, tue_sales1 / tue_sales2, wed_sales1 / wed_sales2, thu_sales1 / thu_sales2, fri_sales1 / fri_sales2, sat_sales1 / sat_sales2
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -541,12 +541,12 @@ PLAN-ROOT SINK
 30:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: s_store_name1 ASC, s_store_id1 ASC, d_week_seq1 ASC
 |  limit: 100
-|  mem-estimate=170.73KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=188.45KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=14 row-size=272B cardinality=100
 |  in pipelines: 17(GETNEXT)
 |
 F10:PLAN FRAGMENT [HASH(d_week_seq,s_store_id)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=3.94MB mem-reservation=0B thread-reservation=1
+Per-Instance Resources: mem-estimate=2.53MB mem-reservation=0B thread-reservation=1
 17:TOP-N [LIMIT=100]
 |  order by: s_store_name1 ASC, s_store_id1 ASC, d_week_seq1 ASC
 |  mem-estimate=26.59KB mem-reservation=0B thread-reservation=0
@@ -562,7 +562,7 @@ Per-Instance Resources: mem-estimate=3.94MB mem-reservation=0B thread-reservatio
 |  in pipelines: 20(GETNEXT), 25(OPEN)
 |
 |--F12:PLAN FRAGMENT [HASH(d_week_seq,s_store_id)] hosts=3 instances=6
-|  |  Per-Instance Resources: mem-estimate=8.43MB mem-reservation=4.88MB thread-reservation=1 runtime-filters-memory=2.00MB
+|  |  Per-Instance Resources: mem-estimate=7.16MB mem-reservation=4.88MB thread-reservation=1 runtime-filters-memory=2.00MB
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
 |  |  build expressions: d_week_seq - 52, s_store_id
@@ -570,12 +570,12 @@ Per-Instance Resources: mem-estimate=3.94MB mem-reservation=0B thread-reservatio
 |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0
 |  |
 |  29:EXCHANGE [HASH(d_week_seq - 52,s_store_id)]
-|  |  mem-estimate=3.56MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=2.28MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=9,12,11 row-size=160B cardinality=50.14K
 |  |  in pipelines: 25(GETNEXT)
 |  |
 |  F07:PLAN FRAGMENT [HASH(d_week_seq,ss_store_sk)] hosts=3 instances=6
-|  Per-Instance Resources: mem-estimate=20.73MB mem-reservation=2.88MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=18.03MB mem-reservation=2.88MB thread-reservation=1
 |  15:HASH JOIN [INNER JOIN, BROADCAST]
 |  |  hash-table-id=01
 |  |  hash predicates: ss_store_sk = s_store_sk
@@ -653,7 +653,7 @@ Per-Instance Resources: mem-estimate=3.94MB mem-reservation=0B thread-reservatio
 |  |  in pipelines: 25(GETNEXT), 08(OPEN)
 |  |
 |  24:EXCHANGE [HASH(d_week_seq,ss_store_sk)]
-|  |  mem-estimate=10.73MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=8.03MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=9 row-size=120B cardinality=382.91K
 |  |  in pipelines: 08(GETNEXT)
 |  |
@@ -715,12 +715,12 @@ Per-Instance Resources: mem-estimate=3.94MB mem-reservation=0B thread-reservatio
 |     in pipelines: 08(GETNEXT)
 |
 28:EXCHANGE [HASH(d_week_seq,s_store_id)]
-|  mem-estimate=3.91MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=2.51MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=2,5,4 row-size=176B cardinality=50.14K
 |  in pipelines: 20(GETNEXT)
 |
 F02:PLAN FRAGMENT [HASH(d_week_seq,ss_store_sk)] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=20.73MB mem-reservation=2.88MB thread-reservation=1
+Per-Instance Resources: mem-estimate=18.03MB mem-reservation=2.88MB thread-reservation=1
 07:HASH JOIN [INNER JOIN, BROADCAST]
 |  hash-table-id=04
 |  hash predicates: ss_store_sk = s_store_sk
@@ -802,7 +802,7 @@ Per-Instance Resources: mem-estimate=20.73MB mem-reservation=2.88MB thread-reser
 |  in pipelines: 20(GETNEXT), 00(OPEN)
 |
 19:EXCHANGE [HASH(d_week_seq,ss_store_sk)]
-|  mem-estimate=10.73MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=8.03MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=2 row-size=120B cardinality=382.91K
 |  in pipelines: 00(GETNEXT)
 |

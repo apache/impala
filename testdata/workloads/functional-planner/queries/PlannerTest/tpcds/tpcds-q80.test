@@ -488,7 +488,7 @@ PLAN-ROOT SINK
 Max Per-Host Resource Reservation: Memory=146.31MB Threads=39
 Per-Host Resource Estimates: Memory=1.46GB
 F23:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Host Resources: mem-estimate=4.02MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Host Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: CASE valid_tid(26,27,28) WHEN 26 THEN channel WHEN 27 THEN channel WHEN 28 THEN NULL END, CASE valid_tid(26,27,28) WHEN 26 THEN id WHEN 27 THEN NULL WHEN 28 THEN NULL END, aggif(valid_tid(26,27,28) IN (26, 27, 28), CASE valid_tid(26,27,28) WHEN 26 THEN sum(sales) WHEN 27 THEN sum(sales) WHEN 28 THEN sum(sales) END), aggif(valid_tid(26,27,28) IN (26, 27, 28), CASE valid_tid(26,27,28) WHEN 26 THEN sum(`returns`) WHEN 27 THEN sum(`returns`) WHEN 28 THEN sum(`returns`) END), aggif(valid_tid(26,27,28) IN (26, 27, 28), CASE valid_tid(26,27,28) WHEN 26 THEN sum(profit) WHEN 27 THEN sum(profit) WHEN 28 THEN sum(profit) END)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -496,7 +496,7 @@ PLAN-ROOT SINK
 63:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(26,27,28) WHEN 26 THEN channel WHEN 27 THEN channel WHEN 28 THEN NULL END ASC, CASE valid_tid(26,27,28) WHEN 26 THEN id WHEN 27 THEN NULL WHEN 28 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=24.61KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=29.30KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=30 row-size=72B cardinality=100
 |  in pipelines: 39(GETNEXT)
 |
@@ -1057,7 +1057,7 @@ Per-Host Resources: mem-estimate=141.64MB mem-reservation=34.75MB thread-reserva
    in pipelines: 01(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=231.50MB Threads=39
-Per-Host Resource Estimates: Memory=737MB
+Per-Host Resource Estimates: Memory=736MB
 F23:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
 |  Per-Instance Resources: mem-estimate=4.05MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
@@ -1067,7 +1067,7 @@ PLAN-ROOT SINK
 63:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(26,27,28) WHEN 26 THEN channel WHEN 27 THEN channel WHEN 28 THEN NULL END ASC, CASE valid_tid(26,27,28) WHEN 26 THEN id WHEN 27 THEN NULL WHEN 28 THEN NULL END ASC
 |  limit: 100
-|  mem-estimate=46.88KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=51.56KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=30 row-size=72B cardinality=100
 |  in pipelines: 39(GETNEXT)
 |
@@ -1101,12 +1101,12 @@ Per-Instance Resources: mem-estimate=40.00MB mem-reservation=7.75MB thread-reser
 |  in pipelines: 62(GETNEXT), 46(OPEN), 53(OPEN), 60(OPEN)
 |
 61:EXCHANGE [HASH(CASE valid_tid(26,27,28) WHEN 26 THEN murmur_hash(channel) WHEN 27 THEN murmur_hash(channel) WHEN 28 THEN murmur_hash(NULL) END,CASE valid_tid(26,27,28) WHEN 26 THEN murmur_hash(id) WHEN 27 THEN murmur_hash(NULL) WHEN 28 THEN murmur_hash(NULL) END)]
-|  mem-estimate=2.13MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=1.73MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=26N,27N,28N row-size=216B cardinality=11.58K
 |  in pipelines: 46(GETNEXT), 53(GETNEXT), 60(GETNEXT)
 |
 F21:PLAN FRAGMENT [RANDOM] hosts=3 instances=6
-Per-Instance Resources: mem-estimate=46.40MB mem-reservation=7.94MB thread-reservation=1
+Per-Instance Resources: mem-estimate=45.99MB mem-reservation=7.94MB thread-reservation=1
 37:AGGREGATE [STREAMING]
 |  Class 0
 |    output: sum(sales), sum(returns), sum(profit)
@@ -1344,7 +1344,7 @@ Per-Instance Resources: mem-estimate=46.40MB mem-reservation=7.94MB thread-reser
 |  |  in pipelines: 53(GETNEXT), 13(OPEN)
 |  |
 |  52:EXCHANGE [HASH(cp_catalog_page_id)]
-|  |  mem-estimate=1.06MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=660.78KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=14 row-size=76B cardinality=34.02K
 |  |  in pipelines: 13(GETNEXT)
 |  |
@@ -1552,7 +1552,7 @@ Per-Instance Resources: mem-estimate=46.40MB mem-reservation=7.94MB thread-reser
 |  in pipelines: 46(GETNEXT), 01(OPEN)
 |
 45:EXCHANGE [HASH(s_store_id)]
-|  mem-estimate=17.77KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=17.32KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=6 row-size=76B cardinality=36
 |  in pipelines: 01(GETNEXT)
 |

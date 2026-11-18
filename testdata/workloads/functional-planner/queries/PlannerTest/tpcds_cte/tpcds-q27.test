@@ -214,7 +214,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(11,13,15) WHEN 11 THEN tpcds_partitioned_parquet_snap.item.i_item_id WHEN 13 THEN tpcds_partitioned_parquet_snap.item.i_item_id WHEN 15 THEN NULL END ASC NULLS LAST, CASE valid_tid(11,13,15) WHEN 11 THEN tpcds_partitioned_parquet_snap.store.s_state WHEN 13 THEN NULL WHEN 15 THEN NULL END ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=60.13KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=65.14KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=17 row-size=57B cardinality=100 cost=36
 |  in pipelines: 11(GETNEXT)
 |
@@ -475,7 +475,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(11,13,15) WHEN 11 THEN tpcds_partitioned_parquet_snap.item.i_item_id WHEN 13 THEN tpcds_partitioned_parquet_snap.item.i_item_id WHEN 15 THEN NULL END ASC NULLS LAST, CASE valid_tid(11,13,15) WHEN 11 THEN tpcds_partitioned_parquet_snap.store.s_state WHEN 13 THEN NULL WHEN 15 THEN NULL END ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=60.13KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=65.14KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=17 row-size=57B cardinality=100 cost=36
 |  in pipelines: 11(GETNEXT)
 |

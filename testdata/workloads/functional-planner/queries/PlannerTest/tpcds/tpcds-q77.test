@@ -481,7 +481,7 @@ PLAN-ROOT SINK
 64:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(32,30,31) WHEN 30 THEN channel WHEN 31 THEN channel WHEN 32 THEN NULL END ASC, CASE valid_tid(32,30,31) WHEN 30 THEN id WHEN 31 THEN NULL WHEN 32 THEN NULL END ASC, aggif(valid_tid(32,30,31) IN (30, 31, 32), CASE valid_tid(32,30,31) WHEN 30 THEN sum(sales) WHEN 31 THEN sum(sales) WHEN 32 THEN sum(sales) END) DESC
 |  limit: 100
-|  mem-estimate=18.04KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=21.46KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=34 row-size=64B cardinality=82
 |  in pipelines: 38(GETNEXT)
 |
@@ -1030,7 +1030,7 @@ Per-Host Resources: mem-estimate=64.34MB mem-reservation=9.88MB thread-reservati
 Max Per-Host Resource Reservation: Memory=154.67MB Threads=38
 Per-Host Resource Estimates: Memory=684MB
 F24:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.03MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.04MB mem-reservation=4.00MB thread-reservation=1
 PLAN-ROOT SINK
 |  output exprs: CASE valid_tid(32,30,31) WHEN 30 THEN channel WHEN 31 THEN channel WHEN 32 THEN NULL END, CASE valid_tid(32,30,31) WHEN 30 THEN id WHEN 31 THEN NULL WHEN 32 THEN NULL END, aggif(valid_tid(32,30,31) IN (30, 31, 32), CASE valid_tid(32,30,31) WHEN 30 THEN sum(sales) WHEN 31 THEN sum(sales) WHEN 32 THEN sum(sales) END), aggif(valid_tid(32,30,31) IN (30, 31, 32), CASE valid_tid(32,30,31) WHEN 30 THEN sum(`returns`) WHEN 31 THEN sum(`returns`) WHEN 32 THEN sum(`returns`) END), aggif(valid_tid(32,30,31) IN (30, 31, 32), CASE valid_tid(32,30,31) WHEN 30 THEN sum(profit) WHEN 31 THEN sum(profit) WHEN 32 THEN sum(profit) END)
 |  mem-estimate=4.00MB mem-reservation=4.00MB spill-buffer=2.00MB thread-reservation=0
@@ -1038,7 +1038,7 @@ PLAN-ROOT SINK
 64:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: CASE valid_tid(32,30,31) WHEN 30 THEN channel WHEN 31 THEN channel WHEN 32 THEN NULL END ASC, CASE valid_tid(32,30,31) WHEN 30 THEN id WHEN 31 THEN NULL WHEN 32 THEN NULL END ASC, aggif(valid_tid(32,30,31) IN (30, 31, 32), CASE valid_tid(32,30,31) WHEN 30 THEN sum(sales) WHEN 31 THEN sum(sales) WHEN 32 THEN sum(sales) END) DESC
 |  limit: 100
-|  mem-estimate=34.38KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=37.80KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=34 row-size=64B cardinality=82
 |  in pipelines: 38(GETNEXT)
 |
@@ -1072,7 +1072,7 @@ Per-Instance Resources: mem-estimate=40.00MB mem-reservation=7.75MB thread-reser
 |  in pipelines: 63(GETNEXT), 42(OPEN), 49(OPEN), 57(OPEN)
 |
 62:EXCHANGE [HASH(CASE valid_tid(32,30,31) WHEN 30 THEN murmur_hash(channel) WHEN 31 THEN murmur_hash(channel) WHEN 32 THEN murmur_hash(NULL) END,CASE valid_tid(32,30,31) WHEN 30 THEN murmur_hash(id) WHEN 31 THEN murmur_hash(NULL) WHEN 32 THEN murmur_hash(NULL) END)]
-|  mem-estimate=128.30KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=125.11KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=30N,31N,32N row-size=192B cardinality=102
 |  in pipelines: 42(GETNEXT), 49(GETNEXT), 57(GETNEXT)
 |
@@ -1598,7 +1598,7 @@ Per-Instance Resources: mem-estimate=44.80MB mem-reservation=7.94MB thread-reser
 |  in pipelines: 42(GETNEXT), 01(OPEN)
 |
 41:EXCHANGE [HASH(s_store_sk)]
-|  mem-estimate=17.72KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=17.30KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=3 row-size=36B cardinality=72
 |  in pipelines: 01(GETNEXT)
 |

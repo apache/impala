@@ -31,17 +31,17 @@ row_regex: Cluster Memory Admitted: 132.00 MB
 # SELECT with merging exchange (i.e. order by).
 select * from functional.alltypes order by int_col;
 ---- RUNTIME_PROFILE
-row_regex: Per-Host Resource Estimates: Memory=32MB
-row_regex: Dedicated Coordinator Resource Estimate: Memory=104MB
-row_regex: Cluster Memory Admitted: 169.47 MB
+row_regex: Per-Host Resource Estimates: Memory=33MB
+row_regex: Dedicated Coordinator Resource Estimate: Memory=105MB
+row_regex: Cluster Memory Admitted: 170.40 MB
 ====
 ---- QUERY
 # SELECT with non-merging exchange.
 select * from functional.alltypes;
 ---- RUNTIME_PROFILE
 row_regex: Per-Host Resource Estimates: Memory=21MB
-row_regex: Dedicated Coordinator Resource Estimate: Memory=104MB
-row_regex: Cluster Memory Admitted: 146.20 MB
+row_regex: Dedicated Coordinator Resource Estimate: Memory=105MB
+row_regex: Cluster Memory Admitted: 147.13 MB
 ====
 ---- QUERY
 # SELECT with a non-grouping aggregate in the coordinator fragment.

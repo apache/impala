@@ -183,7 +183,7 @@ PLAN-ROOT SINK
 14:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_customer_id ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=67.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=72.62KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=10 row-size=64B cardinality=100 cost=38
 |  in pipelines: 09(GETNEXT)
 |
@@ -398,7 +398,7 @@ PLAN-ROOT SINK
 14:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_customer_id ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=67.00KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=72.62KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=10 row-size=64B cardinality=100 cost=38
 |  in pipelines: 09(GETNEXT)
 |

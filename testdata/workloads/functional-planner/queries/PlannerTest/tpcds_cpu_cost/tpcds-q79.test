@@ -149,7 +149,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_last_name ASC, c_first_name ASC, substr(s_city, 1, 30) ASC, profit ASC
 |  limit: 100
-|  mem-estimate=539.75KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=547.48KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=88B cardinality=100 cost=42
 |  in pipelines: 10(GETNEXT)
 |
@@ -365,7 +365,7 @@ PLAN-ROOT SINK
 18:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: c_last_name ASC, c_first_name ASC, substr(s_city, 1, 30) ASC, profit ASC
 |  limit: 100
-|  mem-estimate=539.75KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=547.48KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=7 row-size=88B cardinality=100 cost=42
 |  in pipelines: 10(GETNEXT)
 |

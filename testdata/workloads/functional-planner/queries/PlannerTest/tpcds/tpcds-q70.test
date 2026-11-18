@@ -574,7 +574,7 @@ Per-Instance Resources: mem-estimate=40.00MB mem-reservation=7.75MB thread-reser
 |  in pipelines: 28(GETNEXT), 00(OPEN)
 |
 27:EXCHANGE [HASH(CASE valid_tid(11,12,13) WHEN 11 THEN murmur_hash(s_state) WHEN 12 THEN murmur_hash(s_state) WHEN 13 THEN murmur_hash(NULL) END,CASE valid_tid(11,12,13) WHEN 11 THEN murmur_hash(s_county) WHEN 12 THEN murmur_hash(NULL) WHEN 13 THEN murmur_hash(NULL) END)]
-|  mem-estimate=16.96KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=16.55KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=11N,12N,13N row-size=141B cardinality=18
 |  in pipelines: 00(GETNEXT)
 |

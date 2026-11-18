@@ -236,7 +236,7 @@ PLAN-ROOT SINK
 22:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_sales_price) DESC NULLS FIRST, tpcds_partitioned_parquet_snap.item.i_brand ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_brand_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_manufact_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_manufact ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=78.33KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=84.97KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=13 row-size=75B cardinality=100 cost=40
 |  in pipelines: 12(GETNEXT)
 |
@@ -534,7 +534,7 @@ PLAN-ROOT SINK
 22:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: sum(tpcds_partitioned_parquet_snap.store_sales.ss_ext_sales_price) DESC NULLS FIRST, tpcds_partitioned_parquet_snap.item.i_brand ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_brand_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_manufact_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_manufact ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=78.33KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=84.97KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=13 row-size=75B cardinality=100 cost=40
 |  in pipelines: 12(GETNEXT)
 |

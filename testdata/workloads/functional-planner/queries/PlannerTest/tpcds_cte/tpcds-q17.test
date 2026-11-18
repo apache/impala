@@ -319,7 +319,7 @@ ImpalaSequence
         ImpalaProjectRel(d_date_sk=[$0], d_quarter_name=[$15])
           ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F10:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.44MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.46MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1570] cpu-comparison-result=160 [max(1 (self) vs 160 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.item.i_item_id, tpcds_partitioned_parquet_snap.item.i_item_desc, tpcds_partitioned_parquet_snap.store.s_state, count(tpcds_partitioned_parquet_snap.store_sales.ss_quantity), avg(tpcds_partitioned_parquet_snap.store_sales.ss_quantity), stddev_samp(tpcds_partitioned_parquet_snap.store_sales.ss_quantity), divide(stddev_samp(tpcds_partitioned_parquet_snap.store_sales.ss_quantity), avg(tpcds_partitioned_parquet_snap.store_sales.ss_quantity)), count(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), avg(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), stddev_samp(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), divide(stddev_samp(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), avg(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity)), count(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity), avg(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity), stddev_samp(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity), divide(stddev_samp(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity), avg(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity))
@@ -328,7 +328,7 @@ PLAN-ROOT SINK
 30:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.item.i_item_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_item_desc ASC NULLS LAST, tpcds_partitioned_parquet_snap.store.s_state ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=452.60KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=472.52KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=18 row-size=227B cardinality=100 cost=70
 |  in pipelines: 19(GETNEXT)
 |
@@ -748,7 +748,7 @@ ImpalaSequence
         ImpalaProjectRel(d_date_sk=[$0], d_quarter_name=[$15])
           ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F10:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=4.44MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=4.46MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1570] cpu-comparison-result=160 [max(1 (self) vs 160 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: tpcds_partitioned_parquet_snap.item.i_item_id, tpcds_partitioned_parquet_snap.item.i_item_desc, tpcds_partitioned_parquet_snap.store.s_state, count(tpcds_partitioned_parquet_snap.store_sales.ss_quantity), avg(tpcds_partitioned_parquet_snap.store_sales.ss_quantity), stddev_samp(tpcds_partitioned_parquet_snap.store_sales.ss_quantity), divide(stddev_samp(tpcds_partitioned_parquet_snap.store_sales.ss_quantity), avg(tpcds_partitioned_parquet_snap.store_sales.ss_quantity)), count(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), avg(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), stddev_samp(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), divide(stddev_samp(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity), avg(tpcds_partitioned_parquet_snap.store_returns.sr_return_quantity)), count(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity), avg(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity), stddev_samp(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity), divide(stddev_samp(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity), avg(tpcds_partitioned_parquet_snap.catalog_sales.cs_quantity))
@@ -757,7 +757,7 @@ PLAN-ROOT SINK
 30:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: tpcds_partitioned_parquet_snap.item.i_item_id ASC NULLS LAST, tpcds_partitioned_parquet_snap.item.i_item_desc ASC NULLS LAST, tpcds_partitioned_parquet_snap.store.s_state ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=452.60KB mem-reservation=0B thread-reservation=0
+|  mem-estimate=472.52KB mem-reservation=0B thread-reservation=0
 |  tuple-ids=18 row-size=227B cardinality=100 cost=70
 |  in pipelines: 19(GETNEXT)
 |

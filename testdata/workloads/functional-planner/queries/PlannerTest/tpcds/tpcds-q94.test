@@ -209,7 +209,7 @@ Per-Host Resources: mem-estimate=19.96MB mem-reservation=7.75MB thread-reservati
 |  in pipelines: 04(GETNEXT), 05(OPEN)
 |
 |--20:EXCHANGE [HASH(wr1.wr_order_number)]
-|  |  mem-estimate=572.65KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=292.32KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=6 row-size=8B cardinality=71.76K
 |  |  in pipelines: 05(GETNEXT)
 |  |
@@ -249,7 +249,7 @@ Per-Host Resources: mem-estimate=19.96MB mem-reservation=7.75MB thread-reservati
 |  |  in pipelines: 00(GETNEXT), 01(OPEN)
 |  |
 |  |--17:EXCHANGE [HASH(d_date_sk)]
-|  |  |  mem-estimate=215.48KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=122.74KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=1 row-size=26B cardinality=7.30K
 |  |  |  in pipelines: 01(GETNEXT)
 |  |  |
@@ -408,14 +408,14 @@ Per-Instance Resources: mem-estimate=14.15MB mem-reservation=1.94MB thread-reser
 |  in pipelines: 04(GETNEXT), 05(OPEN)
 |
 |--F09:PLAN FRAGMENT [HASH(ws1.ws_order_number)] hosts=2 instances=2
-|  |  Per-Instance Resources: mem-estimate=3.43MB mem-reservation=2.88MB thread-reservation=1
+|  |  Per-Instance Resources: mem-estimate=3.16MB mem-reservation=2.88MB thread-reservation=1
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
 |  |  build expressions: wr1.wr_order_number
 |  |  mem-estimate=2.88MB mem-reservation=2.88MB spill-buffer=128.00KB thread-reservation=0
 |  |
 |  20:EXCHANGE [HASH(wr1.wr_order_number)]
-|  |  mem-estimate=572.65KB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=292.32KB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=6 row-size=8B cardinality=71.76K
 |  |  in pipelines: 05(GETNEXT)
 |  |
@@ -463,7 +463,7 @@ Per-Instance Resources: mem-estimate=14.15MB mem-reservation=1.94MB thread-reser
 |  |  in pipelines: 00(GETNEXT), 01(OPEN)
 |  |
 |  |--F11:PLAN FRAGMENT [HASH(ws1.ws_ship_date_sk)] hosts=2 instances=2
-|  |  |  Per-Instance Resources: mem-estimate=3.15MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
+|  |  |  Per-Instance Resources: mem-estimate=3.06MB mem-reservation=2.94MB thread-reservation=1 runtime-filters-memory=1.00MB
 |  |  JOIN BUILD
 |  |  |  join-table-id=02 plan-id=03 cohort-id=02
 |  |  |  build expressions: d_date_sk
@@ -471,7 +471,7 @@ Per-Instance Resources: mem-estimate=14.15MB mem-reservation=1.94MB thread-reser
 |  |  |  mem-estimate=1.94MB mem-reservation=1.94MB spill-buffer=64.00KB thread-reservation=0
 |  |  |
 |  |  17:EXCHANGE [HASH(d_date_sk)]
-|  |  |  mem-estimate=215.48KB mem-reservation=0B thread-reservation=0
+|  |  |  mem-estimate=122.74KB mem-reservation=0B thread-reservation=0
 |  |  |  tuple-ids=1 row-size=26B cardinality=7.30K
 |  |  |  in pipelines: 01(GETNEXT)
 |  |  |

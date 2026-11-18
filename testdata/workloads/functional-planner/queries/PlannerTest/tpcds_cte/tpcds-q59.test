@@ -290,7 +290,7 @@ PLAN-ROOT SINK
    in pipelines: 06(GETNEXT)
 ---- DISTRIBUTEDPLAN
 Max Per-Host Resource Reservation: Memory=978.54MB Threads=83
-Per-Host Resource Estimates: Memory=12.65GB
+Per-Host Resource Estimates: Memory=12.59GB
 ImpalaSequence
   ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], dir0=[ASC], dir1=[ASC], dir2=[ASC], fetch=[100:TINYINT])
     ImpalaProjectRel(S_STORE_NAME1=[$9], S_STORE_ID1=[$8], D_WEEK_SEQ1=[$0], EXPR$3=[/($1, $13)], EXPR$4=[/($2, $14)], EXPR$5=[/($3, $15)], EXPR$6=[/($4, $16)], EXPR$7=[/($5, $17)], EXPR$8=[/($6, $18)], EXPR$9=[/($7, $19)])
@@ -328,7 +328,7 @@ ImpalaSequence
             ImpalaProjectRel(d_date_sk=[$0], d_week_seq=[$4], d_day_name=[$14])
               ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F07:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=7.16MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=7.18MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1079] cpu-comparison-result=393 [max(1 (self) vs 393 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: s_store_name, s_store_id, D_WEEK_SEQ, divide(SUN_SALES, SUN_SALES), divide(MON_SALES, MON_SALES), divide(TUE_SALES, TUE_SALES), divide(WED_SALES, WED_SALES), divide(THU_SALES, THU_SALES), divide(FRI_SALES, FRI_SALES), divide(SAT_SALES, SAT_SALES)
@@ -337,7 +337,7 @@ PLAN-ROOT SINK
 24:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: s_store_name ASC NULLS LAST, s_store_id ASC NULLS LAST, D_WEEK_SEQ ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=3.16MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=3.18MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=272B cardinality=100 cost=79
 |  in pipelines: 17(GETNEXT)
 |
@@ -359,7 +359,7 @@ max-parallelism=68410 segment-costs=[684057383222, 743] cpu-comparison-result=39
 |  in pipelines: 27(GETNEXT), 27(OPEN)
 |
 |--F11:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.store_0.s_store_sk,D_WEEK_SEQ)] hosts=10 instances=120
-|  |  Per-Instance Resources: mem-estimate=36.44MB mem-reservation=10.50MB thread-reservation=1 runtime-filters-memory=2.00MB
+|  |  Per-Instance Resources: mem-estimate=31.29MB mem-reservation=10.50MB thread-reservation=1 runtime-filters-memory=2.00MB
 |  |  max-parallelism=68410 segment-costs=[8284345] cpu-comparison-result=240 [max(240 (self) vs 131 (sum children))]
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
@@ -368,7 +368,7 @@ max-parallelism=68410 segment-costs=[684057383222, 743] cpu-comparison-result=39
 |  |  mem-estimate=8.50MB mem-reservation=8.50MB spill-buffer=512.00KB thread-reservation=0 cost=4770165
 |  |
 |  23:EXCHANGE [HASH(SS_STORE_SK,subtract(D_WEEK_SEQ, 52))]
-|  |  mem-estimate=25.94MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=20.79MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=12,13 row-size=128B cardinality=4.77M cost=3514180
 |  |  in pipelines: 27(GETNEXT)
 |  |
@@ -806,7 +806,7 @@ max-parallelism=1823 segment-costs=[23016709757, 6873521098] cpu-comparison-resu
    in pipelines: 02(GETNEXT)
 ---- PARALLELPLANS
 Max Per-Host Resource Reservation: Memory=978.54MB Threads=83
-Per-Host Resource Estimates: Memory=12.65GB
+Per-Host Resource Estimates: Memory=12.59GB
 ImpalaSequence
   ImpalaSortRel(sort0=[$0], sort1=[$1], sort2=[$2], dir0=[ASC], dir1=[ASC], dir2=[ASC], fetch=[100:TINYINT])
     ImpalaProjectRel(S_STORE_NAME1=[$9], S_STORE_ID1=[$8], D_WEEK_SEQ1=[$0], EXPR$3=[/($1, $13)], EXPR$4=[/($2, $14)], EXPR$5=[/($3, $15)], EXPR$6=[/($4, $16)], EXPR$7=[/($5, $17)], EXPR$8=[/($6, $18)], EXPR$9=[/($7, $19)])
@@ -844,7 +844,7 @@ ImpalaSequence
             ImpalaProjectRel(d_date_sk=[$0], d_week_seq=[$4], d_day_name=[$14])
               ImpalaHdfsScanRel(table=[[tpcds_partitioned_parquet_snap, date_dim]])
 F07:PLAN FRAGMENT [UNPARTITIONED] hosts=1 instances=1
-|  Per-Instance Resources: mem-estimate=7.16MB mem-reservation=4.00MB thread-reservation=1
+|  Per-Instance Resources: mem-estimate=7.18MB mem-reservation=4.00MB thread-reservation=1
 |  max-parallelism=1 segment-costs=[1079] cpu-comparison-result=393 [max(1 (self) vs 393 (sum children))]
 PLAN-ROOT SINK
 |  output exprs: s_store_name, s_store_id, D_WEEK_SEQ, divide(SUN_SALES, SUN_SALES), divide(MON_SALES, MON_SALES), divide(TUE_SALES, TUE_SALES), divide(WED_SALES, WED_SALES), divide(THU_SALES, THU_SALES), divide(FRI_SALES, FRI_SALES), divide(SAT_SALES, SAT_SALES)
@@ -853,7 +853,7 @@ PLAN-ROOT SINK
 24:MERGING-EXCHANGE [UNPARTITIONED]
 |  order by: s_store_name ASC NULLS LAST, s_store_id ASC NULLS LAST, D_WEEK_SEQ ASC NULLS LAST
 |  limit: 100
-|  mem-estimate=3.16MB mem-reservation=0B thread-reservation=0
+|  mem-estimate=3.18MB mem-reservation=0B thread-reservation=0
 |  tuple-ids=15 row-size=272B cardinality=100 cost=79
 |  in pipelines: 17(GETNEXT)
 |
@@ -875,7 +875,7 @@ max-parallelism=68410 segment-costs=[684057383222, 743] cpu-comparison-result=39
 |  in pipelines: 27(GETNEXT), 27(OPEN)
 |
 |--F11:PLAN FRAGMENT [HASH(tpcds_partitioned_parquet_snap.store_0.s_store_sk,D_WEEK_SEQ)] hosts=10 instances=120
-|  |  Per-Instance Resources: mem-estimate=36.44MB mem-reservation=10.50MB thread-reservation=1 runtime-filters-memory=2.00MB
+|  |  Per-Instance Resources: mem-estimate=31.29MB mem-reservation=10.50MB thread-reservation=1 runtime-filters-memory=2.00MB
 |  |  max-parallelism=68410 segment-costs=[8284345] cpu-comparison-result=240 [max(240 (self) vs 131 (sum children))]
 |  JOIN BUILD
 |  |  join-table-id=00 plan-id=01 cohort-id=01
@@ -884,7 +884,7 @@ max-parallelism=68410 segment-costs=[684057383222, 743] cpu-comparison-result=39
 |  |  mem-estimate=8.50MB mem-reservation=8.50MB spill-buffer=512.00KB thread-reservation=0 cost=4770165
 |  |
 |  23:EXCHANGE [HASH(SS_STORE_SK,subtract(D_WEEK_SEQ, 52))]
-|  |  mem-estimate=25.94MB mem-reservation=0B thread-reservation=0
+|  |  mem-estimate=20.79MB mem-reservation=0B thread-reservation=0
 |  |  tuple-ids=12,13 row-size=128B cardinality=4.77M cost=3514180
 |  |  in pipelines: 27(GETNEXT)
 |  |
