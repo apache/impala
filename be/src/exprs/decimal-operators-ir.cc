@@ -381,7 +381,13 @@ IR_ALWAYS_INLINE DecimalVal DecimalOperators::RoundDecimalNegativeScale(
     int output_precision, int output_scale, const DecimalRoundOp& op,
     int64_t rounding_scale) {
   DCHECK_GT(rounding_scale, 0);
+  // The early return below only holds for ROUND and TRUNCATE, not FLOOR/CEIL.
+  DCHECK(op == ROUND || op == TRUNCATE);
   if (val.is_null) return DecimalVal::null();
+
+  // The rounding position is beyond the digits of the output type, so the result is
+  // always zero. Also avoids overflowing the scale multiplier.
+  if (rounding_scale > output_precision) return DecimalVal(0);
 
   // 'result' holds the value prior to rounding.
   DecimalVal result;

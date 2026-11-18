@@ -3492,6 +3492,32 @@ dround(9.78, 1), dround(cast(9.78 as double), 1)
 DECIMAL,DOUBLE,DECIMAL,DOUBLE,DECIMAL,DOUBLE,DECIMAL,DOUBLE
 ====
 ---- QUERY
+# IMPALA-15719: a negative scale beyond the output precision always returns 0.
+# Covers the 4, 8 and 16 byte decimal paths, including negative values.
+select
+trunc(1234, -9), trunc(1234, -10),
+round(1234, -10),
+trunc(1234.567, -10),
+trunc(123456789, -19),
+trunc(cast(123456789012345 as decimal(15,0)), -19),
+trunc(cast(-123456789012345 as decimal(15,0)), -19),
+trunc(-1234, -10), round(-1234, -10),
+trunc(cast(99999999999999999999999999999999999999 as decimal(38,0)), -39)
+---- RESULTS
+0,0,0,0,0,0,0,0,0,0
+---- TYPES
+DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL,DECIMAL
+====
+---- QUERY
+# IMPALA-15719: valid negative scales are unaffected.
+select
+trunc(1234.567, -2), round(1250, -3), round(1500, -3)
+---- RESULTS
+1200,1000,2000
+---- TYPES
+DECIMAL,DECIMAL,DECIMAL
+====
+---- QUERY
 select trim(leading from '  x  ');
 ---- RESULTS
 'x  '
