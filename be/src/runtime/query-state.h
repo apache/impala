@@ -288,9 +288,7 @@ class QueryState {
   /// Called by a FragmentInstanceState thread to notify that it's done executing.
   void DoneExecuting() { discard_result(instances_finished_barrier_->Notify()); }
 
-  /// Called by a FragmentInstanceState thread to notify anyone waiting on
-  /// WaitForFinishOrTimeout() or waiting on WaitForFinish().
-  /// This function must be called after calling ErrorDuringExecute().
+  /// Unblocks execution waiters immediately after an execution error.
   void DoneRemainingExecuting() { instances_finished_barrier_->NotifyRemaining(); }
 
   /// Called to notify that an error was encountered during codegen. This is called by the
@@ -304,12 +302,10 @@ class QueryState {
   /// fragment instance to complete Prepare().
   void ErrorDuringPrepare(const Status& status, const TUniqueId& finst_id);
 
-  /// Called by a fragment instance thread to notify that it hit an error during Execute()
-  /// Updates the query status and records the failed instance ID if they're not set
-  /// already.
-  /// Caller must call DoneRemainingExecuting() after calling this function to notify
-  /// anyone waiting on WaitForFinishOrTimeout() or waiting on WaitForFinish().
-  void ErrorDuringExecute(const Status& status, const TUniqueId& finst_id);
+  /// Records an execution error and returns true if the caller should unblock all
+  /// execution waiters. For query-wide cancellation with no error recorded, returns
+  /// false so the caller counts only this instance's completion.
+  bool ErrorDuringExecute(const Status& status, const TUniqueId& finst_id);
 
   /// Get maximum reservation allowed for this query. MAX_INT64 means effectively
   /// unlimited.
@@ -360,6 +356,7 @@ class QueryState {
   /// test execution
   friend class RuntimeState;
   friend class TestEnv;
+  friend class QueryStateTest;
 
   /// Blocks until all fragment instances have finished executing or until one of them
   /// hits an error, or until 'timeout_ms' milliseconds has elapsed. Returns 'true' if
@@ -475,10 +472,9 @@ class QueryState {
   /// whether they hit an error or not.
   std::unique_ptr<CountingBarrier> instances_prepared_barrier_;
 
-  /// Barrier for the completion of all the fragment instances.
-  /// If the 'Status' is not OK due to an error during fragment instance execution, this
-  /// barrier is unblocked immediately. 'overall_status_' is set once this is unblocked
-  /// and so is 'failed_instance_id_' if an error is hit.
+  /// Barrier for the completion of all the fragment instances, including instances
+  /// closed by query-wide cancellation. Other execution errors unblock this barrier
+  /// immediately, with 'overall_status_' and 'failed_finstance_id_' set first.
   std::unique_ptr<CountingBarrier> instances_finished_barrier_;
 
   /// Map from instance id to its state (owned by obj_pool_), populated in

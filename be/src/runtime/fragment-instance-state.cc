@@ -142,10 +142,15 @@ done:
       // without error, or the "final" profile being sent with the 'done' flag as false.
 
       // Tell the managing 'QueryState' that we hit an error during execution.
-      query_state_->ErrorDuringExecute(status, instance_id());
+      bool unblock_waiters = query_state_->ErrorDuringExecute(status, instance_id());
 
       UpdateState(StateEvent::EXEC_END);
-      query_state_->DoneRemainingExecuting();
+      if (unblock_waiters) {
+        // Other instances may be waiting for data from the failed instance.
+        query_state_->DoneRemainingExecuting();
+      } else {
+        query_state_->DoneExecuting();
+      }
     }
   } else {
     UpdateState(StateEvent::EXEC_END);

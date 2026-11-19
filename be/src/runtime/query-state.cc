@@ -510,6 +510,12 @@ void QueryState::UpdateBackendExecState() {
         cur_state == BackendExecState::EXECUTING)
             << " Current State: " << BackendExecStateToString(cur_state)
             << " | Current Status: " << overall_status_.GetDetail();
+    if (cur_state == BackendExecState::EXECUTING && overall_status_.ok()
+        && IsCancelled()) {
+      // Requested cancellation counts each instance's completion normally. Publish
+      // CANCELLED only now, after the execution barrier has waited for every Close().
+      overall_status_ = Status::CANCELLED;
+    }
     if (overall_status_.IsCancelled()) {
       // Received cancellation - go to CANCELLED state.
       backend_exec_state_ = BackendExecState::CANCELLED;
@@ -850,14 +856,16 @@ void QueryState::ErrorDuringPrepare(const Status& status, const TUniqueId& finst
   discard_result(instances_prepared_barrier_->Notify());
 }
 
-void QueryState::ErrorDuringExecute(const Status& status, const TUniqueId& finst_id) {
-  {
-    unique_lock<SpinLock> l(status_lock_);
-    if (!HasErrorStatus()) {
-      overall_status_ = status;
-      failed_finstance_id_ = finst_id;
-    }
+bool QueryState::ErrorDuringExecute(const Status& status, const TUniqueId& finst_id) {
+  unique_lock<SpinLock> l(status_lock_);
+  // Keep OK until UpdateBackendExecState() finalizes the report so a periodic report
+  // doesn't mark the backend done while cancelled instances are still closing.
+  if (status.IsCancelled() && IsCancelled()) return !overall_status_.ok();
+  if (!HasErrorStatus()) {
+    overall_status_ = status;
+    failed_finstance_id_ = finst_id;
   }
+  return true;
 }
 
 Status QueryState::WaitForPrepare() {
