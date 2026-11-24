@@ -298,12 +298,12 @@ GEOMETRY nested in a complex type is not allowed in the select list of a top-lev
 # schema evolution, so the Iceberg API rejects it.
 ALTER TABLE iceberg_geom_tbl CHANGE COLUMN name name GEOMETRY
 ---- CATCH
-Cannot change column type: name: string -> geometry
+Cannot change column type: name: string -> geometry(OGC:CRS84)
 ====
 ---- QUERY
 ALTER TABLE iceberg_geom_tbl CHANGE COLUMN geom geom STRING
 ---- CATCH
-Cannot change column type: geom: geometry -> string
+Cannot change column type: geom: geometry(OGC:CRS84) -> string
 ====
 ---- QUERY
 CREATE TABLE iceberg_geom_alter (id INT, geom GEOMETRY) STORED AS ICEBERG
@@ -349,7 +349,7 @@ CREATE TABLE iceberg_geom_part (id INT, geom GEOMETRY)
 PARTITIONED BY SPEC (identity(geom))
 STORED AS ICEBERG TBLPROPERTIES('format-version'='3')
 ---- CATCH
-Invalid source type geometry for transform: identity
+Invalid source type geometry(OGC:CRS84) for transform: identity
 ====
 ---- QUERY
 # Row-level DML works on a table with a GEOMETRY column. UPDATE, MERGE and

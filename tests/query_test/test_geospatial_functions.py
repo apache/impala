@@ -196,8 +196,10 @@ class TestGeospatialFuctions(ImpalaTestSuite):
         "TBLPROPERTIES('format-version'='3')".format(fq_tbl))
     metadata_path = get_latest_metadata_path(self.client, unique_database, tbl)
     metadata = check_output(['hadoop', 'fs', '-cat', metadata_path]).decode('utf-8')
-    patched = metadata.replace('"geometry"', '"{0}"'.format(crs_type))
-    assert patched != metadata, metadata
+    # Iceberg writes the default CRS explicitly.
+    default_type = '"geometry(OGC:CRS84)"'
+    assert default_type in metadata, metadata
+    patched = metadata.replace(default_type, '"{0}"'.format(crs_type))
     local_path = os.path.join(str(tmpdir), 'patched.metadata.json')
     with open(local_path, 'w') as f:
       f.write(patched)

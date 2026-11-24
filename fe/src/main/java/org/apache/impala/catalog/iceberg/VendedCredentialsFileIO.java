@@ -287,7 +287,11 @@ public class VendedCredentialsFileIO implements FileIO, HadoopConfigurable,
       synchronized (this) {
         io = delegate_;
         if (io == null) {
-          io = new HadoopFileIO(conf_);
+          io = new HadoopFileIO();
+          // Share 'conf_', which may come from a custom serializeConfWith() serializer.
+          // Without a conf, HadoopFileIO falls back to a default Configuration.
+          SerializableSupplier<Configuration> conf = conf_;
+          if (conf != null) io.serializeConfWith(c -> conf);
           io.initialize(properties_);
           delegate_ = io;
         }

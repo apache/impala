@@ -36,8 +36,8 @@ under the License.
     <iceberg.parquet.version>1.16.0</iceberg.parquet.version>
     <!-- Keep these runtime versions in sync with iceberg-core's POM when updating
          APACHE_ICEBERG_VERSION in bin/impala-config.sh. -->
-    <iceberg.caffeine.version>2.9.3</iceberg.caffeine.version>
-    <iceberg.roaringbitmap.version>1.6.14</iceberg.roaringbitmap.version>
+    <iceberg.caffeine.version>3.2.4</iceberg.caffeine.version>
+    <iceberg.roaringbitmap.version>1.6.23</iceberg.roaringbitmap.version>
   </properties>
 
   <dependencies>
@@ -98,7 +98,7 @@ under the License.
     <dependency>
       <groupId>org.apache.avro</groupId>
       <artifactId>avro</artifactId>
-      <version>1.12.1</version>
+      <version>1.12.2</version>
       <optional>true</optional>
     </dependency>
     <!-- Runtime requirements of the bundled Iceberg classes. Keep these visible

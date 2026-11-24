@@ -113,6 +113,17 @@ public class VendedCredentialsFileIOTest {
     assertEquals(0, VendedCredentialsFileIO.cachedFileSystemCount());
   }
 
+  /** Without setConf(), the paths without credential use a default Configuration. */
+  @Test
+  public void testWithoutConf() throws IOException {
+    VendedCredentialsFileIO io = new VendedCredentialsFileIO();
+    io.initialize(Collections.emptyMap());
+    String path = writeFile(io, "no-conf", "content");
+    assertEquals(7, io.newInputFile(path).getLength());
+    io.deleteFile(path);
+    assertFalse(io.newInputFile(path).exists());
+  }
+
   /**
    * Iceberg's cleanup of the files of a failed commit (CatalogUtil.deleteFiles(), used
    * by BaseTransaction) deletes the files one by one through deleteFile().
