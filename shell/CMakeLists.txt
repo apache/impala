@@ -70,7 +70,6 @@ foreach(PYTHON_EXE IN LISTS PYTHON_EXES)
   # This upgrades pip in the virtualenv to make the behavior more consistent across
   # different distributions
   add_custom_target(${PYTHON_NAME}_venv
-    BYPRODUCTS "${VENV}"
     COMMAND "${CMAKE_SOURCE_DIR}/bin/cmake_aux/create_virtualenv.sh"
             "${PYTHON_EXE}" "${VENV}"
     COMMAND "${VENV}/bin/pip" install --cache-dir "${PIP_CACHE}" --upgrade pip
