@@ -1819,11 +1819,13 @@ void Scheduler::AssignmentCtx::GetRemoteExecutorCandidates(
   distinct_backends.reserve(num_candidates);
   // Generate multiple hashes of the file split by using the hash as a seed to a PRNG.
   // Note: The hash includes the partition path hash, the filename (relative to the
-  // partition directory), and the offset. The offset is used to allow very large files
-  // that have multiple splits to be spread across more executors.
+  // partition directory, or the absolute path if there is no relative one), and the
+  // offset. The offset is used to allow very large files that have multiple splits to be
+  // spread across more executors.
   uint32_t hash = static_cast<uint32_t>(hdfs_file_split->partition_path_hash);
-  hash = HashUtil::Hash(hdfs_file_split->relative_path.data(),
-      hdfs_file_split->relative_path.length(), hash);
+  const string& path = hdfs_file_split->relative_path.empty() ?
+      hdfs_file_split->absolute_path : hdfs_file_split->relative_path;
+  hash = HashUtil::Hash(path.data(), path.length(), hash);
   hash = HashUtil::Hash(&hdfs_file_split->offset, sizeof(hdfs_file_split->offset), hash);
   pcg32 prng(hash);
   // The function should return distinct executors, so it may need to do more hashes

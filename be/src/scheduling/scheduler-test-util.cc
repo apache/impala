@@ -48,6 +48,8 @@ std::ostream& operator<<(std::ostream& os, const BlockNamingPolicy& naming_polic
     os << "PARTITIONED_SINGLE_FILENAME"; break;
   case BlockNamingPolicy::PARTITIONED_UNIQUE_FILENAMES:
     os << "PARTITIONED_UNIQUE_FILENAMES"; break;
+  case BlockNamingPolicy::ABSOLUTE_PATHS:
+    os << "ABSOLUTE_PATHS"; break;
   default: os.setstate(std::ios_base::failbit);
   }
   return os;
@@ -336,10 +338,11 @@ void Plan::BuildTScanRangeLocationList(const TableName& table_name, const Block&
 
 void Plan::GetBlockPaths(const TableName& table_name, bool is_spec, int index,
     BlockNamingPolicy naming_policy, string* relative_path, int64_t* partition_id,
-    string* partition_path) {
+    string* partition_path, string* absolute_path) {
   // For debugging, it is useful to differentiate between Blocks and
   // FileSplitGeneratorSpecs.
   string spec_or_block = is_spec ? "_spec_" : "_block_";
+  absolute_path->clear();
 
   switch (naming_policy) {
   case BlockNamingPolicy::UNPARTITIONED:
@@ -373,6 +376,19 @@ void Plan::GetBlockPaths(const TableName& table_name, bool is_spec, int index,
     *partition_id = index;
     *partition_path = "/warehouse/" + table_name + "/part=" + std::to_string(index);
     break;
+  case BlockNamingPolicy::ABSOLUTE_PATHS:
+    // Iceberg tables have a single partition, and files outside the table location only
+    // have an absolute path. The relative path is empty and the absolute path
+    // incorporates the index.
+    // For example, such a table may contain two files with paths like:
+    // s3a://bucket/elsewhere/{table_name}/data/00000-0-data.parquet
+    // s3a://bucket/elsewhere/{table_name}/data/00001-0-data.parquet
+    *relative_path = "";
+    *partition_id = 0;
+    *partition_path = "/warehouse/" + table_name;
+    *absolute_path = "s3a://bucket/elsewhere/" + table_name + "/data/" + table_name
+        + spec_or_block + std::to_string(index);
+    break;
   default:
     DCHECK(false) << "Invalid naming_policy";
   }
@@ -389,8 +405,10 @@ void Plan::BuildScanRange(const TableName& table_name, const Block& block, int b
   // Consistent remote scheduling considers the partition_path_hash, relative_path,
   // and offset when scheduling blocks.
   string partition_path;
+  string absolute_path;
   GetBlockPaths(table_name, false, block_idx, naming_policy, &file_split.relative_path,
-      &file_split.partition_id, &partition_path);
+      &file_split.partition_id, &partition_path, &absolute_path);
+  if (!absolute_path.empty()) file_split.__set_absolute_path(absolute_path);
   file_split.partition_path_hash =
       static_cast<int32_t>(HashUtil::Hash(partition_path.data(),
           partition_path.length(), 0));
@@ -411,13 +429,17 @@ void Plan::BuildScanRangeSpec(const TableName& table_name,
   string relative_path;
   int64_t partition_id;
   string partition_path;
+  string absolute_path;
   GetBlockPaths(table_name, true, spec_idx, naming_policy, &relative_path,
-      &partition_id, &partition_path);
+      &partition_id, &partition_path, &absolute_path);
 
   flatbuffers::FlatBufferBuilder fb_builder;
   auto rel_path =
       fb_builder.CreateString(relative_path);
-  auto fb_file_desc = CreateFbFileDesc(fb_builder, rel_path, spec.length);
+  flatbuffers::Offset<flatbuffers::String> abs_path;
+  if (!absolute_path.empty()) abs_path = fb_builder.CreateString(absolute_path);
+  auto fb_file_desc = CreateFbFileDesc(
+      fb_builder, rel_path, spec.length, FbCompression_NONE, 0, 0, false, abs_path);
   fb_builder.Finish(fb_file_desc);
 
   string buffer(

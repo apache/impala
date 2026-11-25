@@ -45,7 +45,7 @@ class SchedulerTest : public testing::Test {
 
 static const vector<BlockNamingPolicy> BLOCK_NAMING_POLICIES(
     {BlockNamingPolicy::UNPARTITIONED, BlockNamingPolicy::PARTITIONED_SINGLE_FILENAME,
-     BlockNamingPolicy::PARTITIONED_UNIQUE_FILENAMES});
+     BlockNamingPolicy::PARTITIONED_UNIQUE_FILENAMES, BlockNamingPolicy::ABSOLUTE_PATHS});
 
 /// Smoke test to schedule a single table with a single scan range over a single host.
 TEST_F(SchedulerTest, SingleHostSingleFile) {

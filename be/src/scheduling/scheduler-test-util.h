@@ -95,12 +95,16 @@ enum class ReplicaPlacement {
 ///    unique, but the file name inside the partition is a single constant.
 ///  - PARTITIONED_UNIQUE_FILENAMES means that the partition paths, partition ids, and
 ///    the file names inside the partition.
+///  - ABSOLUTE_PATHS means that the partition paths and partition ids are constant, the
+///    relative paths are empty, and the absolute paths are unique. This models Iceberg
+///    files outside the table location.
 /// These policies are mostly irrelevent for single block tables or tables with local
 /// scheduling, so the default policy is UNPARTITIONED.
 enum class BlockNamingPolicy {
   UNPARTITIONED,
   PARTITIONED_SINGLE_FILENAME,
   PARTITIONED_UNIQUE_FILENAMES,
+  ABSOLUTE_PATHS,
 };
 std::ostream& operator<<(std::ostream& os, const BlockNamingPolicy& naming_policy);
 
@@ -343,7 +347,7 @@ class Plan {
   /// policy.
   void GetBlockPaths(const TableName& table_name, bool is_spec, int index,
       BlockNamingPolicy naming_policy, string* relative_path, int64_t* partition_id,
-      string* partition_path);
+      string* partition_path, string* absolute_path);
 
   /// Initializes a scan range for a Block.
   void BuildScanRange(
