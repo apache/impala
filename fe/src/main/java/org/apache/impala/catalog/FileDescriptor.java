@@ -246,7 +246,7 @@ public class FileDescriptor implements Comparable<FileDescriptor> {
 
   public ByteBuffer getPathAsByteBuffer() {
     ByteBuffer relativePath = fbFileDescriptor_.relativePathAsByteBuffer();
-    if (relativePath != null) return relativePath;
+    if (relativePath != null && relativePath.hasRemaining()) return relativePath;
     return fbFileDescriptor_.absolutePathAsByteBuffer();
   }
 
