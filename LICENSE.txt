@@ -202,7 +202,7 @@
 
 --------------------------------------------------------------------------------
 
-src/be/gutil (some portions): Apache 2.0, and 3-clause BSD
+be/src/gutil (some portions): Apache 2.0, and 3-clause BSD
 
 Some portions of this module are derived from code in the Chromium project,
 copyright (c) Google inc and (c) The Chromium Authors and licensed under the
@@ -234,7 +234,7 @@ Apache 2.0 License or the under the 3-clause BSD license:
 
 --------------------------------------------------------------------------------
 
-src/be/gutil/utf: licensed under the following terms:
+be/src/gutil/utf: licensed under the following terms:
 
   UTF-8 Library
 
@@ -251,7 +251,7 @@ src/be/gutil/utf: licensed under the following terms:
 
 --------------------------------------------------------------------------------
 
-src/be/gutil/valgrind.h: licensed under the following terms:
+be/src/gutil/valgrind.h: licensed under the following terms:
 
    This file is part of Valgrind, a dynamic binary instrumentation
    framework.
@@ -322,7 +322,7 @@ www/d3.v3.[min.]js: BSD 3-clause license
 
 --------------------------------------------------------------------------------
 
-www/dagre-d3-min.js: MIT license
+www/dagre-d3.min.js: MIT license
 
   Copyright (c) 2013 Chris Pettitt
 
@@ -398,7 +398,7 @@ DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Parts of be/src/runtime/string-search.h: Python Software License V2
-Parts of shell/impala_shell.py: Python Software License V2
+Parts of shell/impala_shell/impala_shell.py: Python Software License V2
 
   Copyright (c) 2001 - 2016 Python Software Foundation; All Rights Reserved
 
@@ -473,7 +473,6 @@ Parts of be/src/util/coding-util.cc: Boost Software License V1.0
 
 www/bootstrap/css/bootstrap*: MIT license
 www/bootstrap/js/bootstrap*: MIT license
-www/bootstrap/fonts/glyphicons-halflings*: MIT license
 tests/comparison/leopard/static/css/bootstrap*: MIT license
 tests/comparison/leopard/static/js/bootstrap*: MIT license
 tests/comparison/leopard/static/fonts/glyphicons-halflings*: MIT license
@@ -556,51 +555,6 @@ tests/comparison/leopard/static/js/highlight.pack.js: 3-clause BSD
 
 --------------------------------------------------------------------------------
 
-be/src/thirdparty/llvm: LLVM Release License
-
-University of Illinois/NCSA
-Open Source License
-
-Copyright (c) 2003-2017 University of Illinois at Urbana-Champaign.
-All rights reserved.
-
-Developed by:
-
-    LLVM Team
-
-    University of Illinois at Urbana-Champaign
-
-    http://llvm.org
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal with
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-
-    * Redistributions of source code must retain the above copyright notice,
-      this list of conditions and the following disclaimers.
-
-    * Redistributions in binary form must reproduce the above copyright notice,
-      this list of conditions and the following disclaimers in the
-      documentation and/or other materials provided with the distribution.
-
-    * Neither the names of the LLVM Team, University of Illinois at
-      Urbana-Champaign, nor the names of its contributors may be used to
-      endorse or promote products derived from this Software without specific
-      prior written permission.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
-CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
-SOFTWARE.
-
---------------------------------------------------------------------------------
-
 be/src/thirdparty/squeasel: MIT license
 
 Some portions Copyright (c) 2004-2013 Sergey Lyubka
@@ -628,7 +582,7 @@ THE SOFTWARE.
 
 be/src/thirdparty/mustache: Apache 2.0 license
 be/src/thirdparty/pcg-cpp-0.98: Apache 2.0 license
-be/src/expr/hll-bias.h: Apache 2.0 license
+be/src/exprs/hll-bias.h: Apache 2.0 license
 docs/css/dita-ot-doc.css: Apache 2.0 license
 docs/shared/header.xml: Apache 2.0 license
 
@@ -783,7 +737,7 @@ be/src/kudu/util/array_view.h: 3-clause BSD license with patent grant
 
 --------------------------------------------------------------------------------
 
-be/src/kudu/util/x509_check_host.*: OpenSSL software license:
+be/src/kudu/security/x509_check_host.*: OpenSSL software license:
 
   LICENSE ISSUES
   ==============
