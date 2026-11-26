@@ -16,7 +16,7 @@
 # specific language governing permissions and limitations
 # under the License.
 #
-# Usage: critique-gerrit-review.py [--dryrun]
+# Usage: critique-gerrit-review.py [--dryrun [--working-tree]]
 #
 # This script is meant to run on an jenkins.impala.io build slave and post back comments
 # to a code review. It does not need to run on all supported platforms so we use system
@@ -25,6 +25,8 @@
 # This script runs in the context of a source checkout. It posts comments for issues
 # introduced between HEAD^ and HEAD. It picks up metadata from environment variables
 # set by the jenkins gerrit trigger: GERRIT_CHANGE_NUMBER, GERRIT_PATCHSET_NUMBER, etc.
+# With --dryrun --working-tree, it checks the uncommitted changes instead, so that they
+# can be fixed before committing.
 #
 # It uses the gerrit ssh interface to post the review, connecting as
 # impala-public-jenkins.
@@ -161,11 +163,28 @@ def setup_virtualenv():
                                           f"{sys.version_info.minor}/site-packages/"))
 
 
+def diff_range(base_revision, revision):
+  """Arguments for 'git diff' that select the changes from 'base_revision' to
+  'revision', or to the working tree if 'revision' is None."""
+  if revision is None:
+    return [base_revision]
+  return ["{0}..{1}".format(base_revision, revision)]
+
+
+def read_file(revision, path):
+  """Returns the contents of 'path' at 'revision', or in the working tree if 'revision'
+  is None."""
+  if revision is None:
+    with open(path) as f:
+      return f.read()
+  return check_output(["git", "show", f"{revision}:{path}"], universal_newlines=True)
+
+
 def get_changed_java_paths(base_revision, revision):
   """Repository-relative .java paths in the commit range, added/copied/modified only."""
   out = check_output(
       ["git", "diff", "--diff-filter=ACM", "--name-only",
-       "{0}..{1}".format(base_revision, revision)], universal_newlines=True)
+       *diff_range(base_revision, revision)], universal_newlines=True)
   return [line for line in out.splitlines() if line.endswith(".java")]
 
 
@@ -246,8 +265,7 @@ def get_unused_import_comments(base_revision, revision):
   comments = defaultdict(list)
   for relpath in get_changed_java_paths(base_revision, revision):
     try:
-      file_body = check_output(
-          ["git", "show", f"{revision}:{relpath}"], universal_newlines=True)
+      file_body = read_file(revision, relpath)
     except Exception as e:
       print(f"Skipping unused-import check for {relpath}: {e}")
       continue
@@ -277,8 +295,9 @@ def get_flake8_comments(base_revision, revision):
   flake8_env["PATH"] = "{0}:{1}".format(VENV_BIN, flake8_env["PATH"])
 
   flake8_diff_proc = Popen(
-      [FLAKE8_DIFF_PATH, "--standard-flake8-output", "--color", "off", base_revision,
-       revision],
+      # With a single revision, flake8-diff compares it to the working tree.
+      [FLAKE8_DIFF_PATH, "--standard-flake8-output", "--color", "off", base_revision]
+      + ([revision] if revision is not None else []),
       stdin=PIPE, stdout=PIPE, stderr=PIPE, env=flake8_env, universal_newlines=True)
   stdout, stderr = flake8_diff_proc.communicate()
   # Ignore the return code since it will be non-zero if any violations are found. We want
@@ -325,7 +344,7 @@ def get_misc_comments(base_revision, revision, dryrun=False):
   #  @@ -128 +133,2 @@ if __name__ == "__main__":
   RANGE_RE = re.compile(r"^@@ -[0-9,]* \+([0-9]*).*$")
 
-  diff = check_output(["git", "diff", "-U0", "{0}..{1}".format(base_revision, revision)],
+  diff = check_output(["git", "diff", "-U0", *diff_range(base_revision, revision)],
       universal_newlines=True)
   curr_file = None
   check_source_file = False
@@ -458,11 +477,10 @@ def extract_thrift_defs_of_revision(revision, file_name):
   # Importing thrift_parser depends on pyparsing being installed in setup_virtualenv().
   from thrift_parser import extract_thrift_defs
   try:
-    contents = check_output(["git", "show", f"{revision}:{file_name}"],
-                            universal_newlines=True)
+    contents = read_file(revision, file_name)
   except Exception as e:
     # Usually it's due to file doesn't exist in that revision
-    print(f"Failed to read {file_name} of revision {revision}: {e}")
+    print(f"Failed to read {file_name} of revision {revision or 'working tree'}: {e}")
     return None, None
   return extract_thrift_defs(contents)
 
@@ -473,7 +491,7 @@ def get_catalog_compatibility_comments(base_revision, revision):
   comments = defaultdict(lambda: [])
 
   diff = check_output(
-      ["git", "diff", "--name-only", "{0}..{1}".format(base_revision, revision),
+      ["git", "diff", "--name-only", *diff_range(base_revision, revision),
        "--", "common/thrift/*.thrift"],
       universal_newlines=True)
   for curr_file in diff.splitlines():
@@ -493,7 +511,7 @@ def get_catalog_compatibility_comments(base_revision, revision):
 def get_flatbuffers_compatibility_comments(base_revision, revision):
   comments = defaultdict(lambda: [])
   diff = check_output(
-      ["git", "diff", "--numstat", "{0}..{1}".format(base_revision, revision),
+      ["git", "diff", "--numstat", *diff_range(base_revision, revision),
        "--", "common/fbs"],
       universal_newlines=True)
   for diff_line in diff.splitlines():
@@ -503,12 +521,15 @@ def get_flatbuffers_compatibility_comments(base_revision, revision):
   return comments
 
 
-def get_planner_tests_comments():
+def get_planner_tests_comments(working_tree=False):
   comments = defaultdict(lambda: [])
-  # First, check that testdata/ dir is clean.
+  # First, check that testdata/ dir is clean, as the check below overwrites it.
   diff = check_output(
       ["git", "diff", "--numstat", "--", "testdata"],
       universal_newlines=True)
+  if diff and working_tree:
+    print("Skipping the planner test check, as testdata/ has uncommitted changes")
+    return comments
   for diff_line in diff.splitlines():
     _, _, path = diff_line.split()
     comments[path].append(get_comment_input(UNCOMMITTED_CHANGE))
@@ -533,7 +554,7 @@ def get_planner_tests_comments():
 def get_eslint_comments(base_revision, revision):
   """Get comments based on JS code analysis and styling rules for
   all scripts present in the git commit 'revision'."""
-  filenames = check_output(["git", "diff", "{0}..{1}".format(base_revision, revision),
+  filenames = check_output(["git", "diff", *diff_range(base_revision, revision),
       "--name-only", "--", "*.js"], universal_newlines=True)
   filenames = filenames.strip().splitlines()
   comments = {}
@@ -600,16 +621,28 @@ if __name__ == "__main__":
                            "flake8-diff.")
   parser.add_argument("--base-revision",
                       help="The base revision to check. Defaults to the parent commit of"
-                           " revision")
+                           " revision, or to HEAD with --working-tree.")
+  parser.add_argument("--working-tree", action='store_true',
+                      help="Check the uncommitted changes, staged or not, instead of a "
+                           "commit. Requires --dryrun. New files are only checked once "
+                           "they are added with 'git add' or 'git add -N'.")
   args = parser.parse_args()
+  if args.working_tree and not args.dryrun:
+    parser.error("--working-tree requires --dryrun")
+  if args.working_tree and args.revision != parser.get_default("revision"):
+    parser.error("--working-tree cannot be used with --revision")
 
   setup_virtualenv()
-  revision = args.revision
-  base_revision = args.base_revision if args.base_revision else "{0}^".format(revision)
+  if args.working_tree:
+    revision = None
+    base_revision = args.base_revision if args.base_revision else "HEAD"
+  else:
+    revision = args.revision
+    base_revision = args.base_revision if args.base_revision else "{0}^".format(revision)
   comments = get_flake8_comments(base_revision, revision)
   merge_comments(comments, get_misc_comments(base_revision, revision, args.dryrun))
   merge_comments(comments, get_catalog_compatibility_comments(base_revision, revision))
-  merge_comments(comments, get_planner_tests_comments())
+  merge_comments(comments, get_planner_tests_comments(args.working_tree))
   merge_comments(comments, get_unused_import_comments(base_revision, revision))
   merge_comments(comments, get_eslint_comments(base_revision, revision))
   review_input = {"comments": comments}

@@ -236,14 +236,11 @@ Impala is divided into several components:
 
 ## Coding Standards
 
-- Most files have a hard 90-character line limit. Exclusions are in
-  `bin/jenkins/critique-gerrit-review.py` under `EXCLUDE_FILE_PATTERNS` and
-  `EXCLUDE_THRIFT_FILES`.
+- Lines MUST NOT exceed 90 characters, unless there is a good reason, for example a
+  long URL that would break if split.
 - When breaking long lines, SHOULD break at higher-level syntax boundaries and use
   clear continuation indentation.
 - Use 2 spaces, not tabs.
-- Remove trailing whitespace.
-- Blank lines must not contain spaces or tabs.
 - For C++ in `/be` (`*.h`, `*.cc`), use Google C++ Style Guide
   (https://google.github.io/styleguide/cppguide.html) with these exceptions:
   - Self-contained headers: inline functions MAY be placed in `.inline.h` files.
@@ -253,8 +250,15 @@ Impala is divided into several components:
   - Formatting is defined in `${IMPALA_HOME}/.clang-format`.
   - If-condition formatting: single-line `if` is allowed only when the full
     statement fits within 90 characters; otherwise use braces and a new line body.
+- For Python, follow PEP 8 with 2-space indentation and a 90-character line limit, as
+  configured in `setup.cfg`. When editing an existing file, follow its style.
 - Most new files must include the Apache 2.0 license header. Exceptions apply when
   comments are not allowed (for example Markdown and JSON files).
+- Before committing, SHOULD run
+  `python3 bin/jenkins/critique-gerrit-review.py --dryrun --working-tree`, which checks
+  the uncommitted changes like Gerrit checks an uploaded change. Fix what it finds,
+  unless there is a good reason not to, as above. New files are only checked once
+  added with `git add` or `git add -N`.
 
 ## Git Commit Message Standards
 
@@ -262,6 +266,8 @@ Impala is divided into several components:
   `<jira_id>` must match `IMPALA-\d{4,}` and correspond to a Jira from:
   https://issues.apache.org/jira/projects/IMPALA/issues/
 - Agents MUST NOT guess Jira IDs. Ask the user for the Jira ID when missing.
+- Wrap the subject and body at 72 characters, unless there is a good reason, for
+  example a long URL.
 - Commit messages MUST include an `Assisted-by:` trailer.
   If missing, ask whether to add it.
   If approved, append:
