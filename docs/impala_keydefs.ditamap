@@ -10634,6 +10634,7 @@ under the License.
 
 <!-- Pointers to changelog pages -->
   <keydef keys="release_notes_50" href="https://impala.apache.org/docs/release-notes-5.0.html" scope="external" format="html"/>
+  <keydef keys="changelog_50" href="https://impala.apache.org/docs/changelog-5.0.0.html" scope="external" format="html"/>
   <keydef keys="release_notes_40" href="https://impala.apache.org/docs/release-notes-4.0.html" scope="external" format="html"/>
   <keydef keys="changelog_40" href="https://impala.apache.org/docs/changelog-4.0.html" scope="external" format="html"/>
   <keydef keys="changelog_34" href="https://impala.apache.org/docs/changelog-3.4.html" scope="external" format="html"/>

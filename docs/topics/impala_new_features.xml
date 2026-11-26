@@ -48,6 +48,135 @@ under the License.
   <concept rev="5.0.0" id="new_features_500">
     <title>New Features in <keyword keyref="impala50"/></title>
     <conbody>
+      <p>
+        For the full list of new features and improvements in this release, see the
+        <xref keyref="release_notes_50">release notes</xref> and the
+        <xref keyref="changelog_50">changelog</xref> for <keyword keyref="impala50"/>. The
+        most important new features are listed below.
+      </p>
+      <section id="new_features_500_iceberg_v3">
+        <title>Iceberg V3 Tables</title>
+        <p>
+          Impala supports creating, reading, and modifying Iceberg V3 tables. Row-level
+          modifications use deletion vectors, row lineage is tracked, and
+          columns can have default values. See
+          <xref href="impala_iceberg.xml#iceberg_v3"/>.
+        </p>
+      </section>
+      <section id="new_features_500_iceberg_rest">
+        <title>Iceberg REST Catalogs</title>
+        <p>
+          Iceberg tables in one or more REST catalogs can be queried and modified, also
+          next to the tables of the Hive Metastore. See
+          <xref href="impala_iceberg_rest_catalog.xml"/>.
+        </p>
+      </section>
+      <section id="new_features_500_iceberg_maintenance">
+        <title>Iceberg Table Maintenance</title>
+        <p>
+          Orphan files can be removed with <codeph>ALTER TABLE ... EXECUTE
+          remove_orphan_files(...)</codeph>, and table metadata that refers to missing
+          data files can be repaired with <codeph>repair_metadata()</codeph>. The files of
+          selected partitions can be compacted with <codeph>OPTIMIZE TABLE ...
+          PARTITION</codeph>. See
+          <xref href="impala_iceberg.xml#iceberg_remove_orphan_files"/>,
+          <xref href="impala_iceberg.xml#iceberg_repair_metadata"/>, and
+          <xref href="impala_iceberg.xml#iceberg_optimize_partition"/>.
+        </p>
+      </section>
+      <section id="new_features_500_uuid_variant">
+        <title>UUID and VARIANT Data Types</title>
+        <p>
+          Read support is available for Iceberg <codeph>UUID</codeph> columns, and
+          Iceberg V3 <codeph>VARIANT</codeph> columns with the variant functions. See
+          <xref href="impala_uuid.xml"/> and <xref href="impala_variant.xml"/>.
+        </p>
+      </section>
+      <section id="new_features_500_paimon">
+        <title>Apache Paimon Tables</title>
+        <p>
+          Paimon tables can be created, dropped, and queried. See
+          <xref href="impala_paimon.xml"/>.
+        </p>
+      </section>
+      <section id="new_features_500_pivot">
+        <title>PIVOT and UNPIVOT Clauses</title>
+        <p>
+          Rows can be transposed to columns with the <codeph>PIVOT</codeph> clause, and
+          columns to rows with the <codeph>UNPIVOT</codeph> clause. See
+          <xref href="impala_pivot.xml"/> and <xref href="impala_unpivot.xml"/>.
+        </p>
+      </section>
+      <section id="new_features_500_ipv6">
+        <title>IPv6 for Clients and the Web UI</title>
+        <p>
+          The HiveServer2, HiveServer2 HTTP, and Beeswax ports accept IPv6 connections
+          when the <codeph>--external_interface</codeph> startup flag is set to an IPv6
+          address, and the Web UI when the <codeph>--webserver_interface</codeph> startup
+          flag is. To accept both IPv4 and IPv6 connections, set the flags to
+          <codeph>::</codeph>. Communication between the Impala daemons uses IPv4.
+        </p>
+      </section>
+      <section id="new_features_500_os">
+        <title>Supported Operating Systems</title>
+        <p>
+          Ubuntu 24.04, Rocky Linux 9, and RHEL 9 are supported. See
+          <xref href="impala_prereqs.xml#prereqs_os"/>.
+        </p>
+      </section>
+      <section id="new_features_500_tuple_cache">
+        <title>Intermediate Results Cache</title>
+        <p>
+          The locations of the intermediate results cache in a query plan can be chosen
+          by cost, and results above unions and broadcast joins can be cached. See
+          <xref href="impala_intermediate_results_cache.xml"/>.
+        </p>
+      </section>
+      <section id="new_features_500_event_processing">
+        <title>Hierarchical Metastore Event Processing</title>
+        <p>
+          Hive Metastore events are processed by several threads by default. See
+          <xref href="impala_metadata.xml#hierarchical_event_processing"/>.
+        </p>
+      </section>
+      <section id="new_features_500_hbo">
+        <title>History-Based Optimization</title>
+        <p>
+          Cardinalities measured in earlier runs of queries can be used for planning,
+          optionally shared through Redis or Valkey. This feature is experimental. See
+          <xref href="impala_history_based_optimization.xml"/>.
+        </p>
+      </section>
+      <section id="new_features_500_catalogd_failover">
+        <title>Warm Failover of the Catalog Service</title>
+        <p>
+          With catalog high availability, the standby <cmdname>catalogd</cmdname> can be
+          configured to keep its metadata cache when it becomes active. See
+          <xref href="impala_ha_catalog.xml#configuring_failover_behavior"/>.
+        </p>
+      </section>
+      <section id="new_features_500_oauth">
+        <title>OAuth Authentication</title>
+        <p>
+          Clients can authenticate with OAuth tokens, and several JWT and OAuth identity
+          providers can be configured. See <xref href="impala_oauth.xml"/>.
+        </p>
+      </section>
+      <section id="new_features_500_saml2">
+        <title>SAML2 Single Sign-On for the Web UI</title>
+        <p>
+          Users can log in to the Web UI with SAML2 single sign-on. See
+          <xref href="impala_security_webui.xml#webui_saml2"/>.
+        </p>
+      </section>
+      <section id="new_features_500_otel">
+        <title>OpenTelemetry Tracing</title>
+        <p>
+          Queries, including DML and DDL statements, can be traced with OpenTelemetry,
+          with a span for each query phase. See
+          <xref href="impala_opentelemetry_support.xml"/>.
+        </p>
+      </section>
       <section id="new_features_500_udf">
         <title>Native UDF Interface</title>
         <p>
