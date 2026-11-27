@@ -102,10 +102,10 @@ def get_package_info(pkg_name, pkg_version, is_canceled=None):
       ["wget", "-q", "-O", "-", url], universal_newlines=True)
   regex = r'<a .*?href=\".*?packages/(.*?)#(.*?)=(.*?)\".*?>(.*?)<\/a>'
   for match in re.finditer(regex, pkg_info, flags=re.DOTALL):
-    path = match.group(1)
-    hash_algorithm = match.group(2)
-    digest = match.group(3)
-    file_name = match.group(4)
+    path = match.group(1).strip()
+    hash_algorithm = match.group(2).strip()
+    digest = match.group(3).strip()
+    file_name = match.group(4).strip()
     # Make sure that we consider only non Wheel archives, because those are not supported.
     if (file_name.endswith('-{0}.tar.gz'.format(pkg_version))
         or file_name.endswith('-{0}.tar.bz2'.format(pkg_version))
