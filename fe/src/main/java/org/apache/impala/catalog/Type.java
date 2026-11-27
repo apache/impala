@@ -188,6 +188,13 @@ public abstract class Type {
   public final String toSql() { return toSql(0); }
 
   /**
+   * Returns the SQL name of the type, which is used e.g. in function signatures and error
+   * messages. ScalarType overrides it.
+   */
+  @Override
+  public String toString() { return toSql(); }
+
+  /**
    * Type string stored in the Hive Metastore for table columns. HMS does not support all
    * Impala types, so those are mapped to compatible HMS types while Impala keeps the
    * native type from Iceberg metadata: UUID -> 'string', VARIANT -> struct<..> (see the
