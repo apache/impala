@@ -585,6 +585,18 @@ class HdfsParquetScanner : public HdfsColumnarScanner {
   /// scratch batch, as if the row batch were full. Only used by tests.
   bool late_materialization_debug_at_capacity_ = false;
 
+#ifndef NDEBUG
+  /// Set once the PARQUET_COLLECTION_IN_PARTIAL_SCRATCH_BATCH debug action has been
+  /// evaluated by AssembleCollection(). The action runs at most once per scanner. Only
+  /// used by tests.
+  bool debug_partial_scratch_collection_done_ = false;
+#endif
+
+  /// Returns false if AssembleCollection() should stop: the scan reached its limit, or it
+  /// was cancelled, in which case 'parse_status_' is set to CANCELLED_INTERNALLY so the
+  /// scanner stops instead of skipping the rest of the row group.
+  bool KeepAssemblingCollection();
+
   /// In late Materializing, we try to materialize only the portition of a batch that
   /// survive after filtering and call it micro batch. This represents a micro batch
   /// that spans entire batch of length 'scratch_batch_->capacity'.

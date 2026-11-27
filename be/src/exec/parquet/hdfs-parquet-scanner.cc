@@ -528,6 +528,7 @@ Status HdfsParquetScanner::GetNextInternal(RowBatch* row_batch) {
 
   // Transfer remaining tuples from the scratch batch.
   if (!scratch_batch_->AtEnd()) {
+    DCHECK(scratch_batch_->tuple_mem != nullptr);
     assemble_rows_timer_.Start();
     int num_row_to_commit = TransferScratchTuples(row_batch);
     assemble_rows_timer_.Stop();
@@ -2678,6 +2679,14 @@ Status HdfsParquetScanner::CommitRows(RowBatch* dst_batch, int num_rows) {
   return Status::OK();
 }
 
+bool HdfsParquetScanner::KeepAssemblingCollection() {
+  if (UNLIKELY(context_->cancelled())) {
+    parse_status_.MergeStatus(Status::CancelledInternal("Parquet scanner"));
+    return false;
+  }
+  return !scan_node_->ReachedLimitShared();
+}
+
 bool HdfsParquetScanner::AssembleCollection(
     const vector<ParquetColumnReader*>& column_readers, int new_collection_rep_level,
     CollectionValueBuilder* coll_value_builder) {
@@ -2691,7 +2700,22 @@ bool HdfsParquetScanner::AssembleCollection(
       conjunct_evals_map_[tuple_desc->id()];
 
   int64_t rows_read = 0;
-  bool continue_execution = !scan_node_->ReachedLimitShared() && !context_->cancelled();
+#ifndef NDEBUG
+  // Test hook for the window where FilterScratchBatch() filled the output batch before
+  // the end of the scratch batch (0 < tuple_idx < num_tuples), so the non-filter
+  // readers, including collections, are now materializing the complete scratch batch.
+  // Only the late materialization path gets here in that state. 'FAIL' returns false
+  // with an OK 'parse_status_', like a cancelled scan did before IMPALA-15902;
+  // 'SLEEP@ms' keeps the scanner in this window so that a cancellation can arrive.
+  if (UNLIKELY(!debug_partial_scratch_collection_done_ && scratch_batch_->tuple_idx > 0
+          && !scratch_batch_->AtEnd())) {
+    debug_partial_scratch_collection_done_ = true;
+    Status status = DebugAction(
+        state_->query_options(), "PARQUET_COLLECTION_IN_PARTIAL_SCRATCH_BATCH");
+    if (!status.ok()) return false;
+  }
+#endif
+  bool continue_execution = KeepAssemblingCollection();
   // Note that this will be set to true at the end of the row group or the end of the
   // current collection (if applicable).
   bool end_of_collection = column_readers[0]->rep_level() == -1;
@@ -2745,7 +2769,7 @@ bool HdfsParquetScanner::AssembleCollection(
 
     rows_read += row_idx;
     coll_value_builder->CommitTuples(num_to_commit);
-    continue_execution &= !scan_node_->ReachedLimitShared() && !context_->cancelled();
+    continue_execution = continue_execution && KeepAssemblingCollection();
   }
   coll_items_read_counter_ += rows_read;
   if (end_of_collection) {

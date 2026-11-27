@@ -124,6 +124,12 @@ struct ScratchTupleBatch {
       dst_pool->AcquireData(&aux_mem_pool, false);
     }
     tuple_mem = nullptr;
+    // The tuples lived in 'tuple_mem', so none are left to transfer. Keeping
+    // 'tuple_idx' < 'num_tuples' would make the next TransferScratchTuples() read
+    // tuples at 'nullptr + tuple_idx * tuple_byte_size'.
+    tuple_idx = 0;
+    num_tuples = 0;
+    num_tuples_transferred = 0;
   }
 
   /// Finalize transfer of 'num_to_commit' tuples to 'dst_batch' and transfer memory to
