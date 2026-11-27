@@ -257,6 +257,7 @@ public class OptimizeStmt extends DmlStatementBase {
     }
     FeIcebergTable iceTable = (FeIcebergTable) table_;
     Analyzer.ensureTableWriteSupported(iceTable, true);
+    IcebergUtil.validateNoUuidColumnsForRewrite(iceTable);
     IcebergUtil.validateIcebergTableForInsert(iceTable);
     IcebergUtil.warnIfInvalidParquetBloomFilterProperties(iceTable, analyzer);
 

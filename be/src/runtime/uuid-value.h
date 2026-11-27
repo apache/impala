@@ -18,6 +18,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <cstring>
 
 #include "common/logging.h"
@@ -29,9 +30,20 @@ class UuidValue {
  public:
   static constexpr int BYTE_SIZE = 16;
 
+  /// Returns a pointer to the 16 raw bytes in their stored (big-endian) order.
+  const uint8_t* Ptr() const { return bytes_.data(); }
+
+  bool operator==(const UuidValue& other) const { return bytes_ == other.bytes_; }
+  bool operator<(const UuidValue& other) const { return Compare(other) < 0; }
+  bool operator>(const UuidValue& other) const { return Compare(other) > 0; }
+
   void Assign(const void* src, int len) {
     DCHECK_EQ(len, BYTE_SIZE);
     memcpy(bytes_.data(), src, BYTE_SIZE);
+  }
+
+  int Compare(const UuidValue& other) const {
+    return memcmp(bytes_.data(), other.bytes_.data(), BYTE_SIZE);
   }
 
  private:

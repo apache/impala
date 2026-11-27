@@ -172,6 +172,9 @@ class ParquetPlainEncoder {
         return 12;
       case TYPE_DECIMAL:
         return DecimalSize(t);
+      case TYPE_UUID:
+        // Stored as FIXED_LEN_BYTE_ARRAY(16).
+        return UuidValue::BYTE_SIZE;
       case TYPE_NULL:
       case TYPE_BOOLEAN: // These types are not plain encoded.
       default:

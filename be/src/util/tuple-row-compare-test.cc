@@ -24,6 +24,7 @@
 #include "runtime/timestamp-value.inline.h"
 #include "runtime/tuple-row.h"
 #include "runtime/types.h"
+#include "runtime/uuid-value.h"
 #include "testutil/gtest-util.h"
 #include "util/tuple-row-compare.h"
 
@@ -810,5 +811,25 @@ TEST_F(TupleRowCompareTest, VarcharTest) {
   EXPECT_EQ(VarcharVarchar16ByteTest("zz", "ydz", "a", "caaa"), 1);
 }
 
-} //namespace impala
+// UUIDs are compared as unsigned big-endian bytes, so a first byte of 0x80 sorts after
+// 0x7f. The INT column is equal on both sides, so the UUID column decides the order.
+TEST_F(TupleRowCompareTest, UuidZOrderTest) {
+  CreateComperator(ColumnType(TYPE_INT), ColumnType::CreateUuidType());
+  // Builds a UUID whose first and last bytes are set and whose other bytes are zero.
+  auto make_uuid = [](uint8_t first, uint8_t last) {
+    uint8_t bytes[UuidValue::BYTE_SIZE] = {};
+    bytes[0] = first;
+    bytes[UuidValue::BYTE_SIZE - 1] = last;
+    UuidValue uuid{};
+    uuid.Assign(bytes, UuidValue::BYTE_SIZE);
+    return uuid;
+  };
+  UuidValue low = make_uuid(0x7f, 0xff);
+  UuidValue high = make_uuid(0x80, 0x00);
+  EXPECT_EQ(comperator_->Compare(CreateTupleRow(0, low), CreateTupleRow(0, high)), -1);
+  EXPECT_EQ(comperator_->Compare(CreateTupleRow(0, high), CreateTupleRow(0, low)), 1);
+  EXPECT_EQ(comperator_->Compare(CreateTupleRow(0, high), CreateTupleRow(0, high)), 0);
+  comperator_->Close(runtime_state_);
+}
 
+} //namespace impala

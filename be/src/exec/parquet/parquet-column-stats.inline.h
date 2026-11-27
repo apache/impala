@@ -369,5 +369,12 @@ SERIALIZE_ICEBERG_DECIMAL_SINGLE_VALUE(Decimal4Value)
 SERIALIZE_ICEBERG_DECIMAL_SINGLE_VALUE(Decimal8Value)
 SERIALIZE_ICEBERG_DECIMAL_SINGLE_VALUE(Decimal16Value)
 
+// Serialize UUID values as their 16 raw bytes, which are already big-endian.
+template <>
+inline void ColumnStats<UuidValue>::SerializeIcebergSingleValue(
+    const UuidValue& v, std::string* out) {
+  out->assign(reinterpret_cast<const char*>(v.Ptr()), UuidValue::BYTE_SIZE);
+}
+
 } // end ns impala
 #endif

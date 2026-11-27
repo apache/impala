@@ -44,7 +44,7 @@ from tests.common.skip import SkipIf
 @CustomClusterTestSuite.with_args(cluster_size=3, run_trino=True)
 class TestIcebergTrinoInterop(CustomClusterTestSuite):
   """Impala <-> Trino interop tests for Iceberg V3 (INSERT, deletion-vector
-  DELETE/UPDATE/MERGE, column default values, UUID reads)."""
+  DELETE/UPDATE/MERGE, column default values, UUID reads and writes)."""
 
   @pytest.mark.execute_serially
   def test_insert(self, vector, unique_database):
@@ -67,8 +67,10 @@ class TestIcebergTrinoInterop(CustomClusterTestSuite):
                        use_db=unique_database)
 
   @pytest.mark.execute_serially
-  def test_uuid_read(self, vector, unique_database):
-    """Trino writes Iceberg Parquet and ORC UUID columns. Impala reads them back."""
+  def test_uuid_type(self, vector, unique_database):
+    """UUID columns in both directions. Trino writes Iceberg Parquet, ORC and Avro UUID
+    columns that Impala reads back. Impala writes Iceberg Parquet UUID columns (INSERT
+    and CTAS) that Trino reads back."""
     self.run_test_case('QueryTest/iceberg-trino-interop-uuid', vector,
                        use_db=unique_database)
 

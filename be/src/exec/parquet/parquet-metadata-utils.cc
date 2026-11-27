@@ -134,6 +134,15 @@ void SetDateLogicalType(parquet::SchemaElement* col_schema) {
   col_schema->__set_logicalType(logical_type);
 }
 
+/// Sets the type length and logical type in 'col_schema' to UUID.
+/// UUID has no converted type.
+void SetUuidLogicalType(parquet::SchemaElement* col_schema) {
+  col_schema->__set_type_length(UuidValue::BYTE_SIZE);
+  parquet::LogicalType logical_type;
+  logical_type.__set_UUID(parquet::UUIDType());
+  col_schema->__set_logicalType(logical_type);
+}
+
 /// Sets logical and converted types in 'col_schema' to UTF8.
 void SetUtf8ConvertedAndLogicalType(parquet::SchemaElement* col_schema) {
   col_schema->__set_converted_type(parquet::ConvertedType::UTF8);
@@ -262,8 +271,10 @@ const parquet::Type::type INTERNAL_TO_PARQUET_TYPES[] = {
   parquet::Type::BYTE_ARRAY,  // DateTime, NYI
   parquet::Type::BYTE_ARRAY,  // Binary NYI
   parquet::Type::FIXED_LEN_BYTE_ARRAY, // Decimal
-  parquet::Type::BYTE_ARRAY,  // VARCHAR(N)
   parquet::Type::BYTE_ARRAY,  // CHAR(N)
+  parquet::Type::BYTE_ARRAY,  // VARCHAR(N)
+  parquet::Type::BYTE_ARRAY,  // FIXED_UDA_INTERMEDIATE, never written to Parquet
+  parquet::Type::FIXED_LEN_BYTE_ARRAY, // UUID
 };
 
 const int INTERNAL_TO_PARQUET_TYPES_SIZE =
@@ -525,6 +536,9 @@ void ParquetMetadataUtils::FillSchemaElement(const ColumnType& col_type,
       break;
     case TYPE_DATE:
       SetDateLogicalType(col_schema);
+      break;
+    case TYPE_UUID:
+      SetUuidLogicalType(col_schema);
       break;
     case TYPE_BOOLEAN:
     case TYPE_FLOAT:

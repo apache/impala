@@ -28,6 +28,7 @@
 #include "runtime/string-buffer.h"
 #include "runtime/timestamp-value.h"
 #include "runtime/types.h"
+#include "runtime/uuid-value.h"
 
 #include "gen-cpp/parquet_types.h"
 
@@ -54,6 +55,9 @@ namespace impala {
 /// - Timestamps are compared by numerically comparing the points in time they represent.
 ///
 /// - Dates are compared by numerically comparing the days since epoch values.
+///
+/// - UUIDs (FIXED_LEN_BYTE_ARRAY(16) with the UUID logical type) are compared
+///   bytewise, unsigned.
 ///
 /// NULL values are not considered for min/max statistics, and if a column consists only
 /// of NULL values, then no min/max statistics are written.
@@ -195,7 +199,8 @@ class ColumnStats : public ColumnStatsBase {
         || std::is_same<Decimal4Value, T>::value
         || std::is_same<Decimal8Value, T>::value
         || std::is_same<Decimal16Value, T>::value
-        || std::is_same<DateValue, T>::value,
+        || std::is_same<DateValue, T>::value
+        || std::is_same<UuidValue, T>::value,
       T>::type;
 
  public:

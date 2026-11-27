@@ -61,6 +61,7 @@ class IcebergRowReader {
   inline static jclass double_cl_ = nullptr;
   inline static jclass char_sequence_cl_ = nullptr;
   inline static jclass byte_buffer_cl_ = nullptr;
+  inline static jclass uuid_cl_ = nullptr;
 
   /// Method references created with JniUtil.
   inline static jmethodID list_size_ = nullptr;
@@ -70,6 +71,8 @@ class IcebergRowReader {
   inline static jmethodID long_value_ = nullptr;
   inline static jmethodID float_value_ = nullptr;
   inline static jmethodID double_value_ = nullptr;
+  inline static jmethodID uuid_most_significant_bits_ = nullptr;
+  inline static jmethodID uuid_least_significant_bits_ = nullptr;
 
   /// The scan node that started this row reader.
   ScanNode* scan_node_;
@@ -106,6 +109,9 @@ class IcebergRowReader {
       RuntimeState* state) WARN_UNUSED_RESULT;
   /// Iceberg TimeStamp is parsed into TimestampValue.
   Status WriteTimeStampSlot(JNIEnv* env, const jobject &accessed_value, void* slot)
+      WARN_UNUSED_RESULT;
+  /// Iceberg UUID is a java.util.UUID. Its 16 bytes are written in big-endian order.
+  Status WriteUuidSlot(JNIEnv* env, const jobject &accessed_value, void* slot)
       WARN_UNUSED_RESULT;
   template <bool IS_BINARY>
   Status WriteStringOrBinarySlot(JNIEnv* env, const jobject &accessed_value, void* slot,

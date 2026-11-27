@@ -41,20 +41,6 @@ row_regex: .*uuid_col UUID
 STRING
 ====
 ---- QUERY
-# INSERT into Iceberg table with UUID column is blocked.
-INSERT INTO iceberg_uuid_test VALUES (10, '11111111-1111-1111-1111-111111111111', 'test')
----- CATCH
-Impala does not support writing UUID columns
-====
----- QUERY
-# CTAS with UUID column is blocked (write path not supported).
-CREATE TABLE uuid_ctas
-STORED AS ICEBERG
-AS SELECT * FROM iceberg_uuid_test
----- CATCH
-Impala does not support writing UUID columns
-====
----- QUERY
 # Iceberg UUID ORC read-path tests. ORC stores UUIDs as BINARY with the
 # iceberg.binary-type=UUID attribute.
 DESCRIBE FORMATTED iceberg_uuid_test_orc
@@ -802,27 +788,12 @@ SELECT CAST(CAST(uuid_col AS STRING) AS CHAR(36)) FROM iceberg_uuid_test WHERE i
 CHAR
 ====
 ---- QUERY
-# INSERT with an explicit UUID cast is still blocked on the write path.
-INSERT INTO iceberg_uuid_test
-VALUES (10, CAST('12345678-1234-5678-1234-567812345678' AS UUID), 'test')
----- CATCH
-Impala does not support writing UUID columns
-====
----- QUERY
 # CTAS producing UUID columns in Parquet is blocked (Iceberg-only type).
 CREATE TABLE uuid_cast_ctas_parquet
 STORED AS PARQUET
 AS SELECT CAST('12345678-1234-5678-1234-567812345678' AS UUID) AS u
 ---- CATCH
 UUID type is only supported for Iceberg tables
-====
----- QUERY
-# CTAS producing UUID columns in Iceberg is blocked on the write path.
-CREATE TABLE uuid_cast_ctas_iceberg
-STORED AS ICEBERG
-AS SELECT CAST('12345678-1234-5678-1234-567812345678' AS UUID) AS u
----- CATCH
-Impala does not support writing UUID columns
 ====
 ---- QUERY
 # UUID cannot be cast to non-string types.
@@ -1082,6 +1053,42 @@ SHOW CREATE TABLE iceberg_uuid_test_part
 row_regex: .*PARTITIONED BY SPEC.*uuid_identity.*BUCKET\(4. uuid_bucket\).*
 ---- TYPES
 STRING
+====
+---- QUERY
+# The partition struct of the files metadata table holds the identity UUID partition
+# values, which the manifests store as 16-byte binary.
+select `partition` from $DATABASE.iceberg_uuid_test_part.`files`
+order by `partition`.uuid_identity, `partition`.uuid_bucket_bucket
+---- RESULTS
+'{"uuid_identity":00000000-0000-0000-0000-000000000000,"uuid_bucket_bucket":0}'
+'{"uuid_identity":12345678-1234-5678-1234-567812345678,"uuid_bucket_bucket":1}'
+'{"uuid_identity":ffffffff-ffff-ffff-ffff-ffffffffffff,"uuid_bucket_bucket":2}'
+'{"uuid_identity":null,"uuid_bucket_bucket":null}'
+---- TYPES
+STRING
+====
+---- QUERY
+# The all_* metadata tables read the same partition values, including the delete files
+# table that has no rows here.
+select `partition`.uuid_identity from $DATABASE.iceberg_uuid_test_part.all_data_files
+order by 1
+---- RESULTS
+'00000000-0000-0000-0000-000000000000'
+'12345678-1234-5678-1234-567812345678'
+'ffffffff-ffff-ffff-ffff-ffffffffffff'
+'NULL'
+---- TYPES
+UUID
+---- HS2_TYPES
+STRING
+====
+---- QUERY
+select count(*) from $DATABASE.iceberg_uuid_test_part.all_delete_files
+where `partition`.uuid_identity is not null
+---- RESULTS
+0
+---- TYPES
+BIGINT
 ====
 ---- QUERY
 SELECT id FROM iceberg_uuid_test_part

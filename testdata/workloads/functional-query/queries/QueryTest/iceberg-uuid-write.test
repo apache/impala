@@ -1,0 +1,271 @@
+====
+---- QUERY
+# Iceberg UUID write path.
+#
+# Supported write paths:
+#   - INSERT and CTAS write UUID columns to Parquet data files as
+#     FIXED_LEN_BYTE_ARRAY(16) with the UUID logical type.
+#   - DELETE writes position delete files.
+#   - Unsigned row-group statistics pruning and Iceberg bounds on UUID columns.
+#   - A void partition transform on a UUID column.
+#
+# Unsupported write paths, rejected during analysis:
+#   - UPDATE, MERGE and OPTIMIZE, which rewrite data files.
+#   - Identity, bucket and other non-void partitions on a UUID column.
+#   - DEFAULT values on UUID columns.
+create table uuid_src (id int, name string, uuid_col uuid)
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_src values
+(1, 'alice', cast('12345678-1234-5678-1234-567812345678' as uuid)),
+(2, 'bob', cast('abcdefab-cdef-abcd-efab-cdefabcdefab' as uuid)),
+(3, 'zeros', cast('00000000-0000-0000-0000-000000000000' as uuid)),
+(4, 'null_uuid', cast(null as uuid)),
+(5, 'max', cast('ffffffff-ffff-ffff-ffff-ffffffffffff' as uuid));
+---- RUNTIME_PROFILE
+NumModifiedRows: 5
+====
+---- QUERY
+create table uuid_write (id int, uuid_col uuid, name string)
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+# Copy every row of the source table, including the NULL UUID.
+insert into uuid_write select id, uuid_col, name from uuid_src;
+---- RUNTIME_PROFILE
+NumModifiedRows: 5
+====
+---- QUERY
+# UUID values are written with an explicit CAST.
+insert into uuid_write values
+(10, cast('11111111-1111-1111-1111-111111111111' as uuid), 'test');
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+====
+---- QUERY
+select id, uuid_col, name from uuid_write order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,'NULL','null_uuid'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','max'
+10,'11111111-1111-1111-1111-111111111111','test'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- QUERY
+# Raw STRING values are not implicitly converted to UUID.
+insert into uuid_write values (11, '22222222-2222-2222-2222-222222222222', 'string');
+---- CATCH
+is not compatible with column 'uuid_col' (type: UUID)
+====
+---- QUERY
+# UPDATE, MERGE and OPTIMIZE rewrite data files, so they are still rejected.
+update uuid_write set name = 'updated' where id = 1;
+---- CATCH
+Impala does not support writing UUID columns
+====
+---- QUERY
+merge into uuid_write using (select 1 id) source on uuid_write.id = source.id
+when matched then delete;
+---- CATCH
+Impala does not support writing UUID columns
+====
+---- QUERY
+optimize table uuid_write;
+---- CATCH
+Impala does not support writing UUID columns
+====
+---- QUERY
+# DELETE only writes position deletes, so it is allowed.
+delete from uuid_write where id = 10;
+---- RUNTIME_PROFILE
+NumDeletedRows: 1
+====
+---- QUERY
+select id, uuid_col, name from uuid_write order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,'NULL','null_uuid'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','max'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- QUERY
+# CTAS from an Iceberg table with UUID columns.
+create table uuid_ctas stored as iceberg
+as select id, uuid_col, name from uuid_write where id < 5;
+---- RESULTS
+'Inserted 4 row(s)'
+====
+---- QUERY
+select id, uuid_col, name from uuid_ctas order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,'NULL','null_uuid'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- QUERY
+# Partitioned writes on UUID source columns are rejected.
+create table uuid_part_identity (id int, uuid_col uuid)
+partitioned by spec (uuid_col)
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_part_identity values
+(1, cast('12345678-1234-5678-1234-567812345678' as uuid));
+---- CATCH
+with a partition on UUID column 'uuid_col'
+====
+---- QUERY
+# CTAS with a partition on a UUID column is rejected, like CREATE TABLE and INSERT.
+create table uuid_part_ctas
+partitioned by spec (uuid_col)
+stored as iceberg
+as select id, uuid_col from uuid_src;
+---- CATCH
+with a partition on UUID column 'uuid_col'
+====
+---- QUERY
+create table uuid_part_bucket (id int, uuid_col uuid)
+partitioned by spec (bucket(4, uuid_col))
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_part_bucket values
+(1, cast('12345678-1234-5678-1234-567812345678' as uuid));
+---- CATCH
+with a partition on UUID column 'uuid_col'
+====
+---- QUERY
+# A void transform writes no partition value, so the write is allowed.
+create table uuid_part_void (id int, uuid_col uuid)
+partitioned by spec (void(uuid_col))
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_part_void values
+(1, cast('12345678-1234-5678-1234-567812345678' as uuid));
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+====
+---- QUERY
+# A DEFAULT on a UUID column is rejected at analysis time.
+create table uuid_default (
+  id int,
+  uuid_col uuid default cast('12345678-1234-5678-1234-567812345678' as uuid)
+)
+stored as iceberg
+tblproperties('format-version'='3');
+---- CATCH
+Default values are not supported for type: UUID
+====
+---- QUERY
+# A STRING DEFAULT is rejected for a UUID column. The DEFAULT must be UUID-typed.
+create table uuid_default_str (id int, uuid_col uuid default '12345678-1234-5678-1234-567812345678')
+stored as iceberg;
+---- CATCH
+is not compatible with column 'uuid_col' (type: UUID)
+====
+---- QUERY
+# UUIDs are compared as unsigned bytes in row-group statistics. The only data file holds
+# 7fff... and 8000..., so its min/max straddle 0x80. The probe 9000... lies above the max
+# under unsigned order, so the row group is pruned. Signed byte order would keep it: the
+# stored bounds would be min 8000... and max 7fff..., which enclose 9000....
+create table uuid_sign_stats (id int, uuid_col uuid)
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_sign_stats values
+(1, cast('7fffffff-ffff-ffff-ffff-ffffffffffff' as uuid)),
+(2, cast('80000000-0000-0000-0000-000000000000' as uuid));
+---- RUNTIME_PROFILE
+NumModifiedRows: 2
+====
+---- QUERY
+select id from uuid_sign_stats
+where uuid_col = cast('90000000-0000-0000-0000-000000000000' as uuid);
+---- RESULTS
+---- RUNTIME_PROFILE
+aggregation(SUM, NumStatsFilteredRowGroups): 1
+====
+---- QUERY
+# A value that is in the file is not pruned.
+select id from uuid_sign_stats
+where uuid_col = cast('80000000-0000-0000-0000-000000000000' as uuid);
+---- RESULTS
+2
+---- RUNTIME_PROFILE
+aggregation(SUM, NumStatsFilteredRowGroups): 0
+====
+---- QUERY
+# The file's bounds are the raw 16 bytes, base64 encoded.
+select lower_bounds, upper_bounds from $DATABASE.uuid_sign_stats.`files`
+---- TYPES
+STRING,STRING
+---- RESULTS
+'{1:"AQAAAA==",2:"f////////////////////w=="}','{1:"AgAAAA==",2:"gAAAAAAAAAAAAAAAAAAAAA=="}'
+====
+---- QUERY
+# readable_metrics returns the same bounds as UUID values. This goes through the metadata
+# scanner's UUID path.
+select readable_metrics.uuid_col.lower_bound, readable_metrics.uuid_col.upper_bound
+from $DATABASE.uuid_sign_stats.`files`;
+---- TYPES
+UUID,UUID
+---- HS2_TYPES
+STRING,STRING
+---- RESULTS
+'7fffffff-ffff-ffff-ffff-ffffffffffff','80000000-0000-0000-0000-000000000000'
+====
+---- QUERY
+# Smoke test for writing a UUID-sorted table.
+create table uuid_zorder (id int, uuid_col uuid)
+sort by zorder (id, uuid_col)
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_zorder select id, uuid_col from uuid_src;
+---- RUNTIME_PROFILE
+NumModifiedRows: 5
+====
+---- QUERY
+select id, uuid_col from uuid_zorder order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab'
+3,'00000000-0000-0000-0000-000000000000'
+4,'NULL'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff'
+---- TYPES
+INT,UUID
+---- HS2_TYPES
+INT,STRING
+====

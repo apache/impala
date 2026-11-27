@@ -438,6 +438,8 @@ U TupleRowZOrderComparator::GetSharedRepresentation(void* val, ColumnType type) 
       return GetSharedStringRepresentation<U>(string_value->Ptr(), string_value->Len());
     }
     case TYPE_CHAR:
+    // UUIDs are compared as unsigned big-endian bytes.
+    case TYPE_UUID:
       return GetSharedStringRepresentation<U>(
           reinterpret_cast<const char*>(val), type.len);
     case TYPE_TIMESTAMP: {

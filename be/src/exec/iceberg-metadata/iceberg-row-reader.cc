@@ -24,6 +24,7 @@
 #include "runtime/runtime-state.h"
 #include "runtime/timestamp-value.inline.h"
 #include "runtime/tuple-row.h"
+#include "runtime/uuid-value.h"
 #include "util/jni-util.h"
 
 namespace impala {
@@ -51,6 +52,7 @@ Status IcebergRowReader::InitJNI() {
       &char_sequence_cl_));
   RETURN_IF_ERROR(JniUtil::GetGlobalClassRef(env, "java/nio/ByteBuffer",
       &byte_buffer_cl_));
+  RETURN_IF_ERROR(JniUtil::GetGlobalClassRef(env, "java/util/UUID", &uuid_cl_));
 
   // Method ids:
   RETURN_IF_ERROR(JniUtil::GetMethodID(env, list_cl_, "size", "()I", &list_size_));
@@ -65,6 +67,10 @@ Status IcebergRowReader::InitJNI() {
       &float_value_));
   RETURN_IF_ERROR(JniUtil::GetMethodID(env, long_cl_, "doubleValue", "()D",
       &double_value_));
+  RETURN_IF_ERROR(JniUtil::GetMethodID(env, uuid_cl_, "getMostSignificantBits", "()J",
+      &uuid_most_significant_bits_));
+  RETURN_IF_ERROR(JniUtil::GetMethodID(env, uuid_cl_, "getLeastSignificantBits", "()J",
+      &uuid_least_significant_bits_));
   return Status::OK();
 }
 
@@ -122,6 +128,9 @@ Status IcebergRowReader::WriteSlot(JNIEnv* env, const jobject* struct_like_row,
       break;
     }case TYPE_TIMESTAMP: { // org.apache.iceberg.types.TimestampType
       RETURN_IF_ERROR(WriteTimeStampSlot(env, accessed_value, slot));
+      break;
+    } case TYPE_UUID: { // java.util.UUID
+      RETURN_IF_ERROR(WriteUuidSlot(env, accessed_value, slot));
       break;
     } case TYPE_STRING: {
       switch (type.StringSubtype()) {
@@ -419,6 +428,29 @@ Status IcebergRowReader::WriteMapKeyAndValue(JNIEnv* env, const jobject& map_sca
   return Status::OK();
 }
 
+Status IcebergRowReader::WriteUuidSlot(JNIEnv* env, const jobject &accessed_value,
+    void* slot) {
+  DCHECK(accessed_value != nullptr);
+  DCHECK(env->IsInstanceOf(accessed_value, uuid_cl_) == JNI_TRUE);
+  jlong most_significant_bits =
+      env->CallLongMethod(accessed_value, uuid_most_significant_bits_);
+  RETURN_ERROR_IF_EXC(env);
+  jlong least_significant_bits =
+      env->CallLongMethod(accessed_value, uuid_least_significant_bits_);
+  RETURN_ERROR_IF_EXC(env);
+  // The 16 bytes are stored in big-endian order, most significant byte first.
+  uint8_t bytes[UuidValue::BYTE_SIZE];
+  for (int i = 0; i < 8; ++i) {
+    int shift = 56 - 8 * i;
+    bytes[i] =
+        static_cast<uint8_t>(static_cast<uint64_t>(most_significant_bits) >> shift);
+    bytes[8 + i] =
+        static_cast<uint8_t>(static_cast<uint64_t>(least_significant_bits) >> shift);
+  }
+  reinterpret_cast<UuidValue*>(slot)->Assign(bytes, UuidValue::BYTE_SIZE);
+  return Status::OK();
+}
+
 jclass IcebergRowReader::JavaClassFromImpalaType(const ColumnType type) {
   switch (type.type) {
     case TYPE_BOOLEAN: {         // java.lang.Boolean
@@ -443,6 +475,8 @@ jclass IcebergRowReader::JavaClassFromImpalaType(const ColumnType type) {
       return list_cl_;
     } case TYPE_MAP: {           // java.util.Map
       return map_cl_;
+    } case TYPE_UUID: {          // java.util.UUID
+      return uuid_cl_;
     }
     default:
       VLOG(3) << "Skipping unsupported column type: " << type.type;

@@ -574,6 +574,21 @@ public class AnalyzeDDLTest extends FrontendTestBase {
         "Default value '550e8400-e29b-41d4-a716-446655440000' (type: STRING) " +
         "is not compatible with column 'id' (type: UUID).");
 
+    // UUID-typed DEFAULT values are rejected on CREATE, ADD COLUMN and ALTER SET DEFAULT.
+    // Iceberg default literals cannot represent UUID yet.
+    AnalysisError("create table functional.ice_uuid_cast_default (id UUID " +
+        "DEFAULT CAST('550e8400-e29b-41d4-a716-446655440000' AS UUID)) " +
+        "stored by iceberg tblproperties ('format-version'='3')",
+        "Default values are not supported for type: UUID");
+    AnalysisError("alter table functional_parquet.iceberg_uuid_test " +
+        "add column uuid_default_col UUID " +
+        "DEFAULT CAST('550e8400-e29b-41d4-a716-446655440000' AS UUID)",
+        "Default values are not supported for type: UUID");
+    AnalysisError("alter table functional_parquet.iceberg_uuid_test " +
+        "alter column uuid_col set default " +
+        "CAST('550e8400-e29b-41d4-a716-446655440000' AS UUID)",
+        "Default values are not supported for type: UUID");
+
     // ALTER TABLE ADD COLUMN(S): rejected on non-Iceberg tables.
     AnalysisError("alter table functional.alltypes add column hdfs_uuid_col UUID",
         "UUID type is only supported for Iceberg tables.");
@@ -590,6 +605,20 @@ public class AnalyzeDDLTest extends FrontendTestBase {
         "A new non-null column must have a default value");
     AnalyzesOk("alter table functional_parquet.iceberg_non_partitioned " +
         "add columns (uuid_col UUID, uuid_col2 UUID)");
+
+    // SORT BY LEXICAL and SORT BY ZORDER are both allowed on UUID columns.
+    AnalyzesOk("alter table functional_parquet.iceberg_uuid_test " +
+        "sort by lexical (uuid_col)");
+    AnalyzesOk("alter table functional_parquet.iceberg_uuid_test " +
+        "sort by lexical (id, uuid_col)");
+    AnalyzesOk("alter table functional_parquet.iceberg_uuid_test " +
+        "sort by zorder (id, uuid_col)");
+    AnalyzesOk("alter table functional_parquet.iceberg_uuid_test " +
+        "sort by zorder (uuid_col, id)");
+    AnalyzesOk("create table functional.ice_uuid_zorder (id int, u uuid) " +
+        "sort by zorder (id, u) stored by iceberg");
+    AnalyzesOk("create table functional.ice_uuid_lexical (id int, u uuid) " +
+        "sort by lexical (u) stored by iceberg");
   }
 
   @Test

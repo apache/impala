@@ -1549,6 +1549,10 @@ Status HdfsParquetTableWriter::Init() {
         writer = new ColumnWriter<DateValue>(
             this, output_expr_evals_[i], codec_info, col_desc);
         break;
+      case TYPE_UUID:
+        writer = new ColumnWriter<UuidValue>(
+            this, output_expr_evals_[i], codec_info, col_desc);
+        break;
       default:
         DCHECK(false);
     }

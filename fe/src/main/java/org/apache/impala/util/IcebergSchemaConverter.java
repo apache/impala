@@ -239,7 +239,8 @@ public class IcebergSchemaConverter {
    */
   public static void validateIcebergDdlDefaultType(Type impalaType)
       throws AnalysisException {
-    if (impalaType.isComplexType()) {
+    if (impalaType.isComplexType() || impalaType.isUuid()
+        || impalaType.isBinary() || impalaType.isGeometry()) {
       throw new AnalysisException(String.format(
           "Default values are not supported for type: %s", impalaType.toSql()));
     }
@@ -247,10 +248,6 @@ public class IcebergSchemaConverter {
       throw new AnalysisException(
           "Iceberg DDL default values for TIMESTAMP type are not supported; "
           + "only DATE is supported among temporal types.");
-    }
-    if (impalaType.isBinary() || impalaType.isGeometry()) {
-      throw new AnalysisException(String.format(
-          "Default values are not supported for type: %s", impalaType.toSql()));
     }
   }
 

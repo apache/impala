@@ -1,9 +1,8 @@
-# Impala <-> Trino interop over Apache Iceberg V3 tables: UUID column reads.
+# Impala <-> Trino interop over Apache Iceberg V3 tables: UUID columns.
 #
 # See iceberg-trino-interop-insert.test for the shared setup notes. Trino writes
 # Parquet, ORC, and Avro UUID columns; Impala reads them after INVALIDATE METADATA.
-# Impala cannot INSERT UUID columns yet, so this file only covers the
-# Trino -> Impala direction.
+# Impala writes Parquet UUID columns (INSERT and CTAS), and Trino reads them.
 ====
 ---- TRINO_QUERY
 # Trino creates a V3 Parquet table with a UUID column and inserts rows.
@@ -578,4 +577,39 @@ SHOW PARTITIONS ti_uuid_identity_drop
 '{"uuid_col":"80000000-0000-0000-0000-000000000000"}',1,1
 ---- TYPES
 STRING,BIGINT,BIGINT
+====
+---- QUERY
+# Impala creates a V3 table with UUID columns and inserts rows, including a NULL UUID.
+CREATE TABLE it_uuid (id INT, uuid_col UUID, name STRING) STORED BY ICEBERG
+TBLPROPERTIES('format-version'='3');
+INSERT INTO it_uuid VALUES
+  (1, CAST('12345678-1234-5678-1234-567812345678' AS UUID), 'alice'),
+  (2, CAST('abcdefab-cdef-abcd-efab-cdefabcdefab' AS UUID), 'bob'),
+  (3, CAST('00000000-0000-0000-0000-000000000000' AS UUID), 'zeros'),
+  (4, CAST(NULL AS UUID), 'null_uuid'),
+  (5, CAST('ffffffff-ffff-ffff-ffff-ffffffffffff' AS UUID), 'max');
+====
+---- TRINO_QUERY
+# Trino reads the UUID values Impala wrote.
+SELECT id, uuid_col, name FROM it_uuid ORDER BY id
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,NULL,'null_uuid'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','max'
+====
+---- QUERY
+# Impala CTAS from the UUID table, including the UUID column.
+CREATE TABLE it_uuid_ctas STORED AS ICEBERG TBLPROPERTIES('format-version'='3')
+AS SELECT id, uuid_col, name FROM it_uuid WHERE id < 3;
+---- RESULTS
+'Inserted 2 row(s)'
+====
+---- TRINO_QUERY
+# Trino reads the UUID values Impala wrote with CTAS.
+SELECT id, uuid_col, name FROM it_uuid_ctas ORDER BY id
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
 ====

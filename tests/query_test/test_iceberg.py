@@ -121,6 +121,9 @@ class TestIcebergTable(IcebergTestSuite):
         "iceberg_uuid_test_part", "parquet", table_location=uuid_fixture_dir)
     self.run_test_case('QueryTest/iceberg-uuid-type', vector, use_db=unique_database)
 
+  def test_iceberg_uuid_write(self, vector, unique_database):
+    self.run_test_case('QueryTest/iceberg-uuid-write', vector, use_db=unique_database)
+
   def test_iceberg_avro_trino_zstd(self, vector, unique_database):
     """Avro data files written by Trino use the 'zstandard' codec by default,
     which is read via the ZSTD decompressor."""

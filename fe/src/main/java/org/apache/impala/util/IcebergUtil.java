@@ -1880,16 +1880,51 @@ public class IcebergUtil {
                 "with type: %s", iceTable.getFullName(), c.getName(),
             c.getType().toSql()));
       }
-      if (c.getType().isUuid()) {
-        throw new AnalysisException(String.format("Impala does not support writing " +
-                "UUID columns. Table '%s' has column '%s' with type: %s",
-            iceTable.getFullName(), c.getName(), c.getType().toSql()));
-      }
     }
     if (iceTable.getIcebergFileFormat() != TIcebergFileFormat.PARQUET) {
       throw new AnalysisException(String.format("Impala can only write Parquet data " +
               "files, while table '%s' expects '%s' data files.",
           iceTable.getFullName(), iceTable.getIcebergFileFormat().toString()));
+    }
+    validateNoUuidPartitionSources(iceTable);
+  }
+
+  /**
+   * Rejects a write to an Iceberg table with a UUID source column in a non-void
+   * partition field of the default partition spec. A void transform writes no
+   * partition value, so it is allowed.
+   */
+  private static void validateNoUuidPartitionSources(FeIcebergTable iceTable)
+      throws AnalysisException {
+    IcebergPartitionSpec spec = iceTable.getDefaultPartitionSpec();
+    if (spec == null) return;
+    Schema schema = iceTable.getIcebergSchema();
+    for (IcebergPartitionField field : spec.getIcebergPartitionFields()) {
+      if (field.getTransformType() == TIcebergPartitionTransformType.VOID) continue;
+      Types.NestedField sourceField = schema.findField(field.getSourceId());
+      if (sourceField == null
+          || sourceField.type().typeId() != Type.TypeID.UUID) {
+        continue;
+      }
+      throw new AnalysisException(String.format("Impala does not support writing to " +
+          "table '%s' with a partition on UUID column '%s'.",
+          iceTable.getFullName(), sourceField.name()));
+    }
+  }
+
+  /**
+   * Rejects statements that rewrite data files of an Iceberg table (UPDATE, MERGE,
+   * OPTIMIZE) when a column is UUID. INSERT and CTAS are allowed by
+   * {@link #validateIcebergTableForInsert}.
+   */
+  public static void validateNoUuidColumnsForRewrite(FeIcebergTable iceTable)
+      throws AnalysisException {
+    for (Column c : iceTable.getColumns()) {
+      if (c.getType().containsUuid()) {
+        throw new AnalysisException(String.format("Impala does not support writing " +
+                "UUID columns. Table '%s' has column '%s' with type: %s",
+            iceTable.getFullName(), c.getName(), c.getType().toSql()));
+      }
     }
   }
 
