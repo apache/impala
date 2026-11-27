@@ -128,6 +128,7 @@ public class AnalyzerTest extends FrontendTestBase {
     testNonNullable();
     testMixedNullable();
     testNonMaterializedSlots();
+    testRequiredStruct();
   }
 
   private void testSelectStar() throws AnalysisException {
@@ -245,6 +246,35 @@ public class AnalyzerTest extends FrontendTestBase {
     checkLayoutParams(dateTblTupleDesc, "date_col", 0, -1, 0, 0, analyzer);
     // Materialized slot.
     checkLayoutParams(dateTblTupleDesc, "date_part", 4, 0, 4, 0, analyzer);
+  }
+
+  /**
+   * IMPALA-15899: The slot of a required (NOT NULL) STRUCT column is nullable, and the
+   * null indicators of its fields follow its own one. The slot of a required ARRAY
+   * column is not nullable.
+   */
+  private void testRequiredStruct() throws AnalysisException {
+    SelectStmt stmt = (SelectStmt) AnalyzesOk("select current_address, phone "
+        + "from functional_parquet.iceberg_resolution_test_external");
+    Analyzer analyzer = stmt.getAnalyzer();
+    analyzer.materializeSlots(stmt.getResultExprs());
+    DescriptorTable descTbl = analyzer.getDescTbl();
+    descTbl.computeMemLayout();
+    TupleDescriptor tupleDesc = descTbl.getTupleDesc(new TupleId(0));
+    assertEquals(65, tupleDesc.getByteSize());
+    checkLayoutParams(tupleDesc, "current_address", 52, 0, 64, 0, analyzer);
+    checkLayoutParams(tupleDesc, "current_address.street_address", 28, 0, 64, 1,
+        analyzer);
+    checkLayoutParams(tupleDesc, "current_address.street_address.street_name", 12, 0,
+        64, 2, analyzer);
+    checkLayoutParams(tupleDesc, "current_address.street_address.street_type", 12, 12,
+        64, 3, analyzer);
+    checkLayoutParams(tupleDesc, "current_address.street_address.street_number", 4, 24,
+        64, 4, analyzer);
+    checkLayoutParams(tupleDesc, "current_address.country", 12, 28, 64, 5, analyzer);
+    checkLayoutParams(tupleDesc, "current_address.postal_code", 12, 40, 64, 6,
+        analyzer);
+    checkLayoutParams(tupleDesc, "phone", 12, 52, 0, -1, analyzer);
   }
 
   private void checkLayoutParams(SlotDescriptor d, int byteSize, int byteOffset,

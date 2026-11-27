@@ -3396,6 +3396,30 @@ TBLPROPERTIES('write.format.default'='parquet', 'iceberg.catalog'='hadoop.tables
 ---- DATASET
 functional
 ---- BASE_TABLE_NAME
+iceberg_v3_required_types
+---- CREATE
+CREATE EXTERNAL TABLE IF NOT EXISTS {db_name}{db_suffix}.{table_name}
+STORED AS ICEBERG
+LOCATION '/test-warehouse/iceberg_v3_required_types'
+TBLPROPERTIES('write.format.default'='parquet', 'iceberg.catalog'='hadoop.tables');
+---- DEPENDENT_LOAD
+`hadoop fs -put -f ${IMPALA_HOME}/testdata/data/iceberg_test/iceberg_v3/iceberg_v3_required_types /test-warehouse/
+====
+---- DATASET
+functional
+---- BASE_TABLE_NAME
+iceberg_v3_required_types_orc
+---- CREATE
+CREATE EXTERNAL TABLE IF NOT EXISTS {db_name}{db_suffix}.{table_name}
+STORED AS ICEBERG
+LOCATION '/test-warehouse/iceberg_v3_required_types_orc'
+TBLPROPERTIES('write.format.default'='orc', 'iceberg.catalog'='hadoop.tables');
+---- DEPENDENT_LOAD
+`hadoop fs -put -f ${IMPALA_HOME}/testdata/data/iceberg_test/iceberg_v3/iceberg_v3_required_types_orc /test-warehouse/
+====
+---- DATASET
+functional
+---- BASE_TABLE_NAME
 hadoop_catalog_test_external
 ---- CREATE
 CREATE EXTERNAL TABLE IF NOT EXISTS {db_name}{db_suffix}.{table_name}

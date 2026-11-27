@@ -3025,6 +3025,10 @@ class TestIcebergV3Table(IcebergTestSuite):
       self.load_table(unique_database, table)
     self.run_test_case('QueryTest/iceberg-v3-variant-corrupt', vector, unique_database)
 
+  def test_v3_required_types(self, vector):
+    """IMPALA-15899: required (NOT NULL) columns of many types."""
+    self.run_test_case('QueryTest/iceberg-v3-required-types', vector)
+
   def test_v3_default_values(self, vector, unique_database):
     """Test Iceberg V3 initial-default and write-default values."""
     self.load_table(unique_database, "iceberg_v3_default_value")

@@ -1475,6 +1475,82 @@ where gen.scala is:
     FROM local.iceberg_v3_spark_variant ORDER BY id""").show(100, false)
   System.exit(0)
 
+testdata/data/iceberg_test/iceberg_v3/iceberg_v3_required_types
+Iceberg V3 table with REQUIRED (NOT NULL) columns of most types, written by Spark 4.1.3
+and Iceberg 1.11.0 (IMPALA-15899). All columns except 'id' are required: BOOLEAN, INT,
+BIGINT, FLOAT, DOUBLE, DECIMAL(9,2), DECIMAL(18,4), DECIMAL(38,10), STRING, BINARY, DATE,
+TIMESTAMP_NTZ (Iceberg timestamp), TIMESTAMP (Iceberg timestamptz),
+s STRUCT<a: INT NOT NULL, b: STRING>, arr ARRAY<INT>, m MAP<STRING, INT> and v VARIANT.
+One Parquet file with 5 rows, including the minimum and maximum values of the integer
+and decimal types, empty strings and binaries, the first and last day of Impala's
+TIMESTAMP range in ts_col, NULLs in s.b, in the items of arr and in the values of m, empty
+arrays and maps, and a variant null (parse_json('null')), which is not an SQL NULL. Spark
+takes the Parquet repetition from the nullability of the written DataFrame, so 'id' is
+'required int32' in the file although it is optional in the Iceberg schema.
+
+testdata/data/iceberg_test/iceberg_v3/iceberg_v3_required_types_orc
+The same rows without the VARIANT column, in one ORC file
+('write.format.default'='orc').
+Both tables were generated with spark-shell (Spark 4.1.3, Java 17) and a Hadoop catalog
+whose warehouse is /test-warehouse, without a scheme, so that the metadata has paths like
+/test-warehouse/iceberg_v3_required_types/... The .crc files were deleted afterwards:
+  spark-shell --master 'local[1]' --driver-memory 2g \
+    --driver-java-options -Dfile.encoding=UTF-8 \
+    --conf spark.sql.session.timeZone=UTC \
+    --jars iceberg-spark-runtime-4.1_2.13-1.11.0.jar \
+    --conf spark.sql.catalog.local=org.apache.iceberg.spark.SparkCatalog \
+    --conf spark.sql.catalog.local.type=hadoop \
+    --conf spark.sql.catalog.local.warehouse=/test-warehouse \
+    -i gen.scala
+where gen.scala is:
+  val cols = """id INT, bool_col BOOLEAN NOT NULL, int_col INT NOT NULL,
+      bigint_col BIGINT NOT NULL, float_col FLOAT NOT NULL, double_col DOUBLE NOT NULL,
+      dec9_col DECIMAL(9,2) NOT NULL, dec18_col DECIMAL(18,4) NOT NULL,
+      dec38_col DECIMAL(38,10) NOT NULL, string_col STRING NOT NULL,
+      binary_col BINARY NOT NULL, date_col DATE NOT NULL, ts_col TIMESTAMP_NTZ NOT NULL,
+      tstz_col TIMESTAMP NOT NULL, s STRUCT<a: INT NOT NULL, b: STRING> NOT NULL,
+      arr ARRAY<INT> NOT NULL, m MAP<STRING, INT> NOT NULL"""
+  spark.sql(s"""CREATE TABLE local.iceberg_v3_required_types ($cols, v VARIANT NOT NULL)
+    USING iceberg TBLPROPERTIES ('format-version'='3')""")
+  spark.sql(s"""CREATE TABLE local.iceberg_v3_required_types_orc ($cols) USING iceberg
+    TBLPROPERTIES ('format-version'='3', 'write.format.default'='orc')""")
+  val rows = spark.sql("""
+    SELECT id, bool_col, int_col, bigint_col, CAST(float_col AS FLOAT) AS float_col,
+      CAST(double_col AS DOUBLE) AS double_col, CAST(dec9 AS DECIMAL(9,2)) AS dec9_col,
+      CAST(dec18 AS DECIMAL(18,4)) AS dec18_col,
+      CAST(dec38 AS DECIMAL(38,10)) AS dec38_col,
+      string_col, binary_col, date_col, ts_col, tstz_col,
+      named_struct('a', a, 'b', b) AS s, arr, m, parse_json(j) AS v
+    FROM VALUES
+      (1, true, 1, 10L, 1.5, 2.25, '1.23', '12.3456', '1234567890.0123456789', 'a', X'61',
+       DATE'2024-01-01', TIMESTAMP_NTZ'2024-01-01 01:02:03.123456',
+       TIMESTAMP'2024-01-01 01:02:03.123456', 1, 'x', array(1, 2), map('k1', 1),
+       '{"a":1,"b":"x"}'),
+      (2, false, 0, 0L, 0.0, 0.0, '0', '0', '0', '', X'', DATE'1970-01-01',
+       TIMESTAMP_NTZ'1970-01-01 00:00:00', TIMESTAMP'1970-01-01 00:00:00', 2,
+       CAST(NULL AS STRING), CAST(array() AS ARRAY<INT>), CAST(map() AS MAP<STRING, INT>),
+       'null'),
+      (3, true, -2147483648, -9223372036854775808L, -1.5, -2.25, '-9999999.99',
+       '-99999999999999.9999', '-9999999999999999999999999999.9999999999', 'árvíztűrő',
+       X'6869', DATE'1400-01-01', TIMESTAMP_NTZ'1400-01-01 00:00:00',
+       TIMESTAMP'1500-01-01 00:00:00', 3, 'z', array(CAST(NULL AS INT), 3),
+       map('k1', CAST(NULL AS INT), 'k2', 2), '[1,2,3]'),
+      (4, false, 2147483647, 9223372036854775807L, 3.25, 1e300, '9999999.99',
+       '99999999999999.9999', '9999999999999999999999999999.9999999999',
+       'a somewhat longer string value', X'414243', DATE'9999-12-31',
+       TIMESTAMP_NTZ'9999-12-31 23:59:59.999999', TIMESTAMP'9000-12-31 23:59:59.999999',
+       4, 'w', array(4), map('k4', 4), '42'),
+      (5, true, 5, 50L, 5.5, 5.5, '5.50', '5.5000', '5.5', 'e', X'65', DATE'2000-02-29',
+       TIMESTAMP_NTZ'2000-02-29 12:00:00', TIMESTAMP'2000-02-29 12:00:00', 5,
+       CAST(NULL AS STRING), array(CAST(NULL AS INT)), map('k5', CAST(NULL AS INT)),
+       '"hello"')
+      AS t(id, bool_col, int_col, bigint_col, float_col, double_col, dec9, dec18, dec38,
+           string_col, binary_col, date_col, ts_col, tstz_col, a, b, arr, m, j)
+  """)
+  rows.coalesce(1).writeTo("local.iceberg_v3_required_types").append()
+  rows.drop("v").coalesce(1).writeTo("local.iceberg_v3_required_types_orc").append()
+  System.exit(0)
+
 testdata/data/iceberg_test/iceberg_v3/iceberg_v3_variant_multipage
 Iceberg V3 table for testing late materialization of VARIANT values.
 Schema: id INT, pos BIGINT, rg_pos INT, grp INT, descr STRING, v VARIANT, v2 VARIANT.

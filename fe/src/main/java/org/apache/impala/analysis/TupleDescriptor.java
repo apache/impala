@@ -535,8 +535,11 @@ public class TupleDescriptor {
   // case of a struct/variant slot it calls itself recursively to get the required null
   // bits for the children.
   private int getNumNullBits(SlotDescriptor slotDesc, boolean alwaysAddNullBit) {
+    // The null indicators of the children follow the one of the parent, so STRUCT and
+    // VARIANT slots must have one. See SlotDescriptor.setPath().
     Preconditions.checkState(!slotDesc.getType().isStructType()
-        && !slotDesc.getType().isVariantType() || slotDesc.getIsNullable());
+        && !slotDesc.getType().isVariantType() || slotDesc.getIsNullable(),
+        "STRUCT or VARIANT slot is not nullable: %s", slotDesc.getId());
     if (!slotDesc.getIsNullable() && !alwaysAddNullBit) return 0;
     if (!slotDesc.getType().isStructType() && !slotDesc.getType().isVariantType()) {
       return 1;

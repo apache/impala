@@ -194,9 +194,14 @@ public class SlotDescriptor {
     type_ = path_.destType();
     label_ = Joiner.on(".").join(path.getRawPath());
 
-    // Set nullability based on column type.
-    if (path_.destColumn() != null) {
-      isNullable_ = path_.destColumn().isNullable();
+    // Set nullability based on the column, e.g. a required Iceberg column is not
+    // nullable. STRUCT and VARIANT slots stay nullable even then, because the null
+    // indicators of their children follow their own one, see
+    // TupleDescriptor.computeMemLayout(). Their null bit is only set if the data breaks
+    // the constraint, e.g. if the column is missing from a data file.
+    Column column = path_.destColumn();
+    if (column != null && !type_.isStructType() && !type_.isVariantType()) {
+      isNullable_ = column.isNullable();
     }
   }
 

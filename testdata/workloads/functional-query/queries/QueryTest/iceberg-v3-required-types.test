@@ -1,0 +1,161 @@
+====
+---- QUERY
+# IMPALA-15899: Every column except 'id' is required (NOT NULL). Materializing the
+# required STRUCT and VARIANT columns used to fail in the planner.
+SET TIMEZONE=UTC;
+SELECT * FROM functional_parquet.iceberg_v3_required_types;
+---- RESULTS
+1,true,1,10,1.5,2.25,1.23,12.3456,1234567890.0123456789,'a','a',2024-01-01,2024-01-01 01:02:03.123456000,2024-01-01 01:02:03.123456000,'{"a":1,"b":"x"}','[1,2]','{"k1":1}','{"a":1,"b":"x"}'
+2,false,0,0,0,0,0.00,0.0000,0.0000000000,'','',1970-01-01,1970-01-01 00:00:00,1970-01-01 00:00:00,'{"a":2,"b":null}','[]','{}','null'
+3,true,-2147483648,-9223372036854775808,-1.5,-2.25,-9999999.99,-99999999999999.9999,-9999999999999999999999999999.9999999999,'\xe1rv\xedzt\u0171r\u0151','hi',1400-01-01,1400-01-01 00:00:00,1500-01-01 00:00:00,'{"a":3,"b":"z"}','[null,3]','{"k1":null,"k2":2}','[1,2,3]'
+4,false,2147483647,9223372036854775807,3.25,1e+300,9999999.99,99999999999999.9999,9999999999999999999999999999.9999999999,'a somewhat longer string value','ABC',9999-12-31,9999-12-31 23:59:59.999999000,9000-12-31 23:59:59.999999000,'{"a":4,"b":"w"}','[4]','{"k4":4}','42'
+5,true,5,50,5.5,5.5,5.50,5.5000,5.5000000000,'e','e',2000-02-29,2000-02-29 12:00:00,2000-02-29 12:00:00,'{"a":5,"b":null}','[null]','{"k5":null}','"hello"'
+---- TYPES
+INT, BOOLEAN, INT, BIGINT, FLOAT, DOUBLE, DECIMAL, DECIMAL, DECIMAL, STRING, BINARY, DATE, TIMESTAMP, TIMESTAMP, STRING, STRING, STRING, STRING
+====
+---- QUERY
+SET TIMEZONE=UTC;
+SELECT * FROM functional_parquet.iceberg_v3_required_types_orc;
+---- RESULTS
+1,true,1,10,1.5,2.25,1.23,12.3456,1234567890.0123456789,'a','a',2024-01-01,2024-01-01 01:02:03.123456000,2024-01-01 01:02:03.123456000,'{"a":1,"b":"x"}','[1,2]','{"k1":1}'
+2,false,0,0,0,0,0.00,0.0000,0.0000000000,'','',1970-01-01,1970-01-01 00:00:00,1970-01-01 00:00:00,'{"a":2,"b":null}','[]','{}'
+3,true,-2147483648,-9223372036854775808,-1.5,-2.25,-9999999.99,-99999999999999.9999,-9999999999999999999999999999.9999999999,'\xe1rv\xedzt\u0171r\u0151','hi',1400-01-01,1400-01-01 00:00:00,1500-01-01 00:00:00,'{"a":3,"b":"z"}','[null,3]','{"k1":null,"k2":2}'
+4,false,2147483647,9223372036854775807,3.25,1e+300,9999999.99,99999999999999.9999,9999999999999999999999999999.9999999999,'a somewhat longer string value','ABC',9999-12-31,9999-12-31 23:59:59.999999000,9000-12-31 23:59:59.999999000,'{"a":4,"b":"w"}','[4]','{"k4":4}'
+5,true,5,50,5.5,5.5,5.50,5.5000,5.5000000000,'e','e',2000-02-29,2000-02-29 12:00:00,2000-02-29 12:00:00,'{"a":5,"b":null}','[null]','{"k5":null}'
+---- TYPES
+INT, BOOLEAN, INT, BIGINT, FLOAT, DOUBLE, DECIMAL, DECIMAL, DECIMAL, STRING, BINARY, DATE, TIMESTAMP, TIMESTAMP, STRING, STRING, STRING
+====
+---- QUERY
+# The required columns are never NULL.
+SELECT id FROM functional_parquet.iceberg_v3_required_types
+WHERE bool_col IS NULL OR int_col IS NULL OR bigint_col IS NULL OR float_col IS NULL
+    OR double_col IS NULL OR dec9_col IS NULL OR dec18_col IS NULL
+    OR dec38_col IS NULL OR string_col IS NULL OR binary_col IS NULL
+    OR date_col IS NULL OR ts_col IS NULL OR tstz_col IS NULL OR v IS NULL;
+---- RESULTS
+---- TYPES
+INT
+====
+---- QUERY
+# The fields of a required STRUCT can be NULL. A required VARIANT is never SQL NULL, not
+# even when it holds a variant null (id 2).
+SELECT id, s.a, s.b, s.b IS NULL, v IS NULL, variant_to_json(v),
+    variant_get(v, '$.a', 'int'), try_variant_get(v, '$[1]', 'int')
+FROM functional_parquet.iceberg_v3_required_types;
+---- RESULTS
+1,1,'x',false,false,'{"a":1,"b":"x"}',1,NULL
+2,2,'NULL',true,false,'null',NULL,NULL
+3,3,'z',false,false,'[1,2,3]',NULL,2
+4,4,'w',false,false,'42',NULL,NULL
+5,5,'NULL',true,false,'"hello"',NULL,NULL
+---- TYPES
+INT, INT, STRING, BOOLEAN, BOOLEAN, STRING, INT, INT
+====
+---- QUERY
+# The items of a required ARRAY and the values of a required MAP can be NULL.
+SELECT t.id, a.pos, a.item, a.item IS NULL
+FROM functional_parquet.iceberg_v3_required_types t, t.arr a;
+---- RESULTS
+1,0,1,false
+1,1,2,false
+3,0,NULL,true
+3,1,3,false
+4,0,4,false
+5,0,NULL,true
+---- TYPES
+INT, BIGINT, INT, BOOLEAN
+====
+---- QUERY
+SELECT t.id, m.key, m.value, m.value IS NULL
+FROM functional_parquet.iceberg_v3_required_types_orc t, t.m m;
+---- RESULTS
+1,'k1',1,false
+3,'k1',NULL,true
+3,'k2',2,false
+4,'k4',4,false
+5,'k5',NULL,true
+---- TYPES
+INT, STRING, INT, BOOLEAN
+====
+---- QUERY
+# On the NULL side of an outer join the required columns are NULL.
+SET TIMEZONE=UTC;
+SELECT a.id, b.bool_col, b.int_col, b.dec38_col, b.string_col, b.binary_col, b.date_col,
+    b.ts_col, b.tstz_col, b.s, b.arr, b.m, b.v, b.int_col IS NULL, b.v IS NULL
+FROM functional_parquet.iceberg_v3_required_types a
+LEFT OUTER JOIN functional_parquet.iceberg_v3_required_types b ON a.id = b.id + 1;
+---- RESULTS
+2,true,1,1234567890.0123456789,'a','a',2024-01-01,2024-01-01 01:02:03.123456000,2024-01-01 01:02:03.123456000,'{"a":1,"b":"x"}','[1,2]','{"k1":1}','{"a":1,"b":"x"}',false,false
+3,false,0,0.0000000000,'','',1970-01-01,1970-01-01 00:00:00,1970-01-01 00:00:00,'{"a":2,"b":null}','[]','{}','null',false,false
+4,true,-2147483648,-9999999999999999999999999999.9999999999,'\xe1rv\xedzt\u0171r\u0151','hi',1400-01-01,1400-01-01 00:00:00,1500-01-01 00:00:00,'{"a":3,"b":"z"}','[null,3]','{"k1":null,"k2":2}','[1,2,3]',false,false
+5,false,2147483647,9999999999999999999999999999.9999999999,'a somewhat longer string value','ABC',9999-12-31,9999-12-31 23:59:59.999999000,9000-12-31 23:59:59.999999000,'{"a":4,"b":"w"}','[4]','{"k4":4}','42',false,false
+1,NULL,NULL,NULL,'NULL','NULL',NULL,NULL,NULL,'NULL','NULL','NULL','NULL',true,true
+---- TYPES
+INT, BOOLEAN, INT, DECIMAL, STRING, BINARY, DATE, TIMESTAMP, TIMESTAMP, STRING, STRING, STRING, STRING, BOOLEAN, BOOLEAN
+====
+---- QUERY
+# The required columns go through the exchanges of a partitioned and of a broadcast join.
+SELECT STRAIGHT_JOIN a.id, b.s, c.v
+FROM functional_parquet.iceberg_v3_required_types a
+JOIN /* +SHUFFLE */ functional_parquet.iceberg_v3_required_types b
+    ON a.dec38_col = b.dec38_col AND a.ts_col = b.ts_col
+JOIN /* +BROADCAST */ functional_parquet.iceberg_v3_required_types c
+    ON b.string_col = c.string_col AND b.date_col = c.date_col
+WHERE c.s.b IS NOT NULL;
+---- RESULTS
+1,'{"a":1,"b":"x"}','{"a":1,"b":"x"}'
+3,'{"a":3,"b":"z"}','[1,2,3]'
+4,'{"a":4,"b":"w"}','42'
+---- TYPES
+INT, STRING, STRING
+====
+---- QUERY
+SELECT bool_col, count(*), min(int_col), max(bigint_col), sum(dec9_col), max(dec38_col),
+    min(string_col), max(date_col), min(ts_col), count(DISTINCT float_col)
+FROM functional_parquet.iceberg_v3_required_types_orc
+GROUP BY bool_col;
+---- RESULTS
+false,2,0,9223372036854775807,9999999.99,9999999999999999999999999999.9999999999,'',9999-12-31,1970-01-01 00:00:00,2
+true,3,-2147483648,50,-9999993.26,1234567890.0123456789,'a',2024-01-01,1400-01-01 00:00:00,3
+---- TYPES
+BOOLEAN, BIGINT, INT, BIGINT, DECIMAL, DECIMAL, STRING, DATE, TIMESTAMP, BIGINT
+====
+---- QUERY
+# TOP-N.
+SELECT id, int_col, s, v FROM functional_parquet.iceberg_v3_required_types
+ORDER BY int_col DESC LIMIT 2;
+---- RESULTS
+4,2147483647,'{"a":4,"b":"w"}','42'
+5,5,'{"a":5,"b":null}','"hello"'
+---- TYPES
+INT, INT, STRING, STRING
+====
+---- QUERY
+# UNION ALL, inline views and WITH.
+WITH w AS (
+  SELECT id, string_col, v FROM functional_parquet.iceberg_v3_required_types
+  WHERE id <= 2)
+SELECT id, string_col, v FROM w
+UNION ALL
+SELECT id, string_col, v
+FROM (SELECT id, string_col, v FROM functional_parquet.iceberg_v3_required_types
+      WHERE id >= 4) t;
+---- RESULTS
+1,'a','{"a":1,"b":"x"}'
+2,'','null'
+4,'a somewhat longer string value','42'
+5,'e','"hello"'
+---- TYPES
+INT, STRING, STRING
+====
+---- QUERY
+# 'current_address' is a required STRUCT column of an older test table.
+SELECT id, current_address FROM functional_parquet.iceberg_resolution_test_external
+ORDER BY id LIMIT 3;
+---- RESULTS
+1,'{"street_address":{"street_number":100,"street_name":"Wall Street","street_type":"Street"},"country":"US","postal_code":"10005"}'
+2,'{"street_address":{"street_number":200,"street_name":"Wall Street","street_type":"Street"},"country":"US","postal_code":"10005"}'
+3,'{"street_address":{"street_number":300,"street_name":"Wall Street","street_type":"Street"},"country":"US","postal_code":"10005"}'
+---- TYPES
+INT, STRING
+====
