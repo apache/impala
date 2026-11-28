@@ -5343,6 +5343,14 @@ public class AnalyzeStmtsTest extends AnalyzerTest {
     AnalyzesOk("create table functional.iceberg_uuid_ctas stored as iceberg " +
         "as select id, name, uuid_col from " + tableName);
 
+    // CTAS with a partition on a UUID column, with identity and bucket transforms.
+    AnalyzesOk("create table functional.iceberg_uuid_ctas_identity " +
+        "partitioned by spec (uuid_col) stored as iceberg " +
+        "as select id, uuid_col from " + tableName);
+    AnalyzesOk("create table functional.iceberg_uuid_ctas_bucket " +
+        "partitioned by spec (bucket(4, uuid_col)) stored as iceberg " +
+        "as select id, uuid_col from " + tableName);
+
     // Raw STRING values are not implicitly converted to UUID. An explicit CAST is needed.
     AnalysisError("insert into " + tableName + " values (10, 'test', " +
         uuidLiteral + ")", "Target table '" + tableName + "' is incompatible with " +

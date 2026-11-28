@@ -68,9 +68,8 @@ class TestIcebergTrinoInterop(CustomClusterTestSuite):
 
   @pytest.mark.execute_serially
   def test_uuid_type(self, vector, unique_database):
-    """UUID columns in both directions. Trino writes Iceberg Parquet, ORC and Avro UUID
-    columns that Impala reads back. Impala writes Iceberg Parquet UUID columns (INSERT
-    and CTAS) that Trino reads back."""
+    """UUID columns over Iceberg V3 tables, including partitioned tables. Each engine
+    writes tables that the other engine reads and appends to."""
     self.run_test_case('QueryTest/iceberg-trino-interop-uuid', vector,
                        use_db=unique_database)
 

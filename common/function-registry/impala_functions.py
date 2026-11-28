@@ -1203,6 +1203,8 @@ invisible_functions = [
       '_ZN6impala16IcebergFunctions24BucketPartitionTransformEPN10impala_udf15FunctionContextERKNS1_9StringValERKNS1_6IntValE'],
   [['iceberg_bucket_transform'], 'INT', ['BINARY', 'INT'],
       '_ZN6impala16IcebergFunctions24BucketPartitionTransformEPN10impala_udf15FunctionContextERKNS1_9StringValERKNS1_6IntValE'],
+  [['iceberg_bucket_transform'], 'INT', ['UUID', 'INT'],
+      '_ZN6impala16IcebergFunctions24BucketPartitionTransformEPN10impala_udf15FunctionContextERKNS1_9StringValERKNS1_6IntValE'],
   [['iceberg_bucket_transform'], 'INT', ['DATE', 'INT'],
       '_ZN6impala16IcebergFunctions24BucketPartitionTransformEPN10impala_udf15FunctionContextERKNS1_7DateValERKNS1_6IntValE'],
   [['iceberg_bucket_transform'], 'INT', ['TIMESTAMP', 'INT'],

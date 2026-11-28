@@ -7,11 +7,11 @@
 #     FIXED_LEN_BYTE_ARRAY(16) with the UUID logical type.
 #   - DELETE writes position delete files.
 #   - Unsigned row-group statistics pruning and Iceberg bounds on UUID columns.
-#   - A void partition transform on a UUID column.
+#   - Identity, bucket and void partitions on a UUID column, including a table whose
+#     partition spec changed.
 #
 # Unsupported write paths, rejected during analysis:
 #   - UPDATE, MERGE and OPTIMIZE, which rewrite data files.
-#   - Identity, bucket and other non-void partitions on a UUID column.
 #   - DEFAULT values on UUID columns.
 create table uuid_src (id int, name string, uuid_col uuid)
 stored as iceberg;
@@ -123,7 +123,7 @@ INT,UUID,STRING
 INT,STRING,STRING
 ====
 ---- QUERY
-# Partitioned writes on UUID source columns are rejected.
+# An identity partition on a UUID column. The NULL UUID goes to the NULL partition.
 create table uuid_part_identity (id int, uuid_col uuid)
 partitioned by spec (uuid_col)
 stored as iceberg;
@@ -131,21 +131,119 @@ stored as iceberg;
 'Table has been created.'
 ====
 ---- QUERY
-insert into uuid_part_identity values
-(1, cast('12345678-1234-5678-1234-567812345678' as uuid));
----- CATCH
-with a partition on UUID column 'uuid_col'
+insert into uuid_part_identity select id, uuid_col from uuid_src;
+---- RUNTIME_PROFILE
+row_regex: .*Partition: uuid_col=00000000-0000-0000-0000-000000000000.*
+row_regex: .*Partition: uuid_col=12345678-1234-5678-1234-567812345678.*
+row_regex: .*Partition: uuid_col=abcdefab-cdef-abcd-efab-cdefabcdefab.*
+row_regex: .*Partition: uuid_col=ffffffff-ffff-ffff-ffff-ffffffffffff.*
+row_regex: .*Partition: uuid_col=__HIVE_DEFAULT_PARTITION__.*
 ====
 ---- QUERY
-# CTAS with a partition on a UUID column is rejected, like CREATE TABLE and INSERT.
+# No partition predicate, so the scan reads all five partitions and files.
+select id, uuid_col from uuid_part_identity order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab'
+3,'00000000-0000-0000-0000-000000000000'
+4,'NULL'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff'
+---- TYPES
+INT,UUID
+---- HS2_TYPES
+INT,STRING
+---- RUNTIME_PROFILE
+row_regex: .*partitions=5/5 files=5 .*
+====
+---- QUERY
+# The directory path uses the canonical UUID string as the partition value. The NULL UUID
+# is written to the default partition.
+show files in uuid_part_identity;
+---- RESULTS
+row_regex:'$NAMENODE/test-warehouse/$DATABASE.db/uuid_part_identity/data/uuid_col=00000000-0000-0000-0000-000000000000/.*\.parq','.*','','$ERASURECODE_POLICY'
+row_regex:'$NAMENODE/test-warehouse/$DATABASE.db/uuid_part_identity/data/uuid_col=12345678-1234-5678-1234-567812345678/.*\.parq','.*','','$ERASURECODE_POLICY'
+row_regex:'$NAMENODE/test-warehouse/$DATABASE.db/uuid_part_identity/data/uuid_col=abcdefab-cdef-abcd-efab-cdefabcdefab/.*\.parq','.*','','$ERASURECODE_POLICY'
+row_regex:'$NAMENODE/test-warehouse/$DATABASE.db/uuid_part_identity/data/uuid_col=ffffffff-ffff-ffff-ffff-ffffffffffff/.*\.parq','.*','','$ERASURECODE_POLICY'
+row_regex:'$NAMENODE/test-warehouse/$DATABASE.db/uuid_part_identity/data/uuid_col=__HIVE_DEFAULT_PARTITION__/.*\.parq','.*','','$ERASURECODE_POLICY'
+---- TYPES
+STRING,STRING,STRING,STRING
+====
+---- QUERY
+# The partition values in the Iceberg metadata are read back as UUIDs. The manifests store
+# them as 16 bytes, not as the string in the directory path.
+select distinct `partition`.uuid_col from $DATABASE.uuid_part_identity.`files`
+order by 1;
+---- RESULTS
+'00000000-0000-0000-0000-000000000000'
+'12345678-1234-5678-1234-567812345678'
+'abcdefab-cdef-abcd-efab-cdefabcdefab'
+'ffffffff-ffff-ffff-ffff-ffffffffffff'
+'NULL'
+---- TYPES
+UUID
+---- HS2_TYPES
+STRING
+====
+---- QUERY
+# A filter on the UUID value finds the row in its partition.
+select id from uuid_part_identity
+where uuid_col = cast('abcdefab-cdef-abcd-efab-cdefabcdefab' as uuid);
+---- RESULTS
+2
+---- TYPES
+INT
+====
+---- QUERY
+# DROP PARTITION works on identity UUID partitions written by Impala.
+alter table uuid_part_identity
+drop partition (uuid_col = cast('12345678-1234-5678-1234-567812345678' as uuid));
+---- RESULTS
+'Dropped 1 partition(s)'
+====
+---- QUERY
+# DELETE on an identity UUID partition.
+delete from uuid_part_identity
+where uuid_col = cast('abcdefab-cdef-abcd-efab-cdefabcdefab' as uuid);
+---- RUNTIME_PROFILE
+NumDeletedRows: 1
+====
+---- QUERY
+# DELETE of the rows in the NULL partition.
+delete from uuid_part_identity where uuid_col is null;
+---- RUNTIME_PROFILE
+NumDeletedRows: 1
+====
+---- QUERY
+select id, uuid_col from uuid_part_identity order by id;
+---- RESULTS
+3,'00000000-0000-0000-0000-000000000000'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff'
+---- TYPES
+INT,UUID
+---- HS2_TYPES
+INT,STRING
+====
+---- QUERY
+# CTAS into a table partitioned on a UUID column.
 create table uuid_part_ctas
 partitioned by spec (uuid_col)
 stored as iceberg
 as select id, uuid_col from uuid_src;
----- CATCH
-with a partition on UUID column 'uuid_col'
+---- RESULTS
+'Inserted 5 row(s)'
 ====
 ---- QUERY
+select id from uuid_part_ctas
+where uuid_col = cast('ffffffff-ffff-ffff-ffff-ffffffffffff' as uuid);
+---- RESULTS
+5
+---- TYPES
+INT
+====
+---- QUERY
+# bucket(4, uuid_col). The bucket is the Murmur3 hash of the 16 UUID bytes, as Iceberg
+# computes it: 12345678-... is in bucket 1, abcdefab-... and ffffffff-... are in bucket 2,
+# and 00000000-... is in bucket 0. A NULL UUID has no bucket.
 create table uuid_part_bucket (id int, uuid_col uuid)
 partitioned by spec (bucket(4, uuid_col))
 stored as iceberg;
@@ -153,10 +251,129 @@ stored as iceberg;
 'Table has been created.'
 ====
 ---- QUERY
-insert into uuid_part_bucket values
+insert into uuid_part_bucket select id, uuid_col from uuid_src;
+---- RUNTIME_PROFILE
+row_regex: .*Partition: uuid_col_bucket=0.*
+row_regex: .*Partition: uuid_col_bucket=1.*
+row_regex: .*Partition: uuid_col_bucket=2.*
+row_regex: .*Partition: uuid_col_bucket=__HIVE_DEFAULT_PARTITION__.*
+====
+---- QUERY
+select id, uuid_col from uuid_part_bucket order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab'
+3,'00000000-0000-0000-0000-000000000000'
+4,'NULL'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff'
+---- TYPES
+INT,UUID
+---- HS2_TYPES
+INT,STRING
+====
+---- QUERY
+# The directory path uses the bucket number, not the UUID.
+select id, regexp_extract(input__file__name, 'uuid_col_bucket=([^/]+)/', 1)
+from uuid_part_bucket order by id;
+---- RESULTS
+1,'1'
+2,'2'
+3,'0'
+4,'__HIVE_DEFAULT_PARTITION__'
+5,'2'
+---- TYPES
+INT,STRING
+====
+---- QUERY
+select distinct `partition`.uuid_col_bucket from $DATABASE.uuid_part_bucket.`files`
+order by 1;
+---- RESULTS
+0
+1
+2
+NULL
+---- TYPES
+INT
+====
+---- QUERY
+# DELETE on a bucket partition. ffffffff-... and abcdefab-... are both in bucket 2, so
+# only the ffffffff-... row (id 5) must be deleted.
+delete from uuid_part_bucket
+where uuid_col = cast('ffffffff-ffff-ffff-ffff-ffffffffffff' as uuid);
+---- RUNTIME_PROFILE
+NumDeletedRows: 1
+====
+---- QUERY
+select id, uuid_col from uuid_part_bucket order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab'
+3,'00000000-0000-0000-0000-000000000000'
+4,'NULL'
+---- TYPES
+INT,UUID
+---- HS2_TYPES
+INT,STRING
+====
+---- QUERY
+# A table partitioned on both an identity and a bucket field of the same UUID column.
+create table uuid_part_both (id int, uuid_col uuid)
+partitioned by spec (uuid_col, bucket(4, uuid_col))
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_part_both select id, uuid_col from uuid_src;
+====
+---- QUERY
+show partitions uuid_part_both;
+---- RESULTS
+'{"uuid_col":"00000000-0000-0000-0000-000000000000","uuid_col_bucket":"0"}',1,1
+'{"uuid_col":"12345678-1234-5678-1234-567812345678","uuid_col_bucket":"1"}',1,1
+'{"uuid_col":"abcdefab-cdef-abcd-efab-cdefabcdefab","uuid_col_bucket":"2"}',1,1
+'{"uuid_col":"ffffffff-ffff-ffff-ffff-ffffffffffff","uuid_col_bucket":"2"}',1,1
+'{"uuid_col":null,"uuid_col_bucket":null}',1,1
+---- TYPES
+STRING,BIGINT,BIGINT
+====
+---- QUERY
+# Partition evolution. The first spec is an identity partition on the UUID column and
+# the default spec becomes a bucket partition. Rows are written under both specs.
+create table uuid_part_evolved (id int, uuid_col uuid)
+partitioned by spec (uuid_col)
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_part_evolved values
 (1, cast('12345678-1234-5678-1234-567812345678' as uuid));
----- CATCH
-with a partition on UUID column 'uuid_col'
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+====
+---- QUERY
+alter table uuid_part_evolved set partition spec (bucket(4, uuid_col));
+====
+---- QUERY
+insert into uuid_part_evolved values
+(2, cast('abcdefab-cdef-abcd-efab-cdefabcdefab' as uuid));
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+====
+---- QUERY
+# Row 1 was written under the identity spec and row 2 under the bucket spec. The bucket
+# field added by the evolution is named uuid_col_bucket_4, not uuid_col_bucket, so the
+# regex for it matches the name Iceberg gives this spec.
+select id,
+  regexp_extract(input__file__name, 'uuid_col=([^/]+)/', 1),
+  regexp_extract(input__file__name, 'uuid_col_bucket_4=([^/]+)/', 1)
+from uuid_part_evolved order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678',''
+2,'','2'
+---- TYPES
+INT,STRING,STRING
 ====
 ---- QUERY
 # A void transform writes no partition value, so the write is allowed.
@@ -268,4 +485,17 @@ select id, uuid_col from uuid_zorder order by id;
 INT,UUID
 ---- HS2_TYPES
 INT,STRING
+====
+---- QUERY
+# An invalid UUID literal fails in the CAST, before the writer runs.
+insert into uuid_write values
+(20, cast('not-a-uuid' as uuid), 'bad');
+---- CATCH
+String to UUID parse failed. Invalid string val: 'not-a-uuid'
+====
+---- QUERY
+# A bad value in a partitioned write is rejected for the identity spec.
+insert into uuid_part_identity values (30, cast('zzzzzzzz-1234-5678-1234-567812345678' as uuid));
+---- CATCH
+String to UUID parse failed. Invalid string val: 'zzzzzzzz-1234-5678-1234-567812345678'
 ====

@@ -613,3 +613,161 @@ SELECT id, uuid_col, name FROM it_uuid_ctas ORDER BY id
 1,'12345678-1234-5678-1234-567812345678','alice'
 2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
 ====
+---- QUERY
+# Impala creates UUID tables partitioned by an identity and by a bucket transform, and
+# writes rows including a NULL UUID. Trino must read the partitions Impala wrote.
+CREATE TABLE it_uuid_part_identity (id INT, uuid_col UUID, name STRING)
+PARTITIONED BY SPEC (uuid_col) STORED AS ICEBERG
+TBLPROPERTIES('format-version'='3');
+
+CREATE TABLE it_uuid_part_bucket (id INT, uuid_col UUID, name STRING)
+PARTITIONED BY SPEC (bucket(4, uuid_col)) STORED AS ICEBERG
+TBLPROPERTIES('format-version'='3');
+
+INSERT INTO it_uuid_part_identity SELECT * FROM it_uuid;
+INSERT INTO it_uuid_part_bucket SELECT * FROM it_uuid;
+====
+---- TRINO_QUERY
+SELECT id, uuid_col, name FROM it_uuid_part_identity ORDER BY id
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,NULL,'null_uuid'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','max'
+====
+---- TRINO_QUERY
+# Trino prunes the identity partitions written by Impala. The manifests store the UUIDs
+# as 16-byte binary, so the partition value must decode to the same UUID.
+SELECT id FROM it_uuid_part_identity
+WHERE uuid_col = UUID 'ffffffff-ffff-ffff-ffff-ffffffffffff'
+---- RESULTS
+5
+====
+---- TRINO_QUERY
+SELECT id FROM it_uuid_part_identity WHERE uuid_col IS NULL
+---- RESULTS
+4
+====
+---- TRINO_QUERY
+SELECT id, uuid_col, name FROM it_uuid_part_bucket ORDER BY id
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,NULL,'null_uuid'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','max'
+====
+---- TRINO_QUERY
+# Trino computes bucket(4, uuid_col) for the predicate and prunes partitions. The rows
+# are only found if Trino's bucket matches the one Impala wrote.
+SELECT id FROM it_uuid_part_bucket
+WHERE uuid_col = UUID 'abcdefab-cdef-abcd-efab-cdefabcdefab'
+---- RESULTS
+2
+====
+---- TRINO_QUERY
+SELECT id FROM it_uuid_part_bucket
+WHERE uuid_col = UUID '00000000-0000-0000-0000-000000000000'
+---- RESULTS
+3
+====
+---- TRINO_QUERY
+# Each bucket number is the one Impala put in the directory path and the manifest.
+SELECT partition.uuid_col_bucket, count(*) FROM "it_uuid_part_bucket$partitions"
+GROUP BY 1 ORDER BY 1
+---- RESULTS
+0,1
+1,1
+2,1
+NULL,1
+====
+---- TRINO_QUERY
+# Trino creates UUID tables with an identity and a bucket partition, writes rows, and
+# Impala then appends to them.
+CREATE TABLE ti_uuid_append_identity (id integer, uuid_col uuid, name varchar)
+WITH (format_version=3, format='PARQUET', partitioning = ARRAY['uuid_col']);
+
+CREATE TABLE ti_uuid_append_bucket (id integer, uuid_col uuid, name varchar)
+WITH (format_version=3, format='PARQUET', partitioning = ARRAY['bucket(uuid_col, 4)']);
+
+INSERT INTO ti_uuid_append_identity VALUES
+  (1, UUID '12345678-1234-5678-1234-567812345678', 'trino_alice'),
+  (2, UUID '80000000-0000-0000-0000-000000000000', 'trino_sign_bit'),
+  (3, NULL, 'trino_null');
+
+INSERT INTO ti_uuid_append_bucket VALUES
+  (1, UUID '12345678-1234-5678-1234-567812345678', 'trino_alice'),
+  (2, UUID 'abcdefab-cdef-abcd-efab-cdefabcdefab', 'trino_bob'),
+  (3, NULL, 'trino_null');
+====
+---- QUERY
+# Impala appends rows to the Trino-written partitioned tables. The partition of
+# 12345678-... is reused, and abcdefab-... and the NULL UUID go to existing partitions.
+INVALIDATE METADATA ti_uuid_append_identity;
+INVALIDATE METADATA ti_uuid_append_bucket;
+
+INSERT INTO ti_uuid_append_identity VALUES
+  (4, CAST('12345678-1234-5678-1234-567812345678' AS UUID), 'impala_alice'),
+  (5, CAST('ffffffff-ffff-ffff-ffff-ffffffffffff' AS UUID), 'impala_max'),
+  (6, CAST(NULL AS UUID), 'impala_null');
+
+INSERT INTO ti_uuid_append_bucket VALUES
+  (4, CAST('12345678-1234-5678-1234-567812345678' AS UUID), 'impala_alice'),
+  (5, CAST('ffffffff-ffff-ffff-ffff-ffffffffffff' AS UUID), 'impala_max'),
+  (6, CAST(NULL AS UUID), 'impala_null');
+====
+---- QUERY
+SHOW PARTITIONS ti_uuid_append_identity
+---- RESULTS
+'{"uuid_col":"12345678-1234-5678-1234-567812345678"}',2,2
+'{"uuid_col":"80000000-0000-0000-0000-000000000000"}',1,1
+'{"uuid_col":"ffffffff-ffff-ffff-ffff-ffffffffffff"}',1,1
+'{"uuid_col":null}',2,2
+---- TYPES
+STRING,BIGINT,BIGINT
+====
+---- QUERY
+# ffffffff-... and abcdefab-... both hash to bucket 2.
+SHOW PARTITIONS ti_uuid_append_bucket
+---- RESULTS
+'{"uuid_col_bucket":"1"}',2,2
+'{"uuid_col_bucket":"2"}',2,2
+'{"uuid_col_bucket":null}',2,2
+---- TYPES
+STRING,BIGINT,BIGINT
+====
+---- TRINO_QUERY
+# Trino reads the rows of both writers from the identity table.
+SELECT id, uuid_col, name FROM ti_uuid_append_identity ORDER BY id
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','trino_alice'
+2,'80000000-0000-0000-0000-000000000000','trino_sign_bit'
+3,NULL,'trino_null'
+4,'12345678-1234-5678-1234-567812345678','impala_alice'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','impala_max'
+6,NULL,'impala_null'
+====
+---- TRINO_QUERY
+SELECT id FROM ti_uuid_append_identity
+WHERE uuid_col = UUID '12345678-1234-5678-1234-567812345678' ORDER BY id
+---- RESULTS
+1
+4
+====
+---- TRINO_QUERY
+SELECT id, uuid_col, name FROM ti_uuid_append_bucket ORDER BY id
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','trino_alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','trino_bob'
+3,NULL,'trino_null'
+4,'12345678-1234-5678-1234-567812345678','impala_alice'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','impala_max'
+6,NULL,'impala_null'
+====
+---- TRINO_QUERY
+SELECT id FROM ti_uuid_append_bucket
+WHERE uuid_col = UUID 'ffffffff-ffff-ffff-ffff-ffffffffffff'
+---- RESULTS
+5
+====

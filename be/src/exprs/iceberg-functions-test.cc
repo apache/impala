@@ -31,6 +31,7 @@
 #include "runtime/timestamp-value.h"
 #include "testutil/gtest-util.h"
 #include "udf/udf-internal.h"
+#include "util/uuid-util.h"
 
 namespace impala {
 
@@ -100,6 +101,8 @@ public:
   static void TestDate();
 
   static void TestTimestamp();
+
+  static void TestUuid();
 private:
   template<typename T>
   static void TestIntegerNumbersHelper();
@@ -621,6 +624,35 @@ void IcebergBucketPartitionTransformTests::TestTimestamp() {
   TestIncorrectWidthParameter<TimestampVal>(TimestampVal(0));
 }
 
+void IcebergBucketPartitionTransformTests::TestUuid() {
+  auto bucket = [](const char* uuid_str, int32_t width) {
+    uint8_t bytes[16];
+    EXPECT_TRUE(ParseCanonicalUuidStringToBytes(uuid_str, strlen(uuid_str), bytes));
+    return IcebergFunctions::BucketPartitionTransform(
+        nullptr, StringVal(bytes, sizeof(bytes)), IntVal(width)).val;
+  };
+
+  // The Iceberg spec's test vector: the Murmur3 hash of this UUID is 1488055340. A width
+  // of INT_MAX returns the hash itself, because it is below INT_MAX.
+  const char* spec_uuid = "f79c3e09-677c-4bbd-a479-3f349cb785e7";
+  EXPECT_EQ(1488055340, bucket(spec_uuid, std::numeric_limits<int32_t>::max()));
+  EXPECT_EQ(40, bucket(spec_uuid, 100));
+
+  // The all-zero and all-ones UUIDs. The zero UUID hashes to a negative int, so the
+  // sign bit is masked off before the modulo.
+  EXPECT_EQ(16, bucket("00000000-0000-0000-0000-000000000000", 100));
+  EXPECT_EQ(38, bucket("ffffffff-ffff-ffff-ffff-ffffffffffff", 100));
+
+  // UUIDs on both sides of the sign bit of the first byte.
+  EXPECT_EQ(70, bucket("7fffffff-ffff-ffff-ffff-ffffffffffff", 100));
+  EXPECT_EQ(37, bucket("80000000-0000-0000-0000-000000000000", 100));
+
+  // Check for null input.
+  IntVal ret_val =
+      IcebergFunctions::BucketPartitionTransform(nullptr, StringVal::null(), 1);
+  EXPECT_TRUE(ret_val.is_null);
+}
+
 template<typename T>
 void IcebergBucketPartitionTransformTests::TestIncorrectWidthParameter(const T& input) {
   // Check for error when width is zero.
@@ -659,6 +691,7 @@ TEST(TestIcebergFunctions, BucketTransform) {
   IcebergBucketPartitionTransformTests::TestDecimal();
   IcebergBucketPartitionTransformTests::TestDate();
   IcebergBucketPartitionTransformTests::TestTimestamp();
+  IcebergBucketPartitionTransformTests::TestUuid();
 }
 
 }
