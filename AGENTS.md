@@ -28,18 +28,18 @@ This file is optimized for AI agents. Follow these terms exactly:
 
 ### Preconditions
 
-- MUST run commands in a shell that supports `source`.
-- MUST perform environment configuration before any build, test, or git command.
-- MUST execute the environment configuration sequence in a single shell session.
-- MUST keep the working directory at `${IMPALA_HOME}` unless a step explicitly requires
-  another directory.
+- MUST configure only the environment required by the command being run.
+- MUST NOT source Impala setup for ordinary git operations, file inspection,
+  searches, edits, or other commands that do not depend on Impala configuration.
+- When sourcing is required, MUST use a shell supporting `source` and perform
+  setup in the same shell session as the dependent command.
+- SHOULD run commands from the repository root unless another directory is required.
 - SHOULD use non-interactive commands.
 
 ### Deterministic Command Policy
 
 - MUST prefer explicit commands and explicit paths over inferred behavior.
-- MUST use a complete command sequence for environment setup (see Environment
-  Configuration).
+- MUST select the minimal required setup as described in Environment Configuration.
 - SHOULD use non-interactive git commands.
 - SHOULD run the narrowest build and test scope that validates the current change.
 - MAY expand scope to broader builds/tests when narrow validation fails or is insufficient.
@@ -57,8 +57,8 @@ This file is optimized for AI agents. Follow these terms exactly:
 
 ### Minimal Task Playbook
 
-1. Configure environment.
-2. Identify changed scope.
+1. Identify the changed scope and commands needed.
+2. Configure the environment only for commands that require it.
 3. Build only the touched component(s).
 4. Run the narrowest relevant tests.
 5. Expand validation only if needed.
@@ -67,22 +67,37 @@ This file is optimized for AI agents. Follow these terms exactly:
 
 ## Environment Configuration
 
-Before running shell commands, configure the environment.
+Environment setup is conditional, not a prerequisite for every shell command.
 
-Required one-line sequence. If the absolute repo root path is unknown, resolve it
-with `git rev-parse --show-toplevel` from any directory inside the repo:
+- MUST NOT source setup scripts for commands that do not require them. Examples
+  include git operations, listing or reading files, searching, and editing.
+- Before a build, test, or runtime command, determine its requirements from the
+  relevant documentation or entry-point script. Source only the required setup.
+- Source `bin/impala-config.sh` when the command requires Impala's configured
+  toolchain, dependencies, or environment variables.
+- Source `bin/set-classpath.sh` only when the command requires its generated Java
+  classpath and does not already arrange it itself.
+- Do not duplicate setup already performed by a wrapper unless its documented
+  prerequisites require caller-side setup.
+- If requirements are unclear, inspect the relevant script or documentation
+  before choosing setup.
+- Setup and the dependent command MUST run in the same shell session. Do not
+  assume environment changes persist across tool calls.
 
-`export IMPALA_HOME=$(git rev-parse --show-toplevel) && cd "${IMPALA_HOME}" && source "${IMPALA_HOME}/bin/impala-config.sh" && source "${IMPALA_HOME}/bin/set-classpath.sh"`
+When Impala configuration is required, use:
 
-If you need stepwise execution, use this exact order:
-1. `export IMPALA_HOME=$(git rev-parse --show-toplevel)`
-2. `cd "${IMPALA_HOME}"`
-3. `source "${IMPALA_HOME}/bin/impala-config.sh"`
-4. `source "${IMPALA_HOME}/bin/set-classpath.sh"`
+```bash
+export IMPALA_HOME=/absolute/path/to/impala &&
+cd "${IMPALA_HOME}" &&
+source "${IMPALA_HOME}/bin/impala-config.sh" &&
+<dependent-command>
+```
 
-After sourcing, `IMPALA_BUILD_THREADS` is automatically set. Verify setup succeeded
-by checking that `echo $IMPALA_HOME` prints the repo root and `echo $IMPALA_BUILD_THREADS`
-prints a positive integer.
+Use the known repository root; if unknown, resolve it with
+`git rev-parse --show-toplevel`, which requires no Impala setup.
+
+Add other setup scripts only as required, before the dependent command.
+Validate only the environment values that command needs.
 
 ## Security
 
