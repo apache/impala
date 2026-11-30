@@ -185,7 +185,9 @@ class Coordinator::BackendState {
   int64_t GetMaxInstanceElapsedTime(int64_t now_ns) const;
 
   /// Make a PublishFilter rpc with given params to this backend. The backend
-  /// must be one of the filter targets for the filter being published.
+  /// must be one of the filter targets for the filter being published. The caller must
+  /// not hold 'state->lock()'. May wait for a status report of this backend to be
+  /// merged.
   void PublishFilter(FilterState* state, MemTracker* mem_tracker,
       const PublishFilterParamsPB& rpc_params, kudu::rpc::RpcController& controller,
       PublishFilterResultPB& res);

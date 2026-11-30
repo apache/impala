@@ -1717,23 +1717,36 @@ void Coordinator::UpdateFilter(const UpdateFilterParamsPB& params, RpcContext* c
     TUniqueIdToUniqueIdPB(query_id(), rpc_params.mutable_dst_query_id());
     rpc_params.set_filter_id(params.filter_id());
 
-    // Called WaitForExecRpcs() so backend_states_ is valid.
-    for (BackendState* bs : backend_states_) {
-      if (!IsExecuting()) break;
+    // Count the publishing itself as an inflight rpc until all rpcs are sent, so that
+    // the completion callbacks can't release the filter data that the loop below still
+    // uses.
+    state->IncrementNumInflightRpcs(1);
+  }
 
-      if (bs->HasFragmentIdx(target_fragment_idxs)) {
-        rpc_params.set_filter_id(params.filter_id());
-        RpcController* controller = obj_pool()->Add(new RpcController);
-        PublishFilterResultPB* res = obj_pool()->Add(new PublishFilterResultPB);
-        if (rpc_params.has_bloom_filter() && !rpc_params.bloom_filter().always_false()
-            && !rpc_params.bloom_filter().always_true()) {
-          BloomFilter::AddDirectorySidecar(rpc_params.mutable_bloom_filter(), controller,
-              state->bloom_filter_directory());
-        }
-        bs->PublishFilter(state, filter_mem_tracker_, rpc_params, *controller, *res);
+  // The rest runs without holding 'state->lock()'. Nothing else changes the filter now:
+  // it is disabled, so later UpdateFilter() calls (e.g. after an early always_true
+  // update) only check that and return, ReleaseExecResources() waits for the routing
+  // table lock 'lock', and the count above keeps the filter data from being released.
+  // The completion callbacks of the rpcs take 'state->lock()' and run on KRPC reactor
+  // threads, so they must not wait for this loop. PublishFilter() calls IsDone(), which
+  // may wait for a status report of the backend to be merged.
+  // Called WaitForExecRpcs() so backend_states_ is valid.
+  for (BackendState* bs : backend_states_) {
+    if (!IsExecuting()) break;
+
+    if (bs->HasFragmentIdx(target_fragment_idxs)) {
+      rpc_params.set_filter_id(params.filter_id());
+      RpcController* controller = obj_pool()->Add(new RpcController);
+      PublishFilterResultPB* res = obj_pool()->Add(new PublishFilterResultPB);
+      if (rpc_params.has_bloom_filter() && !rpc_params.bloom_filter().always_false()
+          && !rpc_params.bloom_filter().always_true()) {
+        BloomFilter::AddDirectorySidecar(rpc_params.mutable_bloom_filter(), controller,
+            state->bloom_filter_directory());
       }
+      bs->PublishFilter(state, filter_mem_tracker_, rpc_params, *controller, *res);
     }
   }
+  state->FinishPublishFilterRpc(filter_mem_tracker_);
 }
 
 void Coordinator::FilterState::ApplyUpdate(
@@ -1861,6 +1874,17 @@ void Coordinator::FilterState::Release(MemTracker* tracker) {
     tracker->Release(bloom_filter_directory_.size());
     bloom_filter_directory_.clear();
     bloom_filter_directory_.shrink_to_fit();
+  }
+}
+
+void Coordinator::FilterState::FinishPublishFilterRpc(MemTracker* tracker) {
+  lock_guard<SpinLock> l(lock_);
+  IncrementNumInflightRpcs(-1);
+  if (num_inflight_publish_filter_rpcs_ == 0) {
+    // UpdateFilter() counts itself until it sent all rpcs, and the filter is disabled,
+    // so no more rpcs can be issued. Release the filter state.
+    Release(tracker);
+    publish_filter_done_cv_.notify_one();
   }
 }
 

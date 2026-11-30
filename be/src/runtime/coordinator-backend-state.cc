@@ -527,6 +527,15 @@ bool Coordinator::BackendState::ApplyExecStatusReport(
   unique_lock<mutex> lock(lock_);
   last_report_time_ms_ = GenerateReportTimestamp();
 
+  // Simulates a slow merge of the report (e.g. because of a huge profile) for the
+  // backend whose index is given as the argument of the debug action. Used to test that
+  // other threads don't wait for 'lock_' while a report is merged.
+  const string& debug_action = exec_params_.query_options().debug_action;
+  if (UNLIKELY(!debug_action.empty())) {
+    discard_result(DebugAction(
+        debug_action, "COORD_MERGE_EXEC_STATUS_REPORT", {std::to_string(state_idx_)}));
+  }
+
   // Reject updates only once the query summary is being computed, so that backends
   // marked done by cancel/error still accept final status reports with up-to-date
   // latency_ns. This ensures that the profile doesn't change during or after
@@ -903,7 +912,10 @@ void Coordinator::BackendState::PublishFilter(FilterState* state,
     return;
   }
 
-  state->IncrementNumInflightRpcs(1);
+  {
+    lock_guard<SpinLock> l(state->lock());
+    state->IncrementNumInflightRpcs(1);
+  }
 
   proxy->PublishFilterAsync(rpc_params, &res, &controller,
       std::bind(&Coordinator::BackendState::PublishFilterCompleteCb, this, &controller,
@@ -922,20 +934,7 @@ void Coordinator::BackendState::PublishFilterCompleteCb(
     LOG(ERROR) << "PublishFilter() failed: " << controller_status.message().ToString();
   }
 
-  {
-    lock_guard<SpinLock> l(state->lock());
-
-    state->IncrementNumInflightRpcs(-1);
-
-    if (state->num_inflight_rpcs() == 0) {
-      // Since we disabled the filter once complete and held FilterState::lock_ while
-      // issuing all PublishFilter() rpcs, at this point there can't be any more
-      // PublishFilter() rpcs issued. As the last callback completed, we must release the
-      // filter state.
-      state->Release(mem_tracker);
-      state->get_publish_filter_done_cv().notify_one();
-    }
-  }
+  state->FinishPublishFilterRpc(mem_tracker);
 }
 
 Coordinator::BackendState::InstanceStats::InstanceStats(

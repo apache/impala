@@ -131,6 +131,11 @@ class Coordinator::FilterState {
     DCHECK_GE(num_inflight_publish_filter_rpcs_, 0);
   }
 
+  /// Decrements the count of inflight PublishFilter rpcs. When it reaches 0, releases
+  /// the filter memory using 'tracker' and wakes up WaitForPublishFilter(). Takes
+  /// 'lock_', so the caller must not hold it.
+  void FinishPublishFilterRpc(MemTracker* tracker);
+
   /// Waits until any inflight PublishFilter rpcs have completed.
   void WaitForPublishFilter();
 

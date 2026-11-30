@@ -17,9 +17,11 @@
 
 import math
 import pytest
+import time
 
 from tests.common.custom_cluster_test_suite import CustomClusterTestSuite
 from tests.common.environ import build_flavor_timeout, ImpalaTestClusterProperties
+from tests.common.skip import SkipIfExploration
 from tests.common.test_dimensions import (
   add_mandatory_exec_option,
   add_exec_option_dimension
@@ -122,3 +124,49 @@ class TestLateQueryStateInit(CustomClusterTestSuite):
       else:
         log_pattern = preagg_blocked  # case 2.
     self.assert_log_contains('impalad_node1', 'INFO', log_pattern, expected)
+
+
+class TestPublishFilterNotBlocked(CustomClusterTestSuite):
+  """Tests that the coordinator can publish a complete runtime filter without blocking
+  KRPC reactor threads, even if the status report merge of a backend holds
+  BackendState::lock_ for a long time.
+
+  The coordinator used to call BackendState::PublishFilter() for each target backend
+  while holding FilterState::lock_. PublishFilter() waited for BackendState::lock_ in
+  IsDone(), so one slow report merge kept FilterState::lock_ locked. The completion
+  callbacks of the PublishFilter() rpcs that were already sent also take
+  FilterState::lock_, so they blocked the KRPC reactor threads they ran on, which
+  makes KRPC log 'RPC callback for ... blocked reactor thread'."""
+
+  # How long the merge of the status reports of backend 1 is delayed.
+  _MERGE_DELAY_MS = 3000
+
+  @SkipIfExploration.is_not_exhaustive()
+  @pytest.mark.execute_serially
+  @CustomClusterTestSuite.with_args(
+    impalad_args="--status_report_interval_ms=100", cluster_size=3,
+    disable_log_buffering=True)
+  def test_publish_filter_not_blocked_by_report_merge(self):
+    # The filter is aggregated by the coordinator (SHUFFLE join) and published to the
+    # scan of 'p' that runs on all backends.
+    query = ('select count(*) from functional.alltypes p '
+             'join [SHUFFLE] functional.alltypestiny b '
+             'on p.month = b.int_col and b.month = 1 and b.string_col = "1"')
+    # Backend 0 is not delayed, so without the fix its rpc completes while the
+    # publishing of the filter is stuck on backend 1.
+    debug_action = 'COORD_MERGE_EXEC_STATUS_REPORT:1:SLEEP@{0}'.format(
+        self._MERGE_DELAY_MS)
+    query_options = {
+      'debug_action': debug_action,
+      # The scans wait for the filter, so the query is still running when it is
+      # published.
+      'runtime_filter_wait_time_ms': WAIT_TIME_MS,
+    }
+    result = self.execute_query_expect_success(self.client, query, query_options)
+    assert result.data[0] == '620'
+
+    # The warning is logged after the callback returns. Make sure that the delayed
+    # status report merges, so also the blocked callbacks, are finished.
+    time.sleep(self._MERGE_DELAY_MS / 1000 + 1)
+    self.assert_impalad_log_contains('WARNING',
+        r'RPC callback for .*PublishFilter.* blocked reactor thread', expected_count=0)
