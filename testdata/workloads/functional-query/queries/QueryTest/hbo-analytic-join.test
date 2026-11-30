@@ -61,13 +61,13 @@ PLAN-ROOT SINK
 |
 08:HASH JOIN [INNER JOIN, BROADCAST]
 |  hash predicates: int_col = int_col, rank() = rank()
-|  row-size=58B cardinality=62
+|  row-size=58B cardinality=0 (from HBO)
 |
 |--11:EXCHANGE [UNPARTITIONED]
 |  |
 |  07:SELECT
 |  |  predicates: int_col IS NOT NULL
-|  |  row-size=29B cardinality=1
+|  |  row-size=29B cardinality=2 (from HBO)
 |  |
 |  06:ANALYTIC
 |  |  functions: rank()
@@ -90,7 +90,7 @@ PLAN-ROOT SINK
 |
 03:SELECT
 |  predicates: int_col IS NOT NULL
-|  row-size=29B cardinality=62
+|  row-size=29B cardinality=620 (from HBO)
 |
 02:ANALYTIC
 |  functions: rank()
@@ -173,13 +173,13 @@ PLAN-ROOT SINK
 |
 08:HASH JOIN [INNER JOIN, BROADCAST]
 |  hash predicates: int_col = int_col, rank() = rank()
-|  row-size=58B cardinality=62
+|  row-size=58B cardinality=0 (from HBO)
 |
 |--11:EXCHANGE [UNPARTITIONED]
 |  |
 |  07:SELECT
 |  |  predicates: int_col IS NOT NULL
-|  |  row-size=29B cardinality=62
+|  |  row-size=29B cardinality=620 (from HBO)
 |  |
 |  06:ANALYTIC
 |  |  functions: rank()
@@ -202,7 +202,7 @@ PLAN-ROOT SINK
 |
 03:SELECT
 |  predicates: int_col IS NOT NULL
-|  row-size=29B cardinality=1
+|  row-size=29B cardinality=2 (from HBO)
 |
 02:ANALYTIC
 |  functions: rank()
@@ -397,13 +397,13 @@ PLAN-ROOT SINK
 |
 08:HASH JOIN [INNER JOIN, BROADCAST]
 |  hash predicates: int_col = int_col, rank() = rank()
-|  row-size=58B cardinality=62
+|  row-size=58B cardinality=0 (from HBO, key ignores partition constants)
 |
 |--11:EXCHANGE [UNPARTITIONED]
 |  |
 |  07:SELECT
 |  |  predicates: int_col IS NOT NULL
-|  |  row-size=29B cardinality=1
+|  |  row-size=29B cardinality=2 (from HBO, key ignores partition constants)
 |  |
 |  06:ANALYTIC
 |  |  functions: rank()
@@ -426,7 +426,7 @@ PLAN-ROOT SINK
 |
 03:SELECT
 |  predicates: int_col IS NOT NULL
-|  row-size=29B cardinality=62
+|  row-size=29B cardinality=620 (from HBO, key ignores partition constants)
 |
 02:ANALYTIC
 |  functions: rank()
