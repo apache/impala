@@ -1268,7 +1268,7 @@ sq_callback_result_t Webserver::ReadPostBody(
   const char* content_len_str = sq_get_header(connection, "Content-Length");
   int32_t content_len = 0;
   if (content_len_str == nullptr ||
-      !safe_strto32(content_len_str, &content_len)) {
+      !safe_strto32(content_len_str, &content_len) || content_len < 0) {
     sq_printf(connection,
               "HTTP/1.1 %s\r\n",
               HttpStatusCodeToString(HttpStatusCode::LengthRequired).c_str());

@@ -132,6 +132,36 @@ TEST(Webserver, PostTest) {
   ASSERT_TRUE(success) << "POST unexpectedly failed";
 }
 
+TEST(Webserver, NegativeContentLengthTest) {
+  MetricGroup metrics("webserver-test");
+  Webserver webserver("", FLAGS_webserver_port, &metrics);
+
+  const string POST_TEST_PATH = "/post-test";
+  bool success = false;
+  Webserver::UrlCallback callback = bind<void>(PostOnlyCallback, &success, _1, _2);
+  webserver.RegisterUrlCallback(POST_TEST_PATH, "raw_text.tmpl", callback, false);
+  ASSERT_OK(webserver.Start());
+
+  // HttpRequest always sends "Content-Length: 0" for POST, so build the request by hand.
+  tcp::iostream request_stream;
+  request_stream.connect("localhost", std::to_string(FLAGS_webserver_port));
+  ASSERT_TRUE(request_stream) << "Could not connect";
+  request_stream << "POST " << POST_TEST_PATH << " HTTP/1.1\r\n"
+                 << "Host: localhost\r\n"
+                 << "Content-Length: -1\r\n"
+                 << "Connection: close\r\n\r\n";
+  request_stream.flush();
+  string status_line;
+  getline(request_stream, status_line);
+  ASSERT_EQ(0, status_line.find("HTTP/1.1 411 Length Required")) << status_line;
+  ASSERT_FALSE(success) << "POST with negative Content-Length unexpectedly succeeded";
+
+  // The webserver must still serve requests.
+  stringstream contents;
+  ASSERT_OK(HttpRequest{POST_TEST_PATH}.Post(&contents));
+  ASSERT_TRUE(success) << "POST unexpectedly failed";
+}
+
 TEST(Webserver, ContentEncodingHeadersTest) {
   // This test validates the content-encoding headers for compression
   MetricGroup metrics("webserver-test");
