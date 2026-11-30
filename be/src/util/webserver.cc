@@ -986,20 +986,19 @@ sq_callback_result_t Webserver::BeginRequestCallback(struct sq_connection* conne
       bool client_initiated_spnego = (authz_header != nullptr &&
           strncasecmp(authz_header, "Negotiate ", 10) == 0);
 
-      sq_callback_result_t spnego_result =
-          HandleSpnego(authz_header, connection, request_info, &response_headers);
-      if (spnego_result == SQ_CONTINUE_HANDLING) {
+      // HandleSpnego() already writes the response (e.g. the 401 Negotiate challenge)
+      // whenever it does not return SQ_CONTINUE_HANDLING, so its result must always be
+      // returned as is. Otherwise a second response would be written to the connection.
+      // With SAML enabled, a non-Negotiate Authorization header is left to SAML instead.
+      if (client_initiated_spnego || !use_saml_) {
+        sq_callback_result_t spnego_result =
+            HandleSpnego(authz_header, connection, request_info, &response_headers);
+        if (spnego_result != SQ_CONTINUE_HANDLING) return spnego_result;
         // Spnego negotiation was successful.
         authenticated = true;
         AddCookie(request_info->remote_user, &response_headers,
             HTTP_AUTH_MECH_SPNEGO, &cookie_rand_value);
-      } else if (client_initiated_spnego) {
-        // Client explicitly sent Negotiate auth and it failed.
-        // Don't fallthrough to other methods, return the SPNEGO failure.
-        return spnego_result;
       }
-      // If SPNEGO fails but client didn't explicitly initiate it (no Negotiate header),
-      // continue to try other auth methods (e.g., SAML2)
     } else if (auth_mode_ == AuthMode::LDAP) {
       bool client_initiated_ldap = (authz_header != nullptr &&
           strncasecmp(authz_header, "Basic ", 6) == 0);
