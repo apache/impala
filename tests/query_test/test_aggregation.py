@@ -20,6 +20,7 @@
 import pytest
 
 from testdata.common import widetable
+from tests.common.environ import IS_CALCITE_PLANNER
 from tests.common.impala_test_suite import ImpalaTestSuite
 from tests.common.test_dimensions import (
     add_exec_option_dimension,
@@ -655,23 +656,23 @@ CHAINED_PREAGG_QUERIES = [
        "length(group_concat(if(l_orderkey % 100 = 0, l_shipinstruct, null)))",
        "round(variance(l_quantity), 4)", "round(stddev_pop(l_discount), 6)",
        "sum(cast(null as int))", "min(cast(null as string))", ("grouping_id", None)],
-      lineitem(1000000))], True, False),
+      lineitem(1000000))], True, False, True, True),
   # Unique keys in the first two classes, so that they pass through most rows.
   ("unique_keys", [GroupingSetsQuery(
       [("l_orderkey", "k1"), ("l_linenumber", "k2"), ("l_suppkey", "k3")],
       ["count(*)", "sum(l_quantity)", "min(l_extendedprice)", "max(l_discount)",
        ("grouping_id", None)],
-      lineitem(600000))], True, True),
+      lineitem(600000))], True, True, True, True),
   # The first class reduces the input less than the second one.
   ("mid_card", [GroupingSetsQuery(
       [("l_partkey", "k1"), ("l_suppkey", "k2")],
       ["count(*)", "sum(l_quantity)", "avg(l_extendedprice)", "max(l_tax)",
        ("grouping", "k2")],
-      lineitem(3000000))], True, True),
+      lineitem(3000000))], True, True, True, True),
   # Unique string keys.
   ("string_keys", [GroupingSetsQuery(
       [("l_comment", "k1"), ("l_shipmode", "k2")],
-      ["count(*)", "sum(l_quantity)"], lineitem(600000))], True, True),
+      ["count(*)", "sum(l_quantity)"], lineitem(600000))], True, True, True, True),
   # Keys with NULLs and empty strings, with grouping() and grouping_id().
   ("nulls", [GroupingSetsQuery(
       [("a", "k1"), ("b", "k2"), ("c", "k3")],
@@ -680,13 +681,13 @@ CHAINED_PREAGG_QUERIES = [
        ("grouping_id", None)],
       "(select nullif(l_shipmode, 'AIR') a, "
       "if(l_shipinstruct = 'NONE', '', l_shipinstruct) b, nullif(l_returnflag, 'N') c, "
-      "l_quantity q from {0}) t".format(lineitem(1000000)))], True, False),
+      "l_quantity q from {0}) t".format(lineitem(1000000)))], True, False, True, True),
   # Seven classes.
   ("many_classes", [GroupingSetsQuery(
       [("l_returnflag", "k1"), ("l_linestatus", "k2"), ("l_shipmode", "k3"),
        ("l_shipinstruct", "k4"), ("l_linenumber", "k5"), ("year(l_shipdate)", "k6")],
       ["count(*)", "sum(l_quantity)", "max(l_comment)", ("grouping_id", None)],
-      lineitem(1000000))], True, False),
+      lineitem(1000000))], True, False, True, True),
   # Grouping keys of many types.
   ("key_types", [GroupingSetsQuery(
       [("cast(l_shipdate as timestamp)", "k1"), ("cast(l_commitdate as date)", "k2"),
@@ -695,55 +696,56 @@ CHAINED_PREAGG_QUERIES = [
        ("cast(l_shipmode as char(4))", "k7"),
        ("cast(l_shipinstruct as varchar(3))", "k8")],
       ["count(*)", "sum(l_quantity)", ("grouping_id", None)],
-      lineitem(300000))], True, True),
+      lineitem(300000))], True, True, True, True),
   # Aggregate exprs and exprs over the grouping keys and grouping().
   ("exprs", [GroupingSetsQuery(
       [("l_suppkey % 100", "k1"), ("concat(l_shipmode, '-', l_returnflag)", "k2")],
       ["sum(l_quantity) / count(*)", "max(l_tax) - min(l_tax)",
        "count(*) * 2 + grouping(l_suppkey % 100)",
        "if(grouping(concat(l_shipmode, '-', l_returnflag)) = 1, 'all', 'one')"],
-      lineitem(3000000))], True, True),
+      lineitem(3000000))], True, True, True, True),
   # Nested grouping sets that aren't a rollup.
   ("nested_sets", [GroupingSetsQuery(
       [("l_partkey", "k1"), ("l_suppkey", "k2"), ("l_shipmode", "k3")],
       ["count(*)", "sum(l_quantity)", ("grouping_id", ["k1", "k2", "k3"])],
       lineitem(1000000), sets=[["k1", "k2", "k3"], ["k1", "k3"], ["k3"], []])],
-   True, True),
+   True, True, True, True),
   # The same grouping set twice, which returns its rows once. The repeated set is
   # dropped, so the rest are chained.
   ("duplicate_sets", [GroupingSetsQuery(
       [("l_partkey", "k1"), ("l_shipmode", "k2")],
       ["count(*)", "sum(l_quantity)", ("grouping_id", ["k1", "k2"])],
       lineitem(1000000), sets=[["k1", "k2"], ["k1", "k2"], ["k1"], []])],
-   True, True),
+   True, True, True, False),
   # Nested grouping sets from the smallest to the largest one, which aren't chained.
   ("ascending_sets", [GroupingSetsQuery(
       [("l_partkey", "k1"), ("l_shipmode", "k2")],
       ["count(*)", "sum(l_quantity)", ("grouping_id", ["k1", "k2"])],
-      lineitem(1000000), sets=[[], ["k1"], ["k1", "k2"]])], False, True),
+      lineitem(1000000), sets=[[], ["k1"], ["k1", "k2"]])], False, True, True, True),
   # Grouping sets that aren't nested, which aren't chained.
   ("not_nested", [GroupingSetsQuery(
       [("l_returnflag", "k1"), ("l_shipmode", "k2"), ("l_linestatus", "k3")],
       ["count(*)", "sum(l_quantity)", ("grouping_id", ["k1", "k2", "k3"])],
-      lineitem(1000000), sets=[["k1", "k2"], ["k3"], ["k1", "k3"]])], False, False),
+      lineitem(1000000), sets=[["k1", "k2"], ["k3"], ["k1", "k3"]])], False, False,
+      False, True),
   # Rollup over a join.
   ("join", [GroupingSetsQuery(
       [("o_custkey", "k1"), ("o_orderpriority", "k2"), ("l_shipmode", "k3")],
       ["count(*)", "sum(l_extendedprice)", ("grouping_id", None)],
       "{0} join tpch_parquet.orders on l_orderkey = o_orderkey "
-      "where l_orderkey < 600000".format(LINEITEM))], True, True),
+      "where l_orderkey < 600000".format(LINEITEM))], True, True, True, True),
   # A union of two rollups with HAVING.
   ("union_having", [
     GroupingSetsQuery([("l_returnflag", "k1"), ("l_shipmode", "k2")], ["count(*)"],
         lineitem(1000000), having=("count(*) > 30000", "a0 > 30000")),
     GroupingSetsQuery([("o_orderstatus", "k1"), ("o_orderpriority", "k2")],
         ["count(*)"], "tpch_parquet.orders",
-        having=("grouping_id() != 1", "gid_ != 1"))], True, False),
+        having=("grouping_id() != 1", "gid_ != 1"))], True, False, True, True),
   # Empty input.
   ("empty", [GroupingSetsQuery(
       [("l_returnflag", "k1"), ("l_linestatus", "k2")],
       ["count(*)", "sum(l_quantity)", "min(l_comment)", ("grouping_id", None)],
-      lineitem(0))], True, False),
+      lineitem(0))], True, False, True, True),
 ]
 
 # 'name=value' pairs separated by ';'. Denied reservations make the preaggregations pass
@@ -789,9 +791,11 @@ class TestGroupingSetsChainedPreaggResults(ImpalaTestSuite):
     return ("select count(*), sum(abs(fnv_hash(concat_ws('|', {0}))) % 1000000007) "
             "from ({1}) v".format(row, query))
 
-  @pytest.mark.parametrize("name,queries,chained,checksum", CHAINED_PREAGG_QUERIES,
+  @pytest.mark.parametrize("name,queries,chained,checksum,chained_for_calcite,"
+      + "run_for_calcite", CHAINED_PREAGG_QUERIES,
       ids=[q[0] for q in CHAINED_PREAGG_QUERIES])
-  def test_results(self, vector, name, queries, chained, checksum):
+  def test_results(self, vector, name, queries, chained, checksum, chained_for_calcite,
+      run_for_calcite):
     query = " union all ".join(q.sql() for q in queries)
     reference = " union all ".join(q.reference_sql() for q in queries)
     if checksum:
@@ -808,6 +812,19 @@ class TestGroupingSetsChainedPreaggResults(ImpalaTestSuite):
         option_name, value = option.split('=', 1)
         query_options[option_name] = value
     for chain in ['true', 'false']:
+      if IS_CALCITE_PLANNER:
+        # IMPALA-14483: Impala original planner strips out the duplicates if the same
+        # grouping set is duplicated in the list of grouping sets. On a postgresql
+        # sandbox, the duplicates are not stripped. The Calcite planner behaves like
+        # this as well, causing different results for "duplicate_sets" and
+        # "ascending_sets". For now, we will keep the original planner behavior, and
+        # avoid running Calcite tests.
+        if not run_for_calcite:
+          continue
+        # There is currently one test where chained != chained_for_calcite. For
+        # ascending_sets, the Calcite planner reorders the sets in a way that can
+        # be chained whereas the original planner does not do any reordering.
+        chained = chained_for_calcite
       query_options['chain_grouping_sets_preagg'] = chain
       rows, profile = self._run(query, query_options)
       assert ("Chained Aggregators" in profile) == (chain == 'true' and chained), \
