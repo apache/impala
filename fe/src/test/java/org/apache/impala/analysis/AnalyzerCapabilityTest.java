@@ -17,15 +17,18 @@
 
 package org.apache.impala.analysis;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.HashMap;
 import java.util.UUID;
 
 import org.apache.hadoop.hive.metastore.api.StorageDescriptor;
 import org.apache.hadoop.hive.metastore.api.Table;
+import org.apache.impala.authorization.Privilege;
 import org.apache.impala.catalog.FeIcebergTable;
 import org.apache.impala.catalog.FeTable;
 import org.apache.impala.common.AnalysisException;
@@ -92,6 +95,48 @@ public class AnalyzerCapabilityTest {
   }
 
   @Test
+  public void testTruncateRestTableCarriesUuid() throws Exception {
+    // The coordinator checks that the table it truncates is the analyzed one.
+    UUID uuid = UUID.randomUUID();
+    assertEquals(uuid.toString(),
+        analyzeTruncate(restTable(uuid)).toThrift().getTable_uuid());
+
+    try {
+      analyzeTruncate(restTable(/*uuid=*/null));
+      fail("Expected TRUNCATE on a REST table without a UUID to be rejected");
+    } catch (AnalysisException e) {
+      assertTrue(e.getMessage(), e.getMessage().contains("TRUNCATE TABLE is disabled "
+          + "because the Iceberg table UUID is unavailable: rest_db.rest_table"));
+    }
+  }
+
+  /** Returns a table rest_db.rest_table of a uniquely named REST catalog. */
+  private static FeIcebergTable restTable(UUID uuid) {
+    Table msTable = new Table();
+    msTable.setParameters(new HashMap<>());
+    FeIcebergTable table = mock(FeIcebergTable.class);
+    when(table.getMetaStoreTable()).thenReturn(msTable);
+    when(table.getFullName()).thenReturn("rest_db.rest_table");
+    when(table.hasProviderDerivedCapabilities()).thenReturn(true);
+    when(table.hasRoutableRestCatalog()).thenReturn(true);
+    org.apache.iceberg.Table apiTable = mock(org.apache.iceberg.Table.class);
+    when(apiTable.uuid()).thenReturn(uuid);
+    when(table.getIcebergApiTable()).thenReturn(apiTable);
+    return table;
+  }
+
+  /** Analyzes TRUNCATE TABLE rest_db.rest_table, which resolves to 'table'. */
+  private static TruncateStmt analyzeTruncate(FeIcebergTable table) throws Exception {
+    TableName tableName = new TableName("rest_db", "rest_table");
+    Analyzer analyzer = mock(Analyzer.class);
+    when(analyzer.getFqTableName(tableName)).thenReturn(tableName);
+    when(analyzer.getTable(tableName, Privilege.INSERT)).thenReturn(table);
+    TruncateStmt stmt = new TruncateStmt(tableName, /*ifExists=*/false);
+    stmt.analyze(analyzer);
+    return stmt;
+  }
+
+  @Test
   public void testRestTableDdlNeedsUniqueCatalogName() throws Exception {
     FeIcebergTable table = mock(FeIcebergTable.class);
     when(table.getFullName()).thenReturn("rest_db.rest_table");
@@ -99,14 +144,22 @@ public class AnalyzerCapabilityTest {
 
     when(table.hasRoutableRestCatalog()).thenReturn(true);
     Analyzer.ensureRestCatalogDdlSupported(table, TDdlType.DROP_TABLE);
+    Analyzer.ensureRestCatalogDdlSupported(table, TDdlType.TRUNCATE_TABLE);
 
     when(table.hasRoutableRestCatalog()).thenReturn(false);
+    assertRestDdlRejected(table, TDdlType.DROP_TABLE, "DROP TABLE");
+    assertRestDdlRejected(table, TDdlType.TRUNCATE_TABLE, "TRUNCATE TABLE");
+  }
+
+  private static void assertRestDdlRejected(FeTable table, TDdlType ddlType,
+      String ddlName) {
     try {
-      Analyzer.ensureRestCatalogDdlSupported(table, TDdlType.DROP_TABLE);
-      fail("Expected DDL on a REST table without a unique catalog name to be rejected");
+      Analyzer.ensureRestCatalogDdlSupported(table, ddlType);
+      fail("Expected " + ddlName + " on a REST table without a unique catalog name to "
+          + "be rejected");
     } catch (AnalysisException e) {
-      assertTrue(e.getMessage(), e.getMessage().contains(
-          "DROP TABLE is disabled because the REST catalog does not have a unique name"));
+      assertTrue(e.getMessage(), e.getMessage().contains(ddlName
+          + " is disabled because the REST catalog does not have a unique name"));
     }
   }
 

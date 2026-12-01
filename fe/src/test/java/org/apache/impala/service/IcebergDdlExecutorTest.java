@@ -18,8 +18,10 @@
 package org.apache.impala.service;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -31,13 +33,33 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.util.Collections;
+import java.util.UUID;
+
+import org.apache.hadoop.conf.Configuration;
+import org.apache.iceberg.DataFile;
+import org.apache.iceberg.DataFiles;
+import org.apache.iceberg.DataOperations;
+import org.apache.iceberg.DeleteFiles;
+import org.apache.iceberg.GenericBlobMetadata;
+import org.apache.iceberg.GenericStatisticsFile;
 import org.apache.iceberg.PartitionSpec;
 import org.apache.iceberg.Schema;
+import org.apache.iceberg.Table;
+import org.apache.iceberg.Transaction;
 import org.apache.iceberg.catalog.Namespace;
 import org.apache.iceberg.catalog.TableIdentifier;
 import org.apache.iceberg.exceptions.AlreadyExistsException;
+import org.apache.iceberg.exceptions.CommitFailedException;
+import org.apache.iceberg.exceptions.CommitStateUnknownException;
+import org.apache.iceberg.exceptions.ForbiddenException;
 import org.apache.iceberg.exceptions.NamespaceNotEmptyException;
 import org.apache.iceberg.exceptions.NoSuchNamespaceException;
+import org.apache.iceberg.exceptions.NoSuchTableException;
+import org.apache.iceberg.exceptions.RESTException;
+import org.apache.iceberg.hadoop.HadoopTables;
+import org.apache.iceberg.types.Types;
 import org.apache.impala.catalog.DatabaseNotFoundException;
 import org.apache.impala.catalog.TableNotFoundException;
 import org.apache.impala.catalog.Type;
@@ -59,15 +81,19 @@ import org.apache.impala.thrift.THdfsFileFormat;
 import org.apache.impala.thrift.TIcebergDdlExecRequest;
 import org.apache.impala.thrift.TSortingOrder;
 import org.apache.impala.thrift.TTableName;
+import org.apache.impala.thrift.TTruncateParams;
 import org.apache.impala.util.CatalogBlacklistUtilsTest;
 import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.mockito.ArgumentCaptor;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Iterables;
 
 /**
  * Unit tests for executing DDL on the coordinator through an Iceberg REST catalog,
@@ -78,8 +104,15 @@ public class IcebergDdlExecutorTest {
   private static final String DB_NAME = "db";
   private static final String TBL_NAME = "tbl";
   private static final String OWNER = "alice";
+  private static final TableIdentifier TABLE_ID =
+      TableIdentifier.of(Namespace.of(DB_NAME), TBL_NAME);
+  private static final Schema SCHEMA =
+      new Schema(Types.NestedField.optional(1, "i", Types.IntegerType.get()));
 
   private static TBackendGflags origFlags_;
+
+  @Rule
+  public TemporaryFolder tempDir_ = new TemporaryFolder();
 
   private FeCatalogManager catalogManager_;
   private IcebergRESTCatalog restCatalog_;
@@ -271,6 +304,64 @@ public class IcebergDdlExecutorTest {
   }
 
   @Test
+  public void testTruncateTable() throws Exception {
+    Table table = createTable(PartitionSpec.unpartitioned());
+    appendFile(table, "data-1.parquet", null);
+    appendFile(table, "data-2.parquet", null);
+    when(restCatalog_.loadTable(TABLE_ID, null, null)).thenReturn(table);
+
+    TDdlExecResponse response = IcebergDdlExecutor.execDdl(
+        catalogManager_, truncateTableRequest(DB_NAME, TBL_NAME, /*ifExists=*/false));
+
+    assertEquals("Table has been truncated.", summary(response));
+    assertEquals(TErrorCode.OK, response.getResult().getStatus().getStatus_code());
+    assertEquals(0, response.getResult().getVersion());
+    assertTruncated(table, /*expectedSnapshots=*/3);
+  }
+
+  @Test
+  public void testTruncatePartitionedTable() throws Exception {
+    PartitionSpec spec = PartitionSpec.builderFor(SCHEMA).identity("i").build();
+    Table table = createTable(spec);
+    appendFile(table, "data-1.parquet", "i=1");
+    appendFile(table, "data-2.parquet", "i=2");
+    when(restCatalog_.loadTable(TABLE_ID, null, null)).thenReturn(table);
+
+    IcebergDdlExecutor.execDdl(
+        catalogManager_, truncateTableRequest(DB_NAME, TBL_NAME, /*ifExists=*/true));
+
+    assertTruncated(table, /*expectedSnapshots=*/3);
+  }
+
+  @Test
+  public void testTruncateFormatVersion3Table() throws Exception {
+    Table table = createTable(PartitionSpec.unpartitioned(), "3");
+    appendFile(table, "data-1.parquet", null);
+    appendFile(table, "data-2.parquet", null);
+    when(restCatalog_.loadTable(TABLE_ID, null, null)).thenReturn(table);
+
+    IcebergDdlExecutor.execDdl(
+        catalogManager_, truncateTableRequest(DB_NAME, TBL_NAME, /*ifExists=*/false));
+
+    assertTruncated(table, /*expectedSnapshots=*/3);
+  }
+
+  @Test
+  public void testTruncateEmptyTable() throws Exception {
+    for (String formatVersion : new String[] {"2", "3"}) {
+      Table table = createTable(PartitionSpec.unpartitioned(), formatVersion);
+      when(restCatalog_.loadTable(TABLE_ID, null, null)).thenReturn(table);
+
+      TDdlExecResponse response = IcebergDdlExecutor.execDdl(
+          catalogManager_, truncateTableRequest(DB_NAME, TBL_NAME, /*ifExists=*/false));
+
+      assertEquals("Table has been truncated.", summary(response));
+      table.refresh();
+      assertFalse(table.newScan().planFiles().iterator().hasNext());
+    }
+  }
+
+  @Test
   public void testDropDatabaseCascade() throws Exception {
     ImpalaRuntimeException e = assertThrows(ImpalaRuntimeException.class,
         () -> IcebergDdlExecutor.execDdl(catalogManager_,
@@ -418,6 +509,205 @@ public class IcebergDdlExecutorTest {
   }
 
   @Test
+  public void testTruncateTableWithUpperCaseNames() throws Exception {
+    // The names arrive as typed, but go to the REST catalog in lower case, as analysis
+    // and routing use them.
+    Table table = createTable(PartitionSpec.unpartitioned());
+    appendFile(table, "data-1.parquet", null);
+    when(restCatalog_.loadTable(TABLE_ID, null, null)).thenReturn(table);
+
+    IcebergDdlExecutor.execDdl(catalogManager_,
+        truncateTableRequest("DB", "Tbl", /*ifExists=*/false));
+
+    assertTruncated(table, /*expectedSnapshots=*/2);
+  }
+
+  @Test
+  public void testTruncateMissingTable() throws Exception {
+    when(restCatalog_.loadTable(TABLE_ID, null, null))
+        .thenThrow(new NoSuchTableException("Table does not exist: db.tbl"));
+    assertMissingTableIsReported();
+  }
+
+  @Test
+  public void testTruncateTableInMissingDatabase() throws Exception {
+    when(restCatalog_.loadTable(TABLE_ID, null, null))
+        .thenThrow(new NoSuchNamespaceException("Namespace does not exist: db"));
+    assertMissingTableIsReported();
+  }
+
+  /**
+   * Checks that truncating the missing table db.tbl is a result row with IF EXISTS and
+   * an error without it, as in CatalogD.
+   */
+  private void assertMissingTableIsReported() throws Exception {
+    TDdlExecResponse response = IcebergDdlExecutor.execDdl(
+        catalogManager_, truncateTableRequest(DB_NAME, TBL_NAME, /*ifExists=*/true));
+    assertEquals("Table does not exist.", summary(response));
+
+    try {
+      IcebergDdlExecutor.execDdl(
+          catalogManager_, truncateTableRequest(DB_NAME, TBL_NAME, /*ifExists=*/false));
+      fail("Expected a missing table to be rejected without IF EXISTS");
+    } catch (TableNotFoundException e) {
+      assertTrue(e.getMessage(), e.getMessage().contains("Table does not exist: db.tbl"));
+    }
+  }
+
+  @Test
+  public void testTruncateBlacklistedTable() throws Exception {
+    // Like catalogd, the coordinator treats a blacklisted table as missing and never
+    // truncates it. The analyzer hides it, so this only guards against a request that
+    // bypassed analysis.
+    CatalogBlacklistUtilsTest.setBlacklist("", DB_NAME + "." + TBL_NAME);
+    assertTruncateBlacklistedIsRejected(DB_NAME, TBL_NAME);
+    assertTruncateBlacklistedIsRejected("DB", "Tbl");
+  }
+
+  @Test
+  public void testTruncateTableInBlacklistedDatabase() throws Exception {
+    CatalogBlacklistUtilsTest.setBlacklist(DB_NAME, "");
+    assertTruncateBlacklistedIsRejected(DB_NAME, TBL_NAME);
+    assertTruncateBlacklistedIsRejected("DB", "Tbl");
+  }
+
+  /**
+   * Checks that truncating 'dbName'.'tblName', which is db.tbl in some case, is
+   * rejected as a missing table without loading it.
+   */
+  private void assertTruncateBlacklistedIsRejected(String dbName, String tblName)
+      throws Exception {
+    TDdlExecResponse response = IcebergDdlExecutor.execDdl(
+        catalogManager_, truncateTableRequest(dbName, tblName, /*ifExists=*/true));
+    assertEquals("Table does not exist.", summary(response));
+
+    try {
+      IcebergDdlExecutor.execDdl(
+          catalogManager_, truncateTableRequest(dbName, tblName, /*ifExists=*/false));
+      fail("Expected a blacklisted table to be rejected without IF EXISTS");
+    } catch (TableNotFoundException e) {
+      assertTrue(e.getMessage(), e.getMessage().contains("Table does not exist"));
+    }
+    verify(restCatalog_, never()).loadTable(any(TableIdentifier.class), any(), any());
+  }
+
+  @Test
+  public void testTruncateTableLoadFailure() throws Exception {
+    // Errors of the REST catalog other than a missing table or namespace name the
+    // table, as the errors of the commit do.
+    when(restCatalog_.loadTable(TABLE_ID, null, null))
+        .thenThrow(new ForbiddenException("Forbidden: not allowed"));
+    try {
+      IcebergDdlExecutor.execDdl(
+          catalogManager_, truncateTableRequest(DB_NAME, TBL_NAME, /*ifExists=*/true));
+      fail("Expected a failure to load the table to fail TRUNCATE, even with IF EXISTS");
+    } catch (ImpalaRuntimeException e) {
+      assertTrue(e.getMessage(), e.getMessage().contains("Failed to load table db.tbl"));
+      assertTrue(e.getMessage(), e.getMessage().contains("Forbidden: not allowed"));
+    }
+  }
+
+  @Test
+  public void testTruncateTableKeepsStatistics() throws Exception {
+    // The statistics files stay in the metadata, whatever DELETE_STATS_IN_TRUNCATE is.
+    for (boolean deleteStats : new boolean[] {true, false}) {
+      Table table = createTable(PartitionSpec.unpartitioned());
+      appendFile(table, "data-1.parquet", null);
+      addStatisticsFile(table);
+      long statsSnapshotId = table.currentSnapshot().snapshotId();
+      when(restCatalog_.loadTable(TABLE_ID, null, null)).thenReturn(table);
+      TIcebergDdlExecRequest request =
+          truncateTableRequest(DB_NAME, TBL_NAME, /*ifExists=*/false);
+      request.getDdl_params().getTruncate_params().setDelete_stats(deleteStats);
+
+      IcebergDdlExecutor.execDdl(catalogManager_, request);
+
+      assertTruncated(table, /*expectedSnapshots=*/2);
+      assertEquals(1, table.statisticsFiles().size());
+      assertEquals(statsSnapshotId, table.statisticsFiles().get(0).snapshotId());
+    }
+  }
+
+  @Test
+  public void testTruncateTableChecksUuid() throws Exception {
+    Table table = createTable(PartitionSpec.unpartitioned());
+    appendFile(table, "data-1.parquet", null);
+    when(restCatalog_.loadTable(TABLE_ID, null, null)).thenReturn(table);
+    TIcebergDdlExecRequest request =
+        truncateTableRequest(DB_NAME, TBL_NAME, /*ifExists=*/true);
+
+    // A table that was replaced since analysis, e.g. dropped and created again, is left
+    // alone, also with IF EXISTS.
+    String otherUuid = UUID.randomUUID().toString();
+    request.getDdl_params().getTruncate_params().setTable_uuid(otherUuid);
+    try {
+      IcebergDdlExecutor.execDdl(catalogManager_, request);
+      fail("Expected TRUNCATE of a replaced table to fail");
+    } catch (ImpalaRuntimeException e) {
+      assertTrue(e.getMessage(), e.getMessage().contains(
+          "Table db.tbl changed since analysis: expected UUID " + otherUuid));
+    }
+    table.refresh();
+    assertTrue(table.newScan().planFiles().iterator().hasNext());
+
+    request.getDdl_params().getTruncate_params().setTable_uuid(table.uuid().toString());
+    IcebergDdlExecutor.execDdl(catalogManager_, request);
+    assertTruncated(table, /*expectedSnapshots=*/2);
+  }
+
+  @Test
+  public void testTruncateTableCommitFailure() throws Exception {
+    String message = truncateWithFailingCommit(
+        new CommitFailedException("simulated commit failure"));
+    assertTrue(message, message.contains("Failed to truncate table db.tbl"));
+    assertTrue(message, message.contains("simulated commit failure"));
+  }
+
+  @Test
+  public void testTruncateTableUnknownCommitState() throws Exception {
+    // The REST catalog may have applied the commit, so the error must not claim that
+    // the table was not truncated.
+    String message = truncateWithFailingCommit(
+        new CommitStateUnknownException(new RuntimeException("simulated timeout")));
+    assertTrue(message, message.contains("Table db.tbl may or may not have been "
+        + "truncated"));
+    assertTrue(message, message.contains("simulated timeout"));
+
+    // A response that was lost after the commit was sent, see
+    // IcebergDmlFinalizer.isLostRestResponse().
+    message = truncateWithFailingCommit(new RESTException(
+        new IOException("failed to respond"), "Error occurred while processing POST"));
+    assertTrue(message, message.contains("Table db.tbl may or may not have been "
+        + "truncated"));
+    assertTrue(message, message.contains("Error occurred while processing POST"));
+  }
+
+  /**
+   * Truncates db.tbl, whose commit throws 'commitError', and returns the message of the
+   * error that TRUNCATE fails with. It fails even with IF EXISTS.
+   */
+  private String truncateWithFailingCommit(RuntimeException commitError)
+      throws Exception {
+    Table table = mock(Table.class);
+    Transaction txn = mock(Transaction.class);
+    DeleteFiles delete = mock(DeleteFiles.class);
+    when(table.newTransaction()).thenReturn(txn);
+    when(txn.newDelete()).thenReturn(delete);
+    when(delete.deleteFromRowFilter(any())).thenReturn(delete);
+    doThrow(commitError).when(txn).commitTransaction();
+    when(restCatalog_.loadTable(TABLE_ID, null, null)).thenReturn(table);
+
+    try {
+      IcebergDdlExecutor.execDdl(
+          catalogManager_, truncateTableRequest(DB_NAME, TBL_NAME, /*ifExists=*/true));
+      fail("Expected TRUNCATE to fail when its commit throws " + commitError);
+      return null;
+    } catch (ImpalaRuntimeException e) {
+      return e.getMessage();
+    }
+  }
+
+  @Test
   public void testUnknownCatalog() throws Exception {
     when(catalogManager_.getIcebergCatalog(CATALOG_NAME))
         .thenThrow(new ImpalaRuntimeException("Unknown Iceberg REST catalog: rest-1"));
@@ -499,6 +789,74 @@ public class IcebergDdlExecutorTest {
     request.setRest_catalog_name(CATALOG_NAME);
     request.setDdl_params(ddl);
     return request;
+  }
+
+  private static TIcebergDdlExecRequest truncateTableRequest(String dbName,
+      String tblName, boolean ifExists) {
+    TTruncateParams params = new TTruncateParams();
+    params.setTable_name(new TTableName(dbName, tblName));
+    params.setIf_exists(ifExists);
+    TDdlExecRequest ddl = new TDdlExecRequest();
+    ddl.setDdl_type(TDdlType.TRUNCATE_TABLE);
+    ddl.setTruncate_params(params);
+    ddl.setQuery_options(new TDdlQueryOptions(false));
+    TIcebergDdlExecRequest request = new TIcebergDdlExecRequest();
+    request.setRest_catalog_name(CATALOG_NAME);
+    request.setDdl_params(ddl);
+    return request;
+  }
+
+  /** Creates an Iceberg table with 'spec' in a temporary directory. */
+  private Table createTable(PartitionSpec spec) throws Exception {
+    return createTable(spec, "2");
+  }
+
+  private Table createTable(PartitionSpec spec, String formatVersion) throws Exception {
+    // A file: URI, as a bare path would resolve against fs.defaultFS, e.g. HDFS.
+    return new HadoopTables(new Configuration()).create(SCHEMA, spec,
+        Collections.singletonMap("format-version", formatVersion),
+        tempDir_.newFolder().toURI().toString());
+  }
+
+  /**
+   * Commits a data file to 'table'. The file does not need to exist: planning a scan
+   * and truncating read only the manifests.
+   */
+  private static void appendFile(Table table, String name, String partitionPath) {
+    DataFiles.Builder builder = DataFiles.builder(table.spec())
+        .withPath(table.location() + "/data/" + name)
+        .withFileSizeInBytes(10)
+        .withRecordCount(1);
+    if (partitionPath != null) builder.withPartitionPath(partitionPath);
+    DataFile file = builder.build();
+    table.newAppend().appendFile(file).commit();
+  }
+
+  /**
+   * Adds a statistics file with an NDV blob of column 'i' for the current snapshot of
+   * 'table'. The Puffin file does not need to exist: only the metadata refers to it.
+   */
+  private static void addStatisticsFile(Table table) {
+    long snapshotId = table.currentSnapshot().snapshotId();
+    table.updateStatistics().setStatistics(new GenericStatisticsFile(snapshotId,
+        table.location() + "/metadata/stats.puffin", 100, 10,
+        Collections.singletonList(new GenericBlobMetadata(
+            "apache-datasketches-theta-v1", snapshotId,
+            table.currentSnapshot().sequenceNumber(), Collections.singletonList(1),
+            Collections.emptyMap()))))
+        .commit();
+    assertEquals(1, table.statisticsFiles().size());
+  }
+
+  /**
+   * Checks that 'table' has no data files left after the truncate, and that the
+   * truncate was one commit that removed them.
+   */
+  private static void assertTruncated(Table table, int expectedSnapshots) {
+    table.refresh();
+    assertFalse(table.newScan().planFiles().iterator().hasNext());
+    assertEquals(expectedSnapshots, Iterables.size(table.snapshots()));
+    assertEquals(DataOperations.DELETE, table.currentSnapshot().operation());
   }
 
   private static String summary(TDdlExecResponse response) {

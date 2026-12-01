@@ -30,6 +30,7 @@ import org.apache.impala.analysis.CreateTableStmt;
 import org.apache.impala.analysis.DropDbStmt;
 import org.apache.impala.analysis.DropTableOrViewStmt;
 import org.apache.impala.analysis.TableName;
+import org.apache.impala.analysis.TruncateStmt;
 import org.apache.impala.catalog.CatalogRef;
 import org.apache.impala.catalog.FeDb;
 import org.apache.impala.catalog.FeIcebergTable;
@@ -100,6 +101,9 @@ final class IcebergRestDdlRouter {
       return routeDropTableOrView(analysis.getAnalyzer(),
           analysis.getDropTableOrViewStmt());
     }
+    if (analysis.isTruncateStmt()) {
+      return routeTruncate(analysis.getAnalyzer(), analysis.getTruncateStmt());
+    }
     if (analysis.isDropDbStmt()) {
       return routeDropDb(analysis.getAnalyzer(), analysis.getDropDbStmt());
     }
@@ -112,11 +116,70 @@ final class IcebergRestDdlRouter {
     return Route.CATALOGD;
   }
 
+  /** The target table of a DDL statement, as the catalogs and analysis see it now. */
+  private static final class Target {
+    // The names in lower case, as CatalogD and the REST catalogs resolve them.
+    final String dbName_;
+    final String tblName_;
+    final String fullName_;
+    // The catalog that serves the table.
+    final CatalogRef catalogRef_;
+    // The table that analysis loaded, or null if it did not find the table or failed to
+    // load it. Analysis lets the statement through in these cases with IF EXISTS only.
+    final @Nullable FeTable table_;
+    // Why analysis failed to load the table, or null if it did not.
+    final @Nullable TableLoadingException loadFailure_;
+
+    Target(String dbName, String tblName, CatalogRef catalogRef,
+        @Nullable FeTable table, @Nullable TableLoadingException loadFailure) {
+      dbName_ = dbName;
+      tblName_ = tblName;
+      fullName_ = dbName + "." + tblName;
+      catalogRef_ = catalogRef;
+      table_ = table;
+      loadFailure_ = loadFailure;
+    }
+  }
+
   /**
-   * Routes DROP TABLE/VIEW [IF EXISTS] to the catalog that serves its target now. The
-   * statement is rejected when that catalog cannot be decided, or when it is not the one
-   * the analyzed table came from, e.g. because the table was dropped and recreated in
-   * another catalog since analysis. On a target served by a REST catalog:
+   * Looks up the catalog that serves 'tableName' now, and the table that analysis loaded
+   * for it. Rejects the statement when that catalog cannot be decided, or when it is not
+   * the one the analyzed table came from, e.g. because the table was dropped and
+   * recreated in another catalog since analysis.
+   */
+  private static Target resolveTarget(Analyzer analyzer, TableName tableName)
+      throws AnalysisException {
+    TableName fqName = analyzer.getFqTableName(tableName);
+    String dbName = fqName.getDb().toLowerCase();
+    String tblName = fqName.getTbl().toLowerCase();
+    CatalogRef catalogRef;
+    try {
+      catalogRef = analyzer.getCatalog().getCatalogRef(dbName, tblName);
+    } catch (LocalCatalogException e) {
+      throw new AnalysisException(e.getMessage(), e);
+    }
+    FeTable table = null;
+    TableLoadingException loadFailure = null;
+    try {
+      table = analyzer.getTable(fqName, /*mustExist=*/false);
+    } catch (TableLoadingException e) {
+      loadFailure = e;
+    }
+    boolean restTable = table instanceof FeIcebergTable
+        && ((FeIcebergTable) table).hasProviderDerivedCapabilities();
+    if (table != null && restTable != catalogRef.isRest()
+        || restTable && !Objects.equals(((FeIcebergTable) table).getCatalogName(),
+            catalogRef.getRestCatalogName())) {
+      throw new AnalysisException(String.format(
+          "Table %s is served by %s, not by the catalog it was analyzed from. Retry.",
+          dbName + "." + tblName, catalogRef));
+    }
+    return new Target(dbName, tblName, catalogRef, table, loadFailure);
+  }
+
+  /**
+   * Routes DROP TABLE/VIEW [IF EXISTS] to the catalog that serves its target now, see
+   * {@link #resolveTarget}. On a target served by a REST catalog:
    * - a table that was loaded or failed to load is dropped through the REST catalog,
    *   which needs a unique name. DROP VIEW IF EXISTS on a loaded table is a no-op, as
    *   REST catalogs serve no views.
@@ -127,51 +190,58 @@ final class IcebergRestDdlRouter {
    */
   private static Route routeDropTableOrView(Analyzer analyzer, DropTableOrViewStmt stmt)
       throws AnalysisException {
-    String dbName = stmt.getDb().toLowerCase();
-    String tblName = stmt.getTbl().toLowerCase();
-    String fullName = dbName + "." + tblName;
-    CatalogRef catalogRef;
-    try {
-      catalogRef = analyzer.getCatalog().getCatalogRef(dbName, tblName);
-    } catch (LocalCatalogException e) {
-      throw new AnalysisException(e.getMessage(), e);
-    }
-    FeTable table;
-    boolean loaded = true;
-    try {
-      table = analyzer.getTable(
-          analyzer.getFqTableName(stmt.getTableName()), /*mustExist=*/false);
-    } catch (TableLoadingException e) {
-      table = null;
-      loaded = false;
-    }
-    boolean restTable = table instanceof FeIcebergTable
-        && ((FeIcebergTable) table).hasProviderDerivedCapabilities();
-    if (table != null && restTable != catalogRef.isRest()
-        || restTable && !Objects.equals(((FeIcebergTable) table).getCatalogName(),
-            catalogRef.getRestCatalogName())) {
-      throw new AnalysisException(String.format(
-          "Table %s is served by %s, not by the catalog it was analyzed from. Retry.",
-          fullName, catalogRef));
-    }
-    if (!catalogRef.isRest()) return Route.CATALOGD;
-    if (table == null && loaded) {
+    Target target = resolveTarget(analyzer, stmt.getTableName());
+    if (!target.catalogRef_.isRest()) return Route.CATALOGD;
+    if (target.table_ == null && target.loadFailure_ == null) {
       Preconditions.checkState(stmt.isIfExists());
-      if (CatalogBlacklistUtils.isDbBlacklisted(dbName)
-          || CatalogBlacklistUtils.isTableBlacklisted(dbName, tblName)) {
-        return Route.noOp("Can't drop blacklisted table: " + fullName);
+      if (CatalogBlacklistUtils.isDbBlacklisted(target.dbName_)
+          || CatalogBlacklistUtils.isTableBlacklisted(target.dbName_,
+              target.tblName_)) {
+        return Route.noOp("Can't drop blacklisted table: " + target.fullName_);
       }
       return Route.noOp((stmt.isDropTable() ? "Table" : "View") + " does not exist.");
     }
-    if (catalogRef.getRestCatalogName() == null) {
+    String restCatalogName = target.catalogRef_.getRestCatalogName();
+    if (restCatalogName == null) {
       throw Analyzer.restCatalogNotUnique(
-          stmt.isDropTable() ? TDdlType.DROP_TABLE : TDdlType.DROP_VIEW, fullName);
+          stmt.isDropTable() ? TDdlType.DROP_TABLE : TDdlType.DROP_VIEW,
+          target.fullName_);
     }
-    if (table != null && !stmt.isDropTable()) {
+    if (target.table_ != null && !stmt.isDropTable()) {
       Preconditions.checkState(stmt.isIfExists());
       return Route.noOp("Drop view is not allowed on a table.");
     }
-    return Route.restCatalog(catalogRef.getRestCatalogName());
+    return Route.restCatalog(restCatalogName);
+  }
+
+  /**
+   * Routes TRUNCATE TABLE [IF EXISTS] to the catalog that serves its target now, see
+   * {@link #resolveTarget}. On a target served by a REST catalog:
+   * - a loaded table is truncated through the REST catalog, which needs a unique name.
+   * - a missing target, which analysis lets through with IF EXISTS only, is a no-op with
+   *   the summary of CatalogD. Only the INSERT privilege was checked on it, and a REST
+   *   catalog would truncate whatever it finds under the name, e.g. a mixed-case table
+   *   that Impala cannot resolve.
+   * - a table that failed to load fails the statement, as it does in CatalogD, although
+   *   analysis lets it through with IF EXISTS.
+   */
+  private static Route routeTruncate(Analyzer analyzer, TruncateStmt stmt)
+      throws AnalysisException {
+    Target target = resolveTarget(analyzer, stmt.getTableName());
+    if (!target.catalogRef_.isRest()) return Route.CATALOGD;
+    if (target.loadFailure_ != null) {
+      throw new AnalysisException(target.loadFailure_.getMessage(),
+          target.loadFailure_);
+    }
+    if (target.table_ == null) {
+      Preconditions.checkState(stmt.isIfExists());
+      return Route.noOp("Table does not exist.");
+    }
+    String restCatalogName = target.catalogRef_.getRestCatalogName();
+    if (restCatalogName == null) {
+      throw Analyzer.restCatalogNotUnique(TDdlType.TRUNCATE_TABLE, target.fullName_);
+    }
+    return Route.restCatalog(restCatalogName);
   }
 
   /**

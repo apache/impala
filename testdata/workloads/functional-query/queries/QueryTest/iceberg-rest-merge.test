@@ -66,7 +66,7 @@ BOOLEAN,BIGINT
 ====
 ---- QUERY
 # Second MERGE (seq=5). Spark: row_id still preserved (1,2) for re-updated rows.
-# The source is inline as REST tables do not support TRUNCATE.
+# The source is inline, while iceberg-v3-merge.test truncates and refills a table.
 MERGE INTO s1_target USING (VALUES (2 id, 'TWO2' val), (3, 'THREE3')) s1_source
 ON s1_target.id = s1_source.id
 WHEN MATCHED THEN UPDATE SET s1_target.val = s1_source.val;

@@ -37,7 +37,6 @@ import org.apache.impala.util.IcebergUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Throwables;
 
 /** Shared transaction and cleanup handling for Iceberg DML finalization. */
@@ -167,7 +166,6 @@ final class IcebergDmlFinalizer {
    * after the request was sent. The REST catalog may have applied such a commit, but
    * Iceberg reports it as a RESTException instead of a CommitStateUnknownException.
    */
-  @VisibleForTesting
   static boolean isLostRestResponse(Throwable e) {
     List<Throwable> chain = Throwables.getCausalChain(e);
     return chain.stream().anyMatch(t -> t instanceof RESTException)

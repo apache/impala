@@ -830,9 +830,14 @@ struct TTruncateParams {
   // If true, no error is raised if the target table does not exist
   2: required bool if_exists
 
-  // If false, table stats  will not be deleted as part of
+  // If false, table stats will not be deleted as part of
   // the truncate operation
   3: optional bool delete_stats = true
+
+  // UUID of the Iceberg table that analysis loaded. Set for tables of Iceberg REST
+  // catalogs: the coordinator reloads the table by name to truncate it, and a different
+  // UUID means that the table was replaced since analysis.
+  4: optional string table_uuid
 }
 
 // Parameters of DROP FUNCTION commands

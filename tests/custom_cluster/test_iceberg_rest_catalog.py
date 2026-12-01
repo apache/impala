@@ -33,8 +33,8 @@ from tests.common.iceberg_rest_server import IcebergRestServer
 from tests.common.iceberg_rest_test_tables import (
     DELETE_PARTITIONED_TEST_TABLES, DELETE_TEST_TABLES, INSERT_TEST_TABLE,
     MERGE_PARTITION_SORT_TEST_TABLES, MERGE_TEST_TABLES, OPTIMIZE_TEST_TABLES,
-    PARTITIONED_INSERT_TEST_TABLE, UPDATE_PARTITIONS_TEST_TABLES, UPDATE_TEST_TABLES,
-    create_table_request)
+    PARTITIONED_INSERT_TEST_TABLE, TRUNCATE_TEST_TABLES, UPDATE_PARTITIONS_TEST_TABLES,
+    UPDATE_TEST_TABLES, create_table_request)
 from tests.common.impala_connection import IMPALA_CONNECTION_EXCEPTION, RUNNING
 from tests.util.filesystem_utils import get_fs_path, IS_HDFS
 from tests.util.hdfs_util import HadoopFsCommandLineClient
@@ -76,6 +76,7 @@ SECONDARY_WRITE_TEST_CATALOG_LOCATION = \
     '/test-warehouse/iceberg_test/secondary_hadoop_catalog'
 UPDATE_TEST_NS = "impala_rest_update_test"
 MERGE_TEST_NS = "impala_rest_merge_test"
+TRUNCATE_TEST_NS = "impala_rest_truncate_test"
 # Enables credential vending against the HDFS-backed in-tree REST server (which vends
 # nothing), verifying the plumbing is a no-op for the common case.
 REST_VENDED_CREDENTIALS_IMPALAD_ARGS = """--use_local_catalog=true
@@ -775,6 +776,48 @@ class TestIcebergRestCatalogWithHms(IcebergRestCatalogTests):
           self.client, "drop database {} cascade".format(db_name))
 
   @RestServerProperties(
+      {'port': 9084, 'catalog_location': WRITE_TEST_CATALOG_LOCATION,
+       'test_table': WRITE_TEST_TABLE})
+  @CustomClusterTestSuite.with_args(
+     impalad_args=MULTICATALOG_IMPALAD_ARGS,
+     catalogd_args=MULTICATALOG_CATALOGD_ARGS)
+  @pytest.mark.execute_serially
+  def test_rest_catalog_truncate(self):
+    """With catalogd deployed, TRUNCATE on a REST table must still run in the
+    coordinator: catalogd does not know the table. Tables of catalogd are still
+    truncated by catalogd."""
+    self.execute_query_expect_success(
+        self.client, "insert into {} values (1), (2)".format(WRITE_TEST_TABLE))
+    result = self.execute_query_expect_success(
+        self.client, "truncate table {}".format(WRITE_TEST_TABLE.upper()))
+    assert result.data == ['Table has been truncated.']
+    result = self.execute_query_expect_success(
+        self.client, "select count(*) from {}".format(WRITE_TEST_TABLE))
+    assert result.data == ['0']
+
+    native_table = "default.rest_truncate_native"
+    self.execute_query_expect_success(
+        self.client, "create table {} (i int)".format(native_table))
+    try:
+      self.execute_query_expect_success(
+          self.client, "insert into {} values (1)".format(native_table))
+      result = self.execute_query_expect_success(
+          self.client, "truncate table {}".format(native_table))
+      assert result.data == ['Table has been truncated.']
+      result = self.execute_query_expect_success(
+          self.client, "select count(*) from {}".format(native_table))
+      assert result.data == ['0']
+    finally:
+      self.execute_query_expect_success(
+          self.client, "drop table if exists {}".format(native_table))
+
+    # A table that no catalog knows in a database that only catalogd knows still
+    # routes to catalogd.
+    result = self.execute_query_expect_success(
+        self.client, "truncate table if exists default.no_such_table")
+    assert result.data == ['Table does not exist.']
+
+  @RestServerProperties(
     {'port': 9084},
     {'port': 9085,
      'catalog_location': '/test-warehouse/iceberg_test/secondary_hadoop_catalog'}
@@ -872,7 +915,7 @@ class TestIcebergRestCatalogStandalone(IcebergRestCatalogTests):
     assert len(filesystem_client.ls(data_path)) == 1
 
     unsupported_statements = [
-        "truncate table {}".format(table_name),
+        "alter table {} add columns (c int)".format(table_name),
     ]
     for statement in unsupported_statements:
       error = self.execute_query_expect_failure(self.client, statement)
@@ -1194,6 +1237,38 @@ class TestIcebergRestCatalogStandalone(IcebergRestCatalogTests):
 
   @RestServerProperties(
       {'port': 9084, 'catalog_location': WRITE_TEST_CATALOG_LOCATION,
+       'test_tables': (TRUNCATE_TEST_NS, TRUNCATE_TEST_TABLES)})
+  @CustomClusterTestSuite.with_args(
+     impalad_args=REST_STANDALONE_IMPALAD_ARGS,
+     start_args=NO_CATALOGD_STARTARGS,
+     cluster_size=1)
+  @pytest.mark.execute_serially
+  def test_rest_catalog_truncate(self, vector):
+    """Test TRUNCATE TABLE on Iceberg REST catalog tables. It runs in the coordinator
+    through the REST catalog, without catalogd."""
+    ns = TRUNCATE_TEST_NS
+    self.run_test_case('QueryTest/iceberg-rest-truncate', vector, use_db=ns)
+
+    # TRUNCATE only commits a snapshot that drops the files from the table, like it does
+    # for tables of catalogd: the files stay for the older snapshots.
+    table_name = "{}.ice_nopart".format(ns)
+    data_path = get_fs_path(
+        "/test-warehouse/iceberg_test/hadoop_catalog/{}/ice_nopart/data".format(ns))
+    filesystem_client = HadoopFsCommandLineClient()
+    self.execute_query_expect_success(
+        self.client, "insert into {} values (5)".format(table_name))
+    files_before = set(filesystem_client.ls(data_path))
+    assert len(files_before) > 0
+    result = self.execute_query_expect_success(
+        self.client, "truncate table {}".format(table_name.upper()))
+    assert result.data == ['Table has been truncated.']
+    assert set(filesystem_client.ls(data_path)) == files_before
+    result = self.execute_query_expect_success(
+        self.client, "select count(*) from {}".format(table_name))
+    assert result.data == ['0']
+
+  @RestServerProperties(
+      {'port': 9084, 'catalog_location': WRITE_TEST_CATALOG_LOCATION,
        'test_table': WRITE_TEST_TABLE})
   @CustomClusterTestSuite.with_args(
      impalad_args=REST_STANDALONE_IMPALAD_ARGS,
@@ -1345,6 +1420,14 @@ class TestIcebergRestCatalogStandalone(IcebergRestCatalogTests):
     assert requests.get(self._rest_table_url(server, WRITE_TEST_TABLE),
         timeout=30).status_code == 200
 
+    # TRUNCATE treats a blacklisted table as missing, too.
+    result = self.execute_query_expect_success(
+        self.client, "truncate table if exists {}".format(WRITE_TEST_TABLE.upper()))
+    assert result.data == ['Table does not exist.']
+    error = self.execute_query_expect_failure(
+        self.client, "truncate table {}".format(WRITE_TEST_TABLE))
+    assert "Table does not exist" in str(error)
+
   @RestServerProperties(
       {'port': 9084, 'catalog_location': WRITE_TEST_CATALOG_LOCATION,
        'test_table': WRITE_TEST_TABLE},
@@ -1384,6 +1467,20 @@ class TestIcebergRestCatalogStandalone(IcebergRestCatalogTests):
     assert result.data == ['2']
     assert self._snapshot_count(WRITE_TEST_TABLE) == 2
     assert self._snapshot_count(SECONDARY_WRITE_TEST_TABLE) == 2
+
+    # TRUNCATE is routed by the same catalog name as DML: only the catalog that owns
+    # the table commits the snapshot that removes its files.
+    result = self.execute_query_expect_success(
+        self.client, "truncate table {}".format(SECONDARY_WRITE_TEST_TABLE))
+    assert result.data == ['Table has been truncated.']
+    result = self.execute_query_expect_success(
+        self.client, "select count(*) from {}".format(SECONDARY_WRITE_TEST_TABLE))
+    assert result.data == ['0']
+    result = self.execute_query_expect_success(
+        self.client, "select i from {}".format(WRITE_TEST_TABLE))
+    assert result.data == ['2']
+    assert self._snapshot_count(SECONDARY_WRITE_TEST_TABLE) == 3
+    assert self._snapshot_count(WRITE_TEST_TABLE) == 2
 
     # DDL is routed by the same catalog name as DML: each table is dropped through
     # the REST catalog that owns it.

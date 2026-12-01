@@ -1,0 +1,193 @@
+====
+---- QUERY
+# Adapted from iceberg-truncate.test for REST catalog. Tables are pre-created via the
+# REST API; COMPUTE STATS is not supported for REST catalog tables, so the statements
+# that need it are omitted. Snapshots and files are checked through the metadata tables.
+# TODO: Remove this file and run iceberg-truncate.test against the REST catalog once
+# COMPUTE STATS is supported for REST catalog tables (IMPALA-15507).
+# TRUNCATE of an empty table succeeds.
+truncate table ice_dv;
+---- RESULTS
+'Table has been truncated.'
+====
+---- QUERY
+select count(*) from ice_dv;
+---- RESULTS
+0
+---- TYPES
+BIGINT
+====
+---- QUERY
+# Unpartitioned table.
+insert into ice_nopart values (1), (2), (3);
+select * from ice_nopart;
+---- RESULTS
+1
+2
+3
+---- TYPES
+INT
+====
+---- QUERY
+truncate table ice_nopart;
+---- RESULTS
+'Table has been truncated.'
+====
+---- QUERY
+select * from ice_nopart;
+---- RESULTS
+====
+---- QUERY
+# TRUNCATE is one commit that deletes the data files from the table.
+select count(*) from $DATABASE.ice_nopart.snapshots where operation = 'delete';
+---- RESULTS
+1
+---- TYPES
+BIGINT
+====
+---- QUERY
+select count(*) from $DATABASE.ice_nopart.`files`;
+---- RESULTS
+0
+---- TYPES
+BIGINT
+====
+---- QUERY
+# The table can be written after TRUNCATE, and truncated again.
+insert into ice_nopart values (4);
+select * from ice_nopart;
+---- RESULTS
+4
+---- TYPES
+INT
+====
+---- QUERY
+truncate table ice_nopart;
+select count(*) from ice_nopart;
+---- RESULTS
+0
+---- TYPES
+BIGINT
+====
+---- QUERY
+select count(*) from $DATABASE.ice_nopart.snapshots where operation = 'delete';
+---- RESULTS
+2
+---- TYPES
+BIGINT
+====
+---- QUERY
+# Partitioned table: the data of every partition is removed.
+insert into ice_part
+values (1, 'ice',  '2021-01-27 18:57:25.155746000'),
+       (2, 'berg', '2020-01-27 18:57:25.155746000');
+select * from ice_part;
+---- RESULTS
+1,'ice',2021-01-27 18:57:25.155746000
+2,'berg',2020-01-27 18:57:25.155746000
+---- TYPES
+INT,STRING,TIMESTAMP
+====
+---- QUERY
+truncate table ice_part;
+select count(*) from ice_part;
+---- RESULTS
+0
+---- TYPES
+BIGINT
+====
+---- QUERY
+select count(*) from ice_part where t >= '2021-01-01';
+---- RESULTS
+0
+---- TYPES
+BIGINT
+====
+---- QUERY
+insert into ice_part values (3, 'new', '2021-02-01 00:00:00');
+select i, s from ice_part;
+---- RESULTS
+3,'new'
+---- TYPES
+INT,STRING
+====
+---- QUERY
+# Position delete files. Rows written after TRUNCATE are not affected by the delete
+# files of the rows that it removed.
+insert into ice_deletes values (1, 'a'), (2, 'b'), (3, 'c');
+delete from ice_deletes where i = 2;
+select * from ice_deletes order by i;
+---- RESULTS
+1,'a'
+3,'c'
+---- TYPES
+INT,STRING
+====
+---- QUERY
+truncate table ice_deletes;
+select count(*) from ice_deletes;
+---- RESULTS
+0
+---- TYPES
+BIGINT
+====
+---- QUERY
+insert into ice_deletes values (2, 'b2');
+select * from ice_deletes;
+---- RESULTS
+2,'b2'
+---- TYPES
+INT,STRING
+====
+---- QUERY
+# Deletion vectors.
+insert into ice_dv values (1, 'a'), (2, 'b'), (3, 'c');
+delete from ice_dv where i = 2;
+select * from ice_dv order by i;
+---- RESULTS
+1,'a'
+3,'c'
+---- TYPES
+INT,STRING
+====
+---- QUERY
+truncate table ice_dv;
+select count(*) from ice_dv;
+---- RESULTS
+0
+---- TYPES
+BIGINT
+====
+---- QUERY
+insert into ice_dv values (2, 'b2');
+select * from ice_dv;
+---- RESULTS
+2,'b2'
+---- TYPES
+INT,STRING
+====
+---- QUERY
+# The table name is matched in lower case, as everywhere else in Impala.
+truncate table ICE_DV;
+select count(*) from ice_dv;
+---- RESULTS
+0
+---- TYPES
+BIGINT
+====
+---- QUERY
+# Missing tables: an error, or a result row with IF EXISTS.
+truncate table ice_missing;
+---- CATCH
+AnalysisException: Table does not exist: $DATABASE.ice_missing
+====
+---- QUERY
+truncate table if exists ice_missing;
+---- RESULTS
+'Table does not exist.'
+====
+---- QUERY
+truncate table if exists no_such_db.ice_missing;
+---- RESULTS
+'Table does not exist.'
+====

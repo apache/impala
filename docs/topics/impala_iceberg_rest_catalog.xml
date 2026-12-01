@@ -245,8 +245,9 @@ iceberg.rest-catalog.uri=http://rest-catalog-server:9084</codeblock>
             ambiguity error. The error message will indicate which catalogs contain the table.
           </p>
           <p>
-            Before it is executed, <codeph>DROP TABLE</codeph> and <codeph>DROP VIEW</codeph>
-            look up which catalog holds the table in every catalog that is configured. If
+            Before it is executed, <codeph>DROP TABLE</codeph>, <codeph>DROP VIEW</codeph>
+            and <codeph>TRUNCATE TABLE</codeph> look up which catalog holds the table in
+            every catalog that is configured. If
             more than one catalog lists the table, or a catalog cannot list the database,
             for example because its server is unreachable, the statement fails, also for
             tables in the Hive Metastore. Retry it once the catalog is reachable.
@@ -295,14 +296,14 @@ iceberg.rest-catalog.uri=http://rest-catalog-server:9084</codeblock>
               MERGE and OPTIMIZE are supported, and only for a catalog configured with a
               unique <codeph>iceberg.rest-catalog.name</codeph>. INSERT OVERWRITE replaces
               only the partitions that receive new rows, or the whole table if it is
-              unpartitioned. TRUNCATE is not supported.
+              unpartitioned.
             </li>
             <li>
-              <b>DDL Operations:</b> Only CREATE TABLE, DROP TABLE, CREATE DATABASE and
-              DROP DATABASE are supported, and only for a catalog configured with a unique
-              <codeph>iceberg.rest-catalog.name</codeph>. The coordinator creates or drops
-              the namespace or the table through the REST catalog; the Impala
-              Catalog Server is not involved. <codeph>CREATE TABLE</codeph> creates
+              <b>DDL Operations:</b> Only CREATE TABLE, DROP TABLE, TRUNCATE TABLE,
+              CREATE DATABASE and DROP DATABASE are supported, and only for a catalog
+              configured with a unique <codeph>iceberg.rest-catalog.name</codeph>. The
+              coordinator runs them through the REST catalog; the Impala Catalog Server
+              is not involved. <codeph>CREATE TABLE</codeph> creates
               Iceberg tables only, without the <codeph>EXTERNAL</codeph> keyword,
               without the <codeph>iceberg.catalog</codeph> and
               <codeph>external.table.purge</codeph> table properties and without foreign
@@ -311,6 +312,14 @@ iceberg.rest-catalog.uri=http://rest-catalog-server:9084</codeblock>
               <codeph>owner</codeph> table property is set to the creating user, and
               cannot be set in <codeph>TBLPROPERTIES</codeph>. <codeph>CREATE TABLE
               LIKE PARQUET</codeph> and <codeph>LIKE ORC</codeph> are supported too.
+              <codeph>TRUNCATE TABLE</codeph> commits one snapshot that removes all the
+              data files from the table. The files are kept for the older snapshots,
+              like for Iceberg tables in the Hive Metastore. The Puffin statistics files
+              also stay in the table metadata; the
+              <codeph>DELETE_STATS_IN_TRUNCATE</codeph> query option does not apply.
+              Impala takes the most recent NDV of each column from the statistics of any
+              snapshot, so after <codeph>TRUNCATE TABLE</codeph> it can still use the NDVs
+              of the removed data.
               <codeph>DROP TABLE ... PURGE</codeph> asks the
               REST catalog to delete the data files of the table as well; without
               PURGE, whether they are deleted is up to the REST catalog server. This

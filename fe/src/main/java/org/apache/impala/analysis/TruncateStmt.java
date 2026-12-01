@@ -18,11 +18,13 @@
 package org.apache.impala.analysis;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.apache.impala.authorization.Privilege;
 import org.apache.impala.catalog.FeFsTable;
 import org.apache.impala.catalog.FeTable;
 import org.apache.impala.common.AnalysisException;
+import org.apache.impala.thrift.TDdlType;
 import org.apache.impala.thrift.TTruncateParams;
 
 import com.google.common.base.Preconditions;
@@ -40,6 +42,8 @@ public class TruncateStmt extends StatementBase implements SingleTableStmt {
 
   // Set in analyze().
   private FeTable table_;
+  // UUID of a table of an Iceberg REST catalog, set in analyze().
+  private UUID restTableUuid_;
 
   public TruncateStmt(TableName tableName, boolean ifExists) {
     Preconditions.checkNotNull(tableName);
@@ -70,9 +74,18 @@ public class TruncateStmt extends StatementBase implements SingleTableStmt {
       throw new AnalysisException(String.format(
           "TRUNCATE TABLE not supported on non-HDFS table: %s", table_.getFullName()));
     }
-    Analyzer.ensureTableNotFullAcid(table_, "TRUNCATE");
-    Analyzer.checkTableCapability(table_, Analyzer.OperationType.WRITE);
+    if (Analyzer.hasProviderDerivedCapabilities(table_)) {
+      // The coordinator truncates the table through its REST catalog, see
+      // IcebergDdlExecutor.
+      Analyzer.ensureRestCatalogDdlSupported(table_, TDdlType.TRUNCATE_TABLE);
+      restTableUuid_ = Analyzer.getRestTableUuid(table_, "TRUNCATE TABLE");
+    } else {
+      Analyzer.ensureTableNotFullAcid(table_, "TRUNCATE");
+      Analyzer.checkTableCapability(table_, Analyzer.OperationType.WRITE);
+    }
   }
+
+  public boolean isIfExists() { return ifExists_; }
 
   @Override
   public String toSql(ToSqlOptions options) {
@@ -83,6 +96,7 @@ public class TruncateStmt extends StatementBase implements SingleTableStmt {
     TTruncateParams params = new TTruncateParams();
     params.setTable_name(tableName_.toThrift());
     params.setIf_exists(ifExists_);
+    if (restTableUuid_ != null) params.setTable_uuid(restTableUuid_.toString());
     return params;
   }
 }

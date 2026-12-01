@@ -262,3 +262,19 @@ OPTIMIZE_TEST_TABLES.update(_v3({
         'partition': [_rest_part(2, 1000, 's_trunc', 'truncate[1]')]},
     'optimize_dv': {'fields': _cols(('i', 'int'), ('s', 'string'))},
 }))
+
+
+# Tables of iceberg-rest-truncate.test, adapted from iceberg-truncate.test. The tables
+# with deletes check that rows written after a TRUNCATE are not affected by the delete
+# files of the rows it removed.
+TRUNCATE_TEST_TABLES = _v2({
+    'ice_nopart': {'fields': _cols(('i', 'int'))},
+    'ice_part': {
+        'fields': _cols(('i', 'int'), ('s', 'string'), ('t', 'timestamp')),
+        'partition': [_rest_part(3, 1000, 't_year', 'year'),
+                      _rest_part(1, 1001, 'i_bucket', 'bucket[10]')]},
+    'ice_deletes': {'fields': _cols(('i', 'int'), ('s', 'string'))},
+})
+TRUNCATE_TEST_TABLES.update(_v3({
+    'ice_dv': {'fields': _cols(('i', 'int'), ('s', 'string'))},
+}))

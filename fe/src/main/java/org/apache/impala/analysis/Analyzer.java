@@ -36,6 +36,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -212,7 +213,7 @@ public class Analyzer {
       "Only INSERT INTO, INSERT OVERWRITE, UPDATE, DELETE, MERGE and OPTIMIZE are " +
       "supported for REST-backed Iceberg table: %s";
   private static final String REST_TABLE_UUID_UNAVAILABLE =
-      "DML is disabled because the Iceberg table UUID is unavailable: %s";
+      "%s is disabled because the Iceberg table UUID is unavailable: %s";
 
   private final static Logger LOG = LoggerFactory.getLogger(Analyzer.class);
 
@@ -421,7 +422,7 @@ public class Analyzer {
    * Checks that the coordinator can execute this DDL against a table whose capabilities
    * come from its provider. The DDL runs on the coordinator through the REST catalog the
    * table was loaded from, so that catalog needs a unique name to route by. Callers
-   * decide which DDL to let through; today that is DROP TABLE only.
+   * decide which DDL to let through; today that is DROP TABLE and TRUNCATE TABLE.
    */
   static void ensureRestCatalogDdlSupported(FeTable table, TDdlType ddlType)
       throws AnalysisException {
@@ -475,17 +476,25 @@ public class Analyzer {
           table.getFullName()));
     }
 
+    getRestTableUuid(table, "DML");
+  }
+
+  /**
+   * Returns the UUID of 'table', whose capabilities come from its provider. The
+   * coordinator checks it before committing to the table, so 'statement' is rejected
+   * when the UUID is unavailable.
+   */
+  static UUID getRestTableUuid(FeTable table, String statement)
+      throws AnalysisException {
     org.apache.iceberg.Table apiTable =
         ((FeIcebergTable)table).getIcebergApiTable();
     try {
-      if (apiTable == null || apiTable.uuid() == null) {
-        throw new AnalysisException(
-            String.format(REST_TABLE_UUID_UNAVAILABLE, table.getFullName()));
-      }
+      if (apiTable != null && apiTable.uuid() != null) return apiTable.uuid();
     } catch (UnsupportedOperationException e) {
-      throw new AnalysisException(
-          String.format(REST_TABLE_UUID_UNAVAILABLE, table.getFullName()));
+      // Reported below, as a missing UUID.
     }
+    throw new AnalysisException(String.format(
+        REST_TABLE_UUID_UNAVAILABLE, statement, table.getFullName()));
   }
 
   /**

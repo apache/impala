@@ -23,11 +23,15 @@ import java.util.Map;
 
 import org.apache.iceberg.PartitionSpec;
 import org.apache.iceberg.Schema;
+import org.apache.iceberg.Table;
+import org.apache.iceberg.Transaction;
 import org.apache.iceberg.catalog.Namespace;
 import org.apache.iceberg.catalog.TableIdentifier;
 import org.apache.iceberg.exceptions.AlreadyExistsException;
+import org.apache.iceberg.exceptions.CommitStateUnknownException;
 import org.apache.iceberg.exceptions.NamespaceNotEmptyException;
 import org.apache.iceberg.exceptions.NoSuchNamespaceException;
+import org.apache.iceberg.exceptions.NoSuchTableException;
 import org.apache.impala.analysis.AlterTableSortByStmt;
 import org.apache.impala.analysis.TableName;
 import org.apache.impala.catalog.DatabaseNotFoundException;
@@ -46,6 +50,7 @@ import org.apache.impala.thrift.TErrorCode;
 import org.apache.impala.thrift.TIcebergDdlExecRequest;
 import org.apache.impala.thrift.TSortingOrder;
 import org.apache.impala.thrift.TStatus;
+import org.apache.impala.thrift.TTruncateParams;
 import org.apache.impala.thrift.TUniqueId;
 import org.apache.impala.util.CatalogBlacklistUtils;
 import org.apache.impala.util.IcebergSchemaConverter;
@@ -67,9 +72,9 @@ import com.google.common.base.Preconditions;
  * TDdlExecResponse carries no catalog version to wait for.
  *
  * <p>Supported DDL: CREATE TABLE (Iceberg), DROP TABLE, DROP VIEW IF EXISTS as its
- * no-op counterpart, and CREATE / DROP DATABASE (DROP without CASCADE). Other DDL
- * types are rejected here, and the analyzer refuses them for REST-backed tables
- * before they get this far.
+ * no-op counterpart, TRUNCATE TABLE, and CREATE / DROP DATABASE (DROP without
+ * CASCADE). Other DDL types are rejected here, and the analyzer refuses them for
+ * REST-backed tables before they get this far.
  */
 final class IcebergDdlExecutor {
   private static final Logger LOG = LoggerFactory.getLogger(IcebergDdlExecutor.class);
@@ -88,6 +93,9 @@ final class IcebergDdlExecutor {
       case DROP_VIEW:
         dropTable(catalogManager, catalogName, ddl.getDrop_table_or_view_params(),
             response);
+        break;
+      case TRUNCATE_TABLE:
+        truncateTable(catalogManager, catalogName, ddl.getTruncate_params(), response);
         break;
       case DROP_DATABASE:
         dropDatabase(catalogManager, catalogName, ddl.getDrop_db_params(), response);
@@ -165,6 +173,66 @@ final class IcebergDdlExecutor {
     LOG.info("Dropped table {}.{} through Iceberg REST catalog {}{}", dbName, tblName,
         catalogName, params.purge ? " with purge" : "");
     CatalogOpExecutor.addSummary(response, "Table has been dropped.");
+  }
+
+  /**
+   * Truncates a table through its REST catalog by committing one transaction that
+   * deletes all of its data files. The files stay for the older snapshots. The
+   * statistics files stay in the metadata too, whatever DELETE_STATS_IN_TRUNCATE is. A
+   * table that cannot be found, or that is blacklisted, is reported as missing. A table
+   * whose UUID is not the analyzed one is rejected.
+   */
+  private static void truncateTable(FeCatalogManager catalogManager, String catalogName,
+      TTruncateParams params, TDdlExecResponse response) throws ImpalaException {
+    Preconditions.checkNotNull(params, "Missing TRUNCATE TABLE parameters");
+    // The names are as typed. Analysis and routing use lower case.
+    String dbName = params.getTable_name().getDb_name().toLowerCase();
+    String tblName = params.getTable_name().getTable_name().toLowerCase();
+    String fullName = dbName + "." + tblName;
+    Table table = null;
+    if (!CatalogBlacklistUtils.isDbBlacklisted(dbName)
+        && !CatalogBlacklistUtils.isTableBlacklisted(dbName, tblName)) {
+      try {
+        table = catalogManager.getIcebergCatalog(catalogName).loadTable(
+            TableIdentifier.of(Namespace.of(dbName), tblName), null, null);
+      } catch (NoSuchTableException | NoSuchNamespaceException e) {
+        // Reported below.
+      } catch (RuntimeException e) {
+        throw new ImpalaRuntimeException(String.format(
+            "Failed to load table %s: %s", fullName, e.getMessage()), e);
+      }
+    }
+    if (table == null) {
+      if (!params.if_exists) {
+        throw new TableNotFoundException("Table does not exist: " + fullName);
+      }
+      CatalogOpExecutor.addSummary(response, "Table does not exist.");
+      return;
+    }
+    if (params.isSetTable_uuid()
+        && !params.getTable_uuid().equals(String.valueOf(table.uuid()))) {
+      throw new ImpalaRuntimeException(String.format(
+          "Table %s changed since analysis: expected UUID %s, found %s. Retry.",
+          fullName, params.getTable_uuid(), table.uuid()));
+    }
+    try {
+      Transaction txn = table.newTransaction();
+      IcebergCatalogOpExecutor.truncateTable(txn);
+      txn.commitTransaction();
+    } catch (RuntimeException e) {
+      // Only the commit reaches the REST catalog, which may have applied it.
+      if (e instanceof CommitStateUnknownException
+          || IcebergDmlFinalizer.isLostRestResponse(e)) {
+        throw new ImpalaRuntimeException(String.format(
+            "Table %s may or may not have been truncated: %s", fullName, e.getMessage()),
+            e);
+      }
+      throw new ImpalaRuntimeException(
+          String.format("Failed to truncate table %s: %s", fullName, e.getMessage()), e);
+    }
+    LOG.info("Truncated table {} through Iceberg REST catalog {}", fullName,
+        catalogName);
+    CatalogOpExecutor.addSummary(response, "Table has been truncated.");
   }
 
   /**
