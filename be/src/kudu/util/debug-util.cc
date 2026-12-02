@@ -84,14 +84,18 @@ typedef sig_t sighandler_t;
 #if defined(__APPLE__)
   // OS X does not support weak linking at compile time properly.
   #if defined(COVERAGE_BUILD)
-extern "C" void __gcov_flush() __attribute__((weak_import));
+extern "C" void __gcov_dump() __attribute__((weak_import));
+extern "C" void __gcov_reset() __attribute__((weak_import));
   #else
-extern "C" void (*__gcov_flush)() = nullptr;
+extern "C" void (*__gcov_dump)() = nullptr;
+extern "C" void (*__gcov_reset)() = nullptr;
   #endif
 #else
 extern "C" {
 __attribute__((weak))
-void __gcov_flush();
+void __gcov_dump();
+__attribute__((weak))
+void __gcov_reset();
 }
 #endif
 
@@ -126,18 +130,19 @@ static base::SpinLock g_signal_handler_lock(base::LINKER_INITIALIZED);
 namespace kudu {
 
 bool IsCoverageBuild() {
-  return __gcov_flush != nullptr;
+  return __gcov_dump != nullptr && __gcov_reset != nullptr;
 }
 
 void TryFlushCoverage() {
   static base::SpinLock lock(base::LINKER_INITIALIZED);
 
   // Flushing coverage is not reentrant or thread-safe.
-  if (!__gcov_flush || !lock.TryLock()) {
+  if (!__gcov_dump || !__gcov_reset || !lock.TryLock()) {
     return;
   }
 
-  __gcov_flush();
+  __gcov_dump();
+  __gcov_reset();
 
   lock.Unlock();
 }

@@ -159,7 +159,10 @@ static const int64_t BE_TEST_TIMEOUT_S = 60L * 60L * 2L;
 #endif
 
 #ifdef CODE_COVERAGE_ENABLED
-extern "C" { void __gcov_flush(); }
+extern "C" {
+void __gcov_dump();
+void __gcov_reset();
+}
 #endif
 
 [[noreturn]] static void LogFaultInjectionThread() {
@@ -286,11 +289,12 @@ static void PauseMonitorLoop() {
   const char* msg = "Caught signal: SIGTERM. Daemon will exit.\n";
   sys_write(STDOUT_FILENO, msg, strlen(msg));
 #ifdef CODE_COVERAGE_ENABLED
-  // On some systems __gcov_flush() only flushes a small subset of the coverage data.
+  // On some systems __gcov_dump() only flushes a small subset of the coverage data.
   // If you run into this problem, there is a workaround that you can use at your own
-  // risk: instead of calling __gcov_flush() and _exit(0) try to invoke exit(0) (no
+  // risk: instead of calling __gcov_dump() and _exit(0) try to invoke exit(0) (no
   // underscore). You should only do this in your dev environment.
-  __gcov_flush();
+  __gcov_dump();
+  __gcov_reset();
 #endif
   // _exit() is async signal safe and is equivalent to the behaviour of the default
   // SIGTERM handler. exit() can run arbitrary code and is *not* safe to use here.
