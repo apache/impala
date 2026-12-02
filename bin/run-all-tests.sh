@@ -456,9 +456,11 @@ do
 done
 
 # Finally, kill the spawned timeout process and its child sleep process.
-# There may not be a sleep process, so ignore failure.
+# There may not be a sleep process, so ignore failure. The timeout process may also
+# have exited already if pkill hit its 'ps' check instead of 'sleep', so ignore that
+# failure too.
 pkill -P $TIMEOUT_PID || true
-kill $TIMEOUT_PID
+kill $TIMEOUT_PID 2>/dev/null || true
 
 if [[ $TEST_RET_CODE == 1 ]]; then
   exit $TEST_RET_CODE
