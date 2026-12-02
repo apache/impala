@@ -36,7 +36,7 @@ from tests.common.iceberg_rest_test_tables import (
     PARTITIONED_INSERT_TEST_TABLE, UPDATE_PARTITIONS_TEST_TABLES, UPDATE_TEST_TABLES,
     create_table_request)
 from tests.common.impala_connection import IMPALA_CONNECTION_EXCEPTION, RUNNING
-from tests.util.filesystem_utils import get_fs_path
+from tests.util.filesystem_utils import get_fs_path, IS_HDFS
 from tests.util.hdfs_util import HadoopFsCommandLineClient
 
 
@@ -500,10 +500,6 @@ class IcebergRestCatalogTests(CustomClusterTestSuite):
     ]
     # (table, CREATE TABLE statement, expected error; any of them if a tuple)
     rejected = [
-        ("cached", "create table {t} (i int) stored as iceberg cached in 'testPool'",
-            ("CACHED IN is not supported on Iceberg REST catalogs",
-             # Without CatalogD analysis already fails on the cache pool lookup.
-             "HDFSCachePools are not supported in IcebergMetaProvider")),
         ("clustered", "create table {t} (i int) clustered by (i) into 4 buckets "
             "stored as iceberg", "CLUSTERED BY not support fileformat: 'ICEBERG'"),
         ("pk_enforced", "create table {t} (i int, primary key(i)) stored as iceberg",
@@ -531,6 +527,13 @@ class IcebergRestCatalogTests(CustomClusterTestSuite):
         ("like_avro", "create table {t} like avro '/x.avro' stored as iceberg",
             "Unsupported file type for schema inference: AVRO"),
     ]
+    if IS_HDFS:
+      # Cache pools exist only on HDFS; elsewhere analysis fails on the pool lookup.
+      rejected.append(
+          ("cached", "create table {t} (i int) stored as iceberg cached in 'testPool'",
+              ("CACHED IN is not supported on Iceberg REST catalogs",
+               # Without CatalogD analysis already fails on the cache pool lookup.
+               "HDFSCachePools are not supported in IcebergMetaProvider")))
     applied = [("v_" + name, stmt, check) for name, stmt, check in applied]
     rejected = [("v_" + name, stmt, error) for name, stmt, error in rejected]
     tables = ["{}.{}".format(namespace, name) for name, _, _ in applied + rejected]
