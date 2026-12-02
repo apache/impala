@@ -27,6 +27,7 @@ from urllib.parse import quote
 import pytest
 import requests
 
+from impala_thrift_gen.hive_metastore.ttypes import AlreadyExistsException, Database
 from tests.common.custom_cluster_test_suite import CustomClusterTestSuite, HIVE_CONF_DIR
 from tests.common.iceberg_rest_server import IcebergRestServer
 from tests.common.iceberg_rest_test_tables import (
@@ -682,8 +683,11 @@ class TestIcebergRestCatalogWithHms(IcebergRestCatalogTests):
 
   def _create_hms_database(self, db_name):
     """Creates 'db_name' in HMS. Impala cannot create a database with several
-    catalogs."""
-    self.run_stmt_in_hive("create database if not exists {}".format(db_name))
+    catalogs. Uses the metastore client: HiveServer2 runs only on HDFS."""
+    try:
+      self.hive_client.create_database(Database(name=db_name))
+    except AlreadyExistsException:
+      pass
     self.execute_query_expect_success(self.client, "invalidate metadata")
 
   @RestServerProperties(
