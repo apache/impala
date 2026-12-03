@@ -83,7 +83,9 @@ class OpenSSLUtilTest : public ::testing::Test {
   }
 
   KeyFile MakeKeyFile(int key_len = AuthenticationHash::HashLen()) {
-    string key_path = Substitute("/tmp/auth_key_$0", getpid());
+    // Use a path owned by the parent in a death test child, which dies before it can
+    // delete the file. The parent deletes it.
+    string key_path = Substitute("/tmp/auth_key_$0", DeathTestOwnerPid());
     WriteRandomKeyToFile(key_path, key_len);
     return KeyFile{move(key_path)};
   }

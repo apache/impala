@@ -19,6 +19,7 @@
 #include <functional>
 #include <limits>
 #include <string>
+#include <tuple>
 #include <vector>
 #include <boost/algorithm/string/join.hpp>
 #include <boost/filesystem.hpp>
@@ -58,6 +59,7 @@ using std::uniform_int_distribution;
 using std::uniform_real_distribution;
 
 DECLARE_bool(disk_spill_encryption);
+DECLARE_string(scratch_dirs);
 DECLARE_string(disk_spill_compression_codec);
 DECLARE_bool(disk_spill_punch_holes);
 DECLARE_string(remote_tmp_file_block_size);
@@ -75,9 +77,20 @@ using BufferHandle = BufferPool::BufferHandle;
 using ClientHandle = BufferPool::ClientHandle;
 using PageHandle = BufferPool::PageHandle;
 
-class BufferPoolTest : public ::testing::Test {
+/// Parameterized on (disk_spill_encryption, fake NUMA).
+class BufferPoolTest : public ::testing::TestWithParam<std::tuple<bool, bool>> {
  public:
   virtual void SetUp() {
+    if (InDeathTestChild()) {
+      // The re-executed death test child runs this fixture too. TmpFileMgr wipes its
+      // scratch directory on init, which would delete the parent's live spill files, so
+      // give the child its own. The child dies without cleanup, so the directory is
+      // named for the parent, which removes it in TearDown().
+      FLAGS_scratch_dirs = DeathTestScratchDir();
+      ASSERT_OK(FileSystemUtil::RemoveAndCreateDirectory(FLAGS_scratch_dirs));
+    }
+    FLAGS_disk_spill_encryption = std::get<0>(GetParam());
+    CpuTestUtil::SetupFakeNuma(std::get<1>(GetParam()));
     test_env_.reset(new TestEnv);
     FLAGS_remote_tmp_file_size = "512KB";
 
@@ -89,7 +102,16 @@ class BufferPoolTest : public ::testing::Test {
     remote_url_ = test_env_->GetDefaultFsPath("/tmp");
   }
 
+  /// Scratch directory used by a death test child of the process that owns the test.
+  static string DeathTestScratchDir() {
+    return Substitute("/tmp/buffer-pool-test-death-$0", DeathTestOwnerPid());
+  }
+
   virtual void TearDown() {
+    if (!InDeathTestChild()) {
+      // Remove the scratch directory of any death test child (see SetUp()).
+      ASSERT_OK(FileSystemUtil::RemovePaths({DeathTestScratchDir()}));
+    }
     for (auto entry : query_reservations_) {
       ReservationTracker* tracker = entry.second;
       tracker->Close();
@@ -536,7 +558,7 @@ void BufferPoolTest::RegisterQueriesAndClients(BufferPool* pool, int query_id_hi
 
 /// Test that queries and clients can be registered and deregistered with the reservation
 /// trackers and the buffer pool.
-TEST_F(BufferPoolTest, BasicRegistration) {
+TEST_P(BufferPoolTest, BasicRegistration) {
   int num_concurrent_queries = 1024;
   int64_t sum_initial_reservations = 4;
   int64_t reservation_limit = 1024;
@@ -557,7 +579,7 @@ TEST_F(BufferPoolTest, BasicRegistration) {
 
 /// Test that queries and clients can be registered and deregistered by concurrent
 /// threads.
-TEST_F(BufferPoolTest, ConcurrentRegistration) {
+TEST_P(BufferPoolTest, ConcurrentRegistration) {
   int queries_per_thread = 64;
   int num_threads = 64;
   int num_concurrent_queries = queries_per_thread * num_threads;
@@ -585,7 +607,7 @@ TEST_F(BufferPoolTest, ConcurrentRegistration) {
 }
 
 /// Test basic page handle creation.
-TEST_F(BufferPoolTest, PageCreation) {
+TEST_P(BufferPoolTest, PageCreation) {
   // Allocate many pages, each a power-of-two multiple of the minimum page length.
   int num_pages = 16;
   int64_t max_page_len = TEST_BUFFER_LEN << (num_pages - 1);
@@ -630,11 +652,11 @@ TEST_F(BufferPoolTest, PageCreation) {
   global_reservations_.Close();
 }
 
-TEST_F(BufferPoolTest, ReservedBufferAllocation) {
+TEST_P(BufferPoolTest, ReservedBufferAllocation) {
   TestBufferAllocation(true);
 }
 
-TEST_F(BufferPoolTest, UnreservedBufferAllocation) {
+TEST_P(BufferPoolTest, UnreservedBufferAllocation) {
   TestBufferAllocation(false);
 }
 
@@ -708,7 +730,7 @@ void BufferPoolTest::TestBufferAllocation(bool reserved) {
 }
 
 // Test that the buffer pool correctly reports the number of clean pages.
-TEST_F(BufferPoolTest, CleanPageStats) {
+TEST_P(BufferPoolTest, CleanPageStats) {
   const int MAX_NUM_BUFFERS = 4;
   const int64_t TOTAL_MEM = MAX_NUM_BUFFERS * TEST_BUFFER_LEN;
   global_reservations_.InitRootTracker(NewProfile(), TOTAL_MEM);
@@ -757,7 +779,7 @@ TEST_F(BufferPoolTest, CleanPageStats) {
 
 /// Test that the buffer pool respects the clean page limit with all pages in
 /// the same arena.
-TEST_F(BufferPoolTest, CleanPageLimitOneArena) {
+TEST_P(BufferPoolTest, CleanPageLimitOneArena) {
   TestCleanPageLimit(0, false);
   TestCleanPageLimit(2, false);
   TestCleanPageLimit(4, false);
@@ -765,7 +787,7 @@ TEST_F(BufferPoolTest, CleanPageLimitOneArena) {
 
 /// Test that the buffer pool respects the clean page limit with pages spread across
 /// different arenas.
-TEST_F(BufferPoolTest, CleanPageLimitRandomArenas) {
+TEST_P(BufferPoolTest, CleanPageLimitRandomArenas) {
   TestCleanPageLimit(0, true);
   TestCleanPageLimit(2, true);
   TestCleanPageLimit(4, true);
@@ -821,7 +843,7 @@ void BufferPoolTest::TestCleanPageLimit(int max_clean_pages, bool randomize_core
 }
 
 /// Test transfer of buffer handles between clients.
-TEST_F(BufferPoolTest, BufferTransfer) {
+TEST_P(BufferPoolTest, BufferTransfer) {
   // Each client needs to have enough reservation for a buffer.
   const int num_clients = 5;
   int64_t total_mem = num_clients * TEST_BUFFER_LEN;
@@ -859,7 +881,7 @@ TEST_F(BufferPoolTest, BufferTransfer) {
   global_reservations_.Close();
 }
 
-TEST_F(BufferPoolTest, BufferTransferConcurrent) {
+TEST_P(BufferPoolTest, BufferTransferConcurrent) {
   // Transfer buffers between threads in a circular fashion. Each client needs to have
   // enough reservation for two buffers, since it may receive a buffer before handing
   // off the next one.
@@ -932,7 +954,7 @@ TEST_F(BufferPoolTest, BufferTransferConcurrent) {
 }
 
 /// Test basic pinning and unpinning.
-TEST_F(BufferPoolTest, Pin) {
+TEST_P(BufferPoolTest, Pin) {
   int64_t total_mem = TEST_BUFFER_LEN * 1024;
   // Set up client with enough reservation to pin twice.
   int64_t child_reservation = TEST_BUFFER_LEN * 2;
@@ -984,7 +1006,7 @@ TEST_F(BufferPoolTest, Pin) {
 }
 
 // Test the various state transitions possible with async Pin() calls.
-TEST_F(BufferPoolTest, AsyncPin) {
+TEST_P(BufferPoolTest, AsyncPin) {
   const int DATA_SEED = 1234;
   // Set up pool with enough reservation to keep two buffers in memory.
   const int64_t TOTAL_MEM = 2 * TEST_BUFFER_LEN;
@@ -1056,7 +1078,7 @@ TEST_F(BufferPoolTest, AsyncPin) {
 }
 
 /// Creating a page or pinning without sufficient reservation should DCHECK.
-TEST_F(BufferPoolTest, PinWithoutReservation) {
+TEST_P(BufferPoolTest, PinWithoutReservation) {
   int64_t total_mem = TEST_BUFFER_LEN * 1024;
   BufferPool pool(test_env_->metrics(), TEST_BUFFER_LEN, total_mem, total_mem);
   global_reservations_.InitRootTracker(NULL, total_mem);
@@ -1079,7 +1101,7 @@ TEST_F(BufferPoolTest, PinWithoutReservation) {
   pool.DeregisterClient(&client);
 }
 
-TEST_F(BufferPoolTest, ExtractBuffer) {
+TEST_P(BufferPoolTest, ExtractBuffer) {
   int64_t total_mem = TEST_BUFFER_LEN * 1024;
   // Set up client with enough reservation for two buffers/pins.
   int64_t child_reservation = TEST_BUFFER_LEN * 2;
@@ -1134,7 +1156,7 @@ TEST_F(BufferPoolTest, ExtractBuffer) {
 }
 
 // Test concurrent creation and destruction of pages.
-TEST_F(BufferPoolTest, ConcurrentPageCreation) {
+TEST_P(BufferPoolTest, ConcurrentPageCreation) {
   int ops_per_thread = 1024;
   // int num_threads = 64;
   int num_threads = 1;
@@ -1181,7 +1203,7 @@ void BufferPoolTest::CreatePageLoop(BufferPool* pool, TmpFileGroup* file_group,
 }
 
 /// Test that DCHECK fires when trying to unpin a page with spilling disabled.
-TEST_F(BufferPoolTest, SpillingDisabledDcheck) {
+TEST_P(BufferPoolTest, SpillingDisabledDcheck) {
   global_reservations_.InitRootTracker(NULL, 2 * TEST_BUFFER_LEN);
   BufferPool pool(
       test_env_->metrics(), TEST_BUFFER_LEN, 2 * TEST_BUFFER_LEN, 2 * TEST_BUFFER_LEN);
@@ -1205,7 +1227,7 @@ TEST_F(BufferPoolTest, SpillingDisabledDcheck) {
 }
 
 /// Test simple case where pool must evict a page from the same client to fit another.
-TEST_F(BufferPoolTest, EvictPageSameClient) {
+TEST_P(BufferPoolTest, EvictPageSameClient) {
   global_reservations_.InitRootTracker(NULL, TEST_BUFFER_LEN);
   BufferPool pool(
       test_env_->metrics(), TEST_BUFFER_LEN, TEST_BUFFER_LEN, TEST_BUFFER_LEN);
@@ -1231,7 +1253,7 @@ TEST_F(BufferPoolTest, EvictPageSameClient) {
 }
 
 /// Test simple case where pool must evict pages of different sizes.
-TEST_F(BufferPoolTest, EvictPageDifferentSizes) {
+TEST_P(BufferPoolTest, EvictPageDifferentSizes) {
   const int64_t TOTAL_BYTES = 2 * TEST_BUFFER_LEN;
   global_reservations_.InitRootTracker(NULL, TOTAL_BYTES);
   BufferPool pool(test_env_->metrics(), TEST_BUFFER_LEN, TOTAL_BYTES, TOTAL_BYTES);
@@ -1260,7 +1282,7 @@ TEST_F(BufferPoolTest, EvictPageDifferentSizes) {
 
 /// Test simple case where pool must evict a page from a one client to fit another one in
 /// memory.
-TEST_F(BufferPoolTest, EvictPageDifferentClient) {
+TEST_P(BufferPoolTest, EvictPageDifferentClient) {
   const int NUM_CLIENTS = 2;
   const int64_t TOTAL_BYTES = NUM_CLIENTS * TEST_BUFFER_LEN;
   global_reservations_.InitRootTracker(NULL, TOTAL_BYTES);
@@ -1306,7 +1328,7 @@ TEST_F(BufferPoolTest, EvictPageDifferentClient) {
 
 /// Regression test for IMPALA-5113 where the page flushing invariant didn't correctly
 /// take multiply pinned pages into account.
-TEST_F(BufferPoolTest, MultiplyPinnedPageAccounting) {
+TEST_P(BufferPoolTest, MultiplyPinnedPageAccounting) {
   const int NUM_BUFFERS = 3;
   const int64_t TOTAL_BYTES = NUM_BUFFERS * TEST_BUFFER_LEN;
   global_reservations_.InitRootTracker(NULL, TOTAL_BYTES);
@@ -1347,7 +1369,7 @@ const int64_t MEM_RECLAMATION_TOTAL_BYTES =
     MEM_RECLAMATION_NUM_CLIENTS * MEM_RECLAMATION_CLIENT_RESERVATION;
 
 // Test that we can reclaim buffers and pages from the same arena and from other arenas.
-TEST_F(BufferPoolTest, MemoryReclamation) {
+TEST_P(BufferPoolTest, MemoryReclamation) {
   global_reservations_.InitRootTracker(NULL, MEM_RECLAMATION_TOTAL_BYTES);
   BufferPool pool(test_env_->metrics(), TEST_BUFFER_LEN, MEM_RECLAMATION_TOTAL_BYTES,
       MEM_RECLAMATION_TOTAL_BYTES);
@@ -1437,7 +1459,7 @@ void BufferPoolTest::TestMemoryReclamation(BufferPool* pool, int src_core, int d
 // Test the eviction policy of the buffer pool. Writes are issued eagerly as pages
 // are unpinned, but pages are only evicted from memory when another buffer is
 // allocated.
-TEST_F(BufferPoolTest, EvictionPolicy) {
+TEST_P(BufferPoolTest, EvictionPolicy) {
   TestEvictionPolicy(TEST_BUFFER_LEN);
   TestEvictionPolicy(2 * 1024 * 1024);
 }
@@ -1519,7 +1541,7 @@ void BufferPoolTest::TestEvictionPolicy(int64_t page_size) {
 }
 
 /// Test that we can destroy pages while a disk write is in flight for those pages.
-TEST_F(BufferPoolTest, DestroyDuringWrite) {
+TEST_P(BufferPoolTest, DestroyDuringWrite) {
   const int TRIALS = 20;
   const int MAX_NUM_BUFFERS = 5;
   const int64_t TOTAL_MEM = TEST_BUFFER_LEN * MAX_NUM_BUFFERS;
@@ -1601,11 +1623,11 @@ void BufferPoolTest::TestQueryTeardown(bool write_error) {
   EXPECT_EQ(0, test_env_->exec_env()->buffer_reservation()->GetChildReservations());
 }
 
-TEST_F(BufferPoolTest, QueryTeardown) {
+TEST_P(BufferPoolTest, QueryTeardown) {
   TestQueryTeardown(false);
 }
 
-TEST_F(BufferPoolTest, QueryTeardownWriteError) {
+TEST_P(BufferPoolTest, QueryTeardownWriteError) {
   TestQueryTeardown(true);
 }
 
@@ -1665,31 +1687,31 @@ void BufferPoolTest::TestWriteError(
   global_reservations_.Close();
 }
 
-TEST_F(BufferPoolTest, WriteError) {
+TEST_P(BufferPoolTest, WriteError) {
   TestWriteError(0, "", false);
 }
 
-TEST_F(BufferPoolTest, WriteErrorCompression) {
+TEST_P(BufferPoolTest, WriteErrorCompression) {
   TestWriteError(0, "snappy", true);
 }
 
 // Regression test for IMPALA-4842 - inject a delay in the write to
 // reproduce the issue.
-TEST_F(BufferPoolTest, WriteErrorWriteDelay) {
+TEST_P(BufferPoolTest, WriteErrorWriteDelay) {
   TestWriteError(100, "", false);
 }
 
-TEST_F(BufferPoolTest, WriteErrorDelayCompression) {
+TEST_P(BufferPoolTest, WriteErrorDelayCompression) {
   TestWriteError(100, "gzip", true);
 }
 
 // Test error handling when temporary file space cannot be allocated to back an unpinned
 // page.
-TEST_F(BufferPoolTest, TmpFileAllocateError) {
+TEST_P(BufferPoolTest, TmpFileAllocateError) {
   TestTmpFileAllocateError("", false);
 }
 
-TEST_F(BufferPoolTest, TmpFileAllocateErrorCompression) {
+TEST_P(BufferPoolTest, TmpFileAllocateErrorCompression) {
   TestTmpFileAllocateError("lz4", true);
 }
 
@@ -1724,15 +1746,15 @@ void BufferPoolTest::TestTmpFileAllocateError(
   pool.DeregisterClient(&client);
 }
 
-TEST_F(BufferPoolTest, WriteErrorBlacklist) {
+TEST_P(BufferPoolTest, WriteErrorBlacklist) {
   TestWriteErrorBlacklist("", false);
 }
 
-TEST_F(BufferPoolTest, WriteErrorBlacklistHolepunch) {
+TEST_P(BufferPoolTest, WriteErrorBlacklistHolepunch) {
   TestWriteErrorBlacklist("", true);
 }
 
-TEST_F(BufferPoolTest, WriteErrorBlacklistCompression) {
+TEST_P(BufferPoolTest, WriteErrorBlacklistCompression) {
   TestWriteErrorBlacklist("lz4", true);
 }
 
@@ -1872,7 +1894,7 @@ void BufferPoolTest::TestWriteErrorBlacklist(
 }
 
 // Test error handling when on-disk data is corrupted and the read fails.
-TEST_F(BufferPoolTest, ScratchReadError) {
+TEST_P(BufferPoolTest, ScratchReadError) {
   // Only allow one buffer in memory.
   const int64_t TOTAL_MEM = TEST_BUFFER_LEN;
   BufferPool pool(test_env_->metrics(), TEST_BUFFER_LEN, TOTAL_MEM, TOTAL_MEM);
@@ -1943,7 +1965,7 @@ TEST_F(BufferPoolTest, ScratchReadError) {
 
 /// Test that the buffer pool fails cleanly when all scratch directories are inaccessible
 /// at runtime.
-TEST_F(BufferPoolTest, NoDirsAllocationError) {
+TEST_P(BufferPoolTest, NoDirsAllocationError) {
   vector<string> tmp_dirs = InitMultipleTmpDirs(2);
   int MAX_NUM_BUFFERS = 2;
   int64_t TOTAL_MEM = MAX_NUM_BUFFERS * TEST_BUFFER_LEN;
@@ -1975,7 +1997,7 @@ TEST_F(BufferPoolTest, NoDirsAllocationError) {
 }
 
 // Test that the buffer pool can still create pages when no scratch is present.
-TEST_F(BufferPoolTest, NoTmpDirs) {
+TEST_P(BufferPoolTest, NoTmpDirs) {
   InitMultipleTmpDirs(0);
   const int MAX_NUM_BUFFERS = 3;
   const int64_t TOTAL_MEM = MAX_NUM_BUFFERS * TEST_BUFFER_LEN;
@@ -2008,7 +2030,7 @@ TEST_F(BufferPoolTest, NoTmpDirs) {
 
 // Test that the buffer pool can still create pages when spilling is disabled by
 // setting scratch_limit = 0.
-TEST_F(BufferPoolTest, ScratchLimitZero) {
+TEST_P(BufferPoolTest, ScratchLimitZero) {
   const int QUERY_BUFFERS = 3;
   const int64_t TOTAL_MEM = 100 * TEST_BUFFER_LEN;
   const int64_t QUERY_MEM = QUERY_BUFFERS * TEST_BUFFER_LEN;
@@ -2042,28 +2064,28 @@ TEST_F(BufferPoolTest, ScratchLimitZero) {
   pool->DeregisterClient(&client);
 }
 
-TEST_F(BufferPoolTest, SingleRandom) {
+TEST_P(BufferPoolTest, SingleRandom) {
   TestRandomInternalSingle(8 * 1024, true);
   TestRandomInternalSingle(8 * 1024, false);
 }
 
-TEST_F(BufferPoolTest, Multi2Random) {
+TEST_P(BufferPoolTest, Multi2Random) {
   TestRandomInternalMulti(2, 8 * 1024, true);
   TestRandomInternalMulti(2, 8 * 1024, false);
 }
 
-TEST_F(BufferPoolTest, Multi4Random) {
+TEST_P(BufferPoolTest, Multi4Random) {
   TestRandomInternalMulti(4, 8 * 1024, true);
   TestRandomInternalMulti(4, 8 * 1024, false);
 }
 
-TEST_F(BufferPoolTest, Multi8Random) {
+TEST_P(BufferPoolTest, Multi8Random) {
   TestRandomInternalMulti(8, 8 * 1024, true);
   TestRandomInternalMulti(8, 8 * 1024, false);
 }
 
 // Test with remote scratch space mixed with two local dirs.
-TEST_F(BufferPoolTest, Multi8RandomSpillToRemoteMix) {
+TEST_P(BufferPoolTest, Multi8RandomSpillToRemoteMix) {
   // 4M buffer size.
   InitTmpFileMgrSpillToRemote(2, 8 * 1024, 4 * 1024 * 1024);
   TestRandomInternalMulti(8, 8 * 1024, true);
@@ -2071,7 +2093,7 @@ TEST_F(BufferPoolTest, Multi8RandomSpillToRemoteMix) {
 }
 
 // Test with remote scratch space only.
-TEST_F(BufferPoolTest, Multi8RandomSpillToRemote) {
+TEST_P(BufferPoolTest, Multi8RandomSpillToRemote) {
   // 4M buffer size.
   InitTmpFileMgrSpillToRemote(0, -1, 4 * 1024 * 1024);
   TestRandomInternalMulti(8, 8 * 1024, true);
@@ -2081,7 +2103,7 @@ TEST_F(BufferPoolTest, Multi8RandomSpillToRemote) {
 // Sanity test with hole punching and no compression.
 // This will be run with and without encryption because those flags are toggled for the
 // entire test suite.
-TEST_F(BufferPoolTest, RandomHolePunch) {
+TEST_P(BufferPoolTest, RandomHolePunch) {
   InitTmpFileMgr(2, "", false);
   TestRandomInternalSingle(8 * 1024, true);
   TestRandomInternalMulti(4, 8 * 1024, true);
@@ -2090,7 +2112,7 @@ TEST_F(BufferPoolTest, RandomHolePunch) {
 // Sanity test with compression and hole punching.
 // This will be run with and without encryption because those flags are toggled for the
 // entire test suite.
-TEST_F(BufferPoolTest, RandomCompressionHolePunch) {
+TEST_P(BufferPoolTest, RandomCompressionHolePunch) {
   InitTmpFileMgr(2, "lz4", true);
   TestRandomInternalSingle(8 * 1024, true);
   TestRandomInternalMulti(4, 8 * 1024, true);
@@ -2245,7 +2267,7 @@ void BufferPoolTest::TestRandomInternalImpl(BufferPool* pool, TmpFileGroup* file
 }
 
 /// Test basic SubReservation functionality.
-TEST_F(BufferPoolTest, SubReservation) {
+TEST_P(BufferPoolTest, SubReservation) {
   const int64_t TOTAL_MEM = TEST_BUFFER_LEN * 10;
   global_reservations_.InitRootTracker(NULL, TOTAL_MEM);
   BufferPool pool(test_env_->metrics(), TEST_BUFFER_LEN, TOTAL_MEM, TOTAL_MEM);
@@ -2278,7 +2300,7 @@ TEST_F(BufferPoolTest, SubReservation) {
 }
 
 // Check that we can decrease reservation without violating any buffer pool invariants.
-TEST_F(BufferPoolTest, DecreaseReservation) {
+TEST_P(BufferPoolTest, DecreaseReservation) {
   const int MAX_NUM_BUFFERS = 4;
   const int64_t TOTAL_MEM = MAX_NUM_BUFFERS * TEST_BUFFER_LEN;
   global_reservations_.InitRootTracker(NewProfile(), TOTAL_MEM);
@@ -2350,7 +2372,7 @@ TEST_F(BufferPoolTest, DecreaseReservation) {
 }
 
 // Test concurrent operations using the same client and different buffers.
-TEST_F(BufferPoolTest, ConcurrentBufferOperations) {
+TEST_P(BufferPoolTest, ConcurrentBufferOperations) {
   const int DELETE_THREADS = 2;
   const int ALLOCATE_THREADS = 2;
   const int NUM_ALLOCATIONS_PER_THREAD = 128;
@@ -2413,7 +2435,7 @@ TEST_F(BufferPoolTest, ConcurrentBufferOperations) {
 
 // IMPALA-7446: the buffer pool GC hook that's set up in ExecEnv should
 // free cached buffers.
-TEST_F(BufferPoolTest, BufferPoolGc) {
+TEST_P(BufferPoolTest, BufferPoolGc) {
   const int64_t BUFFER_SIZE = 1024L * 1024L * 1024L;
   // Set up a small buffer pool and process mem limit that fits only a single buffer.
   // A large buffer size is used so that untracked memory is small relative to the
@@ -2451,7 +2473,7 @@ TEST_F(BufferPoolTest, BufferPoolGc) {
 
 /// IMPALA-9851: Cap the number of pages that can be printed at
 /// BufferPool::Client::DebugString().
-TEST_F(BufferPoolTest, ShortDebugString) {
+TEST_P(BufferPoolTest, ShortDebugString) {
   // Allocate pages more than BufferPool::MAX_PAGE_ITER_DEBUG.
   int num_pages = 105;
   int64_t max_page_len = TEST_BUFFER_LEN;
@@ -2502,6 +2524,15 @@ TEST_F(BufferPoolTest, ShortDebugString) {
   ASSERT_EQ(global_reservations_.GetReservation(), 0);
   global_reservations_.Close();
 }
+
+// Encryption without NUMA is not an interesting combination.
+INSTANTIATE_TEST_SUITE_P(Configs, BufferPoolTest,
+    ::testing::Values(std::make_tuple(false, false), std::make_tuple(false, true),
+        std::make_tuple(true, true)),
+    [](const ::testing::TestParamInfo<std::tuple<bool, bool>>& info) {
+      return string(std::get<0>(info.param) ? "Enc" : "NoEnc") + "_" +
+          (std::get<1>(info.param) ? "Numa" : "NoNuma");
+    });
 } // namespace impala
 
 int main(int argc, char** argv) {
@@ -2510,18 +2541,5 @@ int main(int argc, char** argv) {
       impala::InitCommonRuntime(argc, argv, true, impala::TestInfo::BE_TEST);
   impala::InitFeSupport();
   ABORT_IF_ERROR(impala::LlvmCodeGen::InitializeLlvm());
-  int result = 0;
-  for (bool encryption : {false, true}) {
-    for (bool numa : {false, true}) {
-      if (!numa && encryption) continue; // Not an interesting combination.
-      impala::CpuTestUtil::SetupFakeNuma(numa);
-      FLAGS_disk_spill_encryption = encryption;
-      std::cerr << "+==================================================" << std::endl
-                << "| Running tests with encryption=" << encryption << " numa=" << numa
-                << std::endl
-                << "+==================================================" << std::endl;
-      if (RUN_ALL_TESTS() != 0) result = 1;
-    }
-  }
-  return result;
+  return RUN_ALL_TESTS();
 }
