@@ -21,6 +21,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.apache.kerby.kerberos.kerb.KrbException;
 import org.apache.kerby.kerberos.kerb.client.KrbClient;
+import org.apache.kerby.kerberos.kerb.server.KdcConfigKey;
 import org.apache.kerby.kerberos.kerb.server.SimpleKdcServer;
 import org.apache.kerby.kerberos.kerb.type.ticket.TgtTicket;
 import org.slf4j.Logger;
@@ -65,6 +66,8 @@ class KerberosKdcEnvironment extends ExternalResource {
     kerbyServer = new SimpleKdcServer();
     kerbyServer.setKdcRealm(realm);
     kerbyServer.setAllowUdp(false);
+    // Kerby 2.1.2+ advertises no encrypted-timestamp preauth hint to MIT kinit.
+    kerbyServer.getKdcConfig().setBoolean(KdcConfigKey.PREAUTH_REQUIRED, false);
     kerbyServer.setWorkDir(testFolder.getRoot());
     kerbyServer.init();
 
