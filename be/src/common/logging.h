@@ -42,6 +42,8 @@
   #define VLOG(level) while(false) std::cout
   #define VLOG_IS_ON(level) (false)
 #else
+  #include <string_view>
+
   #include <glog/logging.h>
   #include <gflags/gflags.h>
 #endif
@@ -114,6 +116,10 @@ void GetFullLogFilename(google::LogSeverity severity, std::string* filename);
 /// Shuts down the google logging library. Call before exit to ensure that log files are
 /// flushed. May only be called once.
 void ShutdownLogging();
+
+/// Splits the provided message across multiple lines if the message is longer than
+/// glog's maximum log line length. Each log message is prefixed with a newline.
+void SplitLongLogMessage(std::string_view message, int level = google::INFO);
 
 /// Writes all command-line flags to the log at level INFO.
 void LogCommandLineFlags();

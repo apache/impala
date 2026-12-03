@@ -23,6 +23,7 @@
 #include <iomanip>
 #include <iostream>
 #include <mutex>
+#include <string_view>
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -329,9 +330,27 @@ void impala::ShutdownLogging() {
   google::ShutdownGoogleLogging();
 }
 
+void impala::SplitLongLogMessage(std::string_view message, int level) {
+  // Leave room for glog's prefix and keep whole lines together when possible.
+  static const size_t MAX_CHUNK_SIZE = google::LogMessage::kMaxLogMessageLen * 0.95;
+
+  // Output the message in chunks to avoid exceeding glog's maximum log message length.
+  while (!message.empty()) {
+    auto chunk = message.substr(0, MAX_CHUNK_SIZE);
+    // Ensure a single line is not split across two log messages.
+    if (chunk.size() < message.size()) {
+      size_t newline = chunk.rfind('\n');
+      if (newline != std::string_view::npos) chunk = chunk.substr(0, newline + 1);
+    }
+    LOG_AT_LEVEL(level) << (chunk.front() == '\n' ? "" : "\n") << chunk;
+    message.remove_prefix(chunk.size());
+  }
+}
+
 void impala::LogCommandLineFlags() {
-  LOG(INFO) << "Flags (see also /varz are on debug webserver):" << endl
-      << kudu::CommandlineFlagsIntoString(kudu::EscapeMode::NONE, kudu::Selection::ALL);
+  LOG(INFO) << "Flags (see also /varz on debug webserver):";
+  SplitLongLogMessage(
+      kudu::CommandlineFlagsIntoString(kudu::EscapeMode::NONE, kudu::Selection::ALL));
 
   vector<google::CommandLineFlagInfo> flags;
   google::GetAllFlags(&flags, true);
@@ -344,7 +363,8 @@ void impala::LogCommandLineFlags() {
   }
   string experimental_flags = ss.str();
   if (!experimental_flags.empty()) {
-    LOG(WARNING) << "Experimental flags:" << endl << experimental_flags;
+    LOG(WARNING) << "Experimental flags:";
+    SplitLongLogMessage(experimental_flags, google::WARNING);
   }
 }
 

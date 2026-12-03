@@ -72,9 +72,11 @@ endif()
 
 add_library(CommonTests STATIC
   atomic-test.cc
+  logging-test.cc
   thread-debug-info-test.cc
 )
 add_dependencies(CommonTests gen-deps)
 
 ADD_UNIFIED_BE_LSAN_TEST(atomic-test AtomicTest.*)
+ADD_UNIFIED_BE_LSAN_TEST(logging-test LoggingTest.*)
 ADD_UNIFIED_BE_LSAN_TEST(thread-debug-info-test ThreadDebugInfo.*)
