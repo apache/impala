@@ -1871,7 +1871,7 @@ BIGINT
 ---- QUERY
 # Test a fix of codegen/non-codegen for floating-point modulo(IMPALA-391)
 select float_col, double_col, float_col % double_col,
-double_col % NULL, NULL % double_col from alltypessmall limit 10
+double_col % NULL, NULL % double_col from alltypessmall order by id limit 10
 ---- RESULTS
 0,0,NULL,NULL,NULL
 1.100000023841858,10.1,1.100000023841858,NULL,NULL
