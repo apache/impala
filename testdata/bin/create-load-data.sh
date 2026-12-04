@@ -364,14 +364,6 @@ function copy-and-load-dependent-tables {
   hadoop fs -mkdir -p /tmp/alltypes_seq/year=2009 \
     /tmp/alltypes_rc/year=2009 /tmp/alltypes_parquet/year=2009
 
-  # The file written by hive to /test-warehouse will be strangely replicated rather than
-  # erasure coded if EC is not set in /tmp
-  if [[ -n "${HDFS_ERASURECODE_POLICY:-}" ]]; then
-    hdfs ec -setPolicy -policy "${HDFS_ERASURECODE_POLICY}" -path "/tmp/alltypes_rc"
-    hdfs ec -setPolicy -policy "${HDFS_ERASURECODE_POLICY}" -path "/tmp/alltypes_seq"
-    hdfs ec -setPolicy -policy "${HDFS_ERASURECODE_POLICY}" -path "/tmp/alltypes_parquet"
-  fi
-
   hadoop fs -cp /test-warehouse/alltypes_seq/year=2009/month=2/ /tmp/alltypes_seq/year=2009
   hadoop fs -cp /test-warehouse/alltypes_rc/year=2009/month=3/ /tmp/alltypes_rc/year=2009
   hadoop fs -cp /test-warehouse/alltypes_parquet/year=2009/month=4/ /tmp/alltypes_parquet/year=2009
@@ -533,9 +525,17 @@ function copy-and-load-ext-data-source {
 
 function check-hdfs-health {
   if [[ -n "${HDFS_ERASURECODE_POLICY:-}" ]]; then
+    FSCK_OUTPUT="$(hdfs fsck /test-warehouse)"
     if ! grep "Replicated Blocks:[[:space:]]*#[[:space:]]*Total size:[[:space:]]*0 B"\
-        <<< $(hdfs fsck /test-warehouse | tr '\n' '#'); then
+        <<< "$(tr '\n' '#' <<< "$FSCK_OUTPUT")"; then
         echo "There are some replicated files despite that erasure coding is on"
+        echo "HDFS fsck output:"
+        echo "$FSCK_OUTPUT"
+        # Zero-length files are reported as replicated but don't count towards the
+        # Replicated Blocks total size, so exclude them.
+        echo "Non-empty files that are replicated rather than erasure coded:"
+        hdfs fsck /test-warehouse -files | grep " bytes, replicated:" |
+            grep -v " 0 bytes, replicated:" || true
         echo "Failing the data loading job"
         exit 1
     fi

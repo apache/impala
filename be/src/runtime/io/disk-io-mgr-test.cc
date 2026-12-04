@@ -98,7 +98,9 @@ class DiskIoMgrTest : public testing::Test {
     ASSERT_OK(test_env_->Init());
     metrics_.reset(new MetricGroup("disk-io-mgr-test"));
     RandTestUtil::SeedRng("DISK_IO_MGR_TEST_SEED", &rng_);
-    remote_url_ = test_env_->GetDefaultFsPath("/tmp");
+    // A subdirectory of /tmp that stays replicated on erasure-coded test clusters (see
+    // testdata/bin/setup-hdfs-env.sh). Tests use blocks smaller than the EC cell size.
+    remote_url_ = test_env_->GetDefaultFsPath("/tmp/be-unit-tests");
   }
 
   virtual void TearDown() {

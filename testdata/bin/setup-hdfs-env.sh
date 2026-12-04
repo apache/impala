@@ -78,4 +78,12 @@ if [[ -n "${HDFS_ERASURECODE_POLICY:-}" ]]; then
   hdfs ec -enablePolicy -policy "${HDFS_ERASURECODE_POLICY}"
   hdfs ec -setPolicy -policy "${HDFS_ERASURECODE_POLICY}" \
     -path "${HDFS_ERASURECODE_PATH:=/test-warehouse}"
+  # Dataload stages files in /tmp, and Hive writes through its scratch directory in
+  # /tmp. Moving them into /test-warehouse keeps their layout, so erasure code /tmp too.
+  hadoop fs -mkdir -p /tmp
+  hdfs ec -setPolicy -policy "${HDFS_ERASURECODE_POLICY}" -path /tmp
+  # Backend unit tests spill to /tmp/be-unit-tests with blocks smaller than the EC
+  # cell size, which HDFS rejects for erasure-coded files. Keep it replicated.
+  hadoop fs -mkdir -p /tmp/be-unit-tests
+  hdfs ec -setPolicy -replicate -path /tmp/be-unit-tests
 fi
