@@ -69,7 +69,8 @@ class TestIcebergTrinoInterop(CustomClusterTestSuite):
   @pytest.mark.execute_serially
   def test_uuid_type(self, vector, unique_database):
     """UUID columns over Iceberg V3 tables, including partitioned tables. Each engine
-    writes tables that the other engine reads and appends to."""
+    writes tables that the other engine reads, appends to, and rewrites (UPDATE, MERGE,
+    OPTIMIZE)."""
     self.run_test_case('QueryTest/iceberg-trino-interop-uuid', vector,
                        use_db=unique_database)
 

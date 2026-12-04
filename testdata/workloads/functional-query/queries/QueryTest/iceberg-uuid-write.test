@@ -6,12 +6,12 @@
 #   - INSERT and CTAS write UUID columns to Parquet data files as
 #     FIXED_LEN_BYTE_ARRAY(16) with the UUID logical type.
 #   - DELETE writes position delete files.
+#   - UPDATE, MERGE and OPTIMIZE rewrite data files with UUID columns.
 #   - Unsigned row-group statistics pruning and Iceberg bounds on UUID columns.
 #   - Identity, bucket and void partitions on a UUID column, including a table whose
 #     partition spec changed.
 #
 # Unsupported write paths, rejected during analysis:
-#   - UPDATE, MERGE and OPTIMIZE, which rewrite data files.
 #   - DEFAULT values on UUID columns.
 create table uuid_src (id int, name string, uuid_col uuid)
 stored as iceberg;
@@ -66,23 +66,6 @@ INT,STRING,STRING
 insert into uuid_write values (11, '22222222-2222-2222-2222-222222222222', 'string');
 ---- CATCH
 is not compatible with column 'uuid_col' (type: UUID)
-====
----- QUERY
-# UPDATE, MERGE and OPTIMIZE rewrite data files, so they are still rejected.
-update uuid_write set name = 'updated' where id = 1;
----- CATCH
-Impala does not support writing UUID columns
-====
----- QUERY
-merge into uuid_write using (select 1 id) source on uuid_write.id = source.id
-when matched then delete;
----- CATCH
-Impala does not support writing UUID columns
-====
----- QUERY
-optimize table uuid_write;
----- CATCH
-Impala does not support writing UUID columns
 ====
 ---- QUERY
 # DELETE only writes position deletes, so it is allowed.
@@ -498,4 +481,313 @@ String to UUID parse failed. Invalid string val: 'not-a-uuid'
 insert into uuid_part_identity values (30, cast('zzzzzzzz-1234-5678-1234-567812345678' as uuid));
 ---- CATCH
 String to UUID parse failed. Invalid string val: 'zzzzzzzz-1234-5678-1234-567812345678'
+====
+---- QUERY
+# UPDATE rewrites data files of a table with UUID columns. Each rewritten row keeps its
+# UUID value, and a NULL UUID stays NULL.
+create table uuid_dml (id int, uuid_col uuid, name string)
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_dml select id, uuid_col, name from uuid_src;
+---- RUNTIME_PROFILE
+NumModifiedRows: 5
+====
+---- QUERY
+# UPDATE of a non-UUID column.
+update uuid_dml set name = 'updated' where id = 1;
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+NumDeletedRows: 1
+====
+---- QUERY
+# UPDATE of the UUID column itself.
+update uuid_dml set uuid_col = cast('11111111-1111-1111-1111-111111111111' as uuid)
+where id = 2;
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+NumDeletedRows: 1
+====
+---- QUERY
+select id, uuid_col, name from uuid_dml order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','updated'
+2,'11111111-1111-1111-1111-111111111111','bob'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,'NULL','null_uuid'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','max'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- QUERY
+update uuid_dml set name = 'null_updated' where id = 4;
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+NumDeletedRows: 1
+====
+---- QUERY
+select id, uuid_col, name from uuid_dml where id = 4;
+---- RESULTS
+4,'NULL','null_updated'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- QUERY
+# The NULL survived the rewrite, and it is still the only NULL UUID in the table.
+select count(*) from uuid_dml where uuid_col is null;
+---- RESULTS
+1
+---- TYPES
+BIGINT
+====
+---- QUERY
+# UPDATE of an identity partition column moves the row to the partition of its new value.
+create table uuid_dml_part (id int, uuid_col uuid)
+partitioned by spec (uuid_col)
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_dml_part select id, uuid_col from uuid_src;
+---- RUNTIME_PROFILE
+row_regex: .*Partition: uuid_col=00000000-0000-0000-0000-000000000000.*
+row_regex: .*Partition: uuid_col=12345678-1234-5678-1234-567812345678.*
+row_regex: .*Partition: uuid_col=abcdefab-cdef-abcd-efab-cdefabcdefab.*
+row_regex: .*Partition: uuid_col=ffffffff-ffff-ffff-ffff-ffffffffffff.*
+row_regex: .*Partition: uuid_col=__HIVE_DEFAULT_PARTITION__.*
+====
+---- QUERY
+update uuid_dml_part set uuid_col = cast('11111111-1111-1111-1111-111111111111' as uuid)
+where id = 1;
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+NumDeletedRows: 1
+row_regex: .*Partition: uuid_col=11111111-1111-1111-1111-111111111111.*
+====
+---- QUERY
+select id, uuid_col from uuid_dml_part order by id;
+---- RESULTS
+1,'11111111-1111-1111-1111-111111111111'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab'
+3,'00000000-0000-0000-0000-000000000000'
+4,'NULL'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff'
+---- TYPES
+INT,UUID
+---- HS2_TYPES
+INT,STRING
+====
+---- QUERY
+# UPDATE of a UUID column on a bucket-partitioned table moves the row to the bucket of its
+# new value. bucket(4, uuid_col) is 1 for 12345678-..., 2 for abcdefab-... and ffffffff-...,
+# 0 for 00000000-..., and a NULL UUID has no bucket.
+create table uuid_dml_bucket (id int, uuid_col uuid, name string)
+partitioned by spec (bucket(4, uuid_col))
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_dml_bucket select id, uuid_col, name from uuid_src;
+---- RUNTIME_PROFILE
+row_regex: .*Partition: uuid_col_bucket=0.*
+row_regex: .*Partition: uuid_col_bucket=1.*
+row_regex: .*Partition: uuid_col_bucket=2.*
+row_regex: .*Partition: uuid_col_bucket=__HIVE_DEFAULT_PARTITION__.*
+====
+---- QUERY
+# Row 1 is in bucket 1. Setting it to 00000000-... moves it to bucket 0.
+update uuid_dml_bucket set uuid_col = cast('00000000-0000-0000-0000-000000000000' as uuid)
+where id = 1;
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+NumDeletedRows: 1
+row_regex: .*Partition: uuid_col_bucket=0.*
+====
+---- QUERY
+select id, uuid_col, name from uuid_dml_bucket order by id;
+---- RESULTS
+1,'00000000-0000-0000-0000-000000000000','alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,'NULL','null_uuid'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','max'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- QUERY
+# The row that moved is in the bucket 0 directory. The other rows keep their buckets.
+select id, regexp_extract(input__file__name, 'uuid_col_bucket=([^/]+)/', 1)
+from uuid_dml_bucket order by id;
+---- RESULTS
+1,'0'
+2,'2'
+3,'0'
+4,'__HIVE_DEFAULT_PARTITION__'
+5,'2'
+---- TYPES
+INT,STRING
+====
+---- QUERY
+# MERGE with a UUID join key. The row whose UUID matches gets a new UUID, and the source
+# row with an unmatched UUID is inserted.
+create table uuid_merge_tgt (id int, uuid_col uuid, name string)
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_merge_tgt select id, uuid_col, name from uuid_src;
+---- RUNTIME_PROFILE
+NumModifiedRows: 5
+====
+---- QUERY
+merge into uuid_merge_tgt t
+using (select cast('12345678-1234-5678-1234-567812345678' as uuid) as uuid_key,
+    cast('22222222-2222-2222-2222-222222222222' as uuid) as new_uuid
+  union all
+  select cast('99999999-9999-9999-9999-999999999999' as uuid),
+    cast('33333333-3333-3333-3333-333333333333' as uuid)) s
+on t.uuid_col = s.uuid_key
+when matched then update set uuid_col = s.new_uuid
+when not matched then insert (id, uuid_col, name)
+  values (100, s.uuid_key, 'merged');
+---- RUNTIME_PROFILE
+NumModifiedRows: 2
+NumDeletedRows: 1
+====
+---- QUERY
+select id, uuid_col, name from uuid_merge_tgt order by id;
+---- RESULTS
+1,'22222222-2222-2222-2222-222222222222','alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,'NULL','null_uuid'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','max'
+100,'99999999-9999-9999-9999-999999999999','merged'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- QUERY
+# OPTIMIZE rewrites the data files of a table with UUID columns. Two inserts leave two data
+# files, so OPTIMIZE rewrites them into one.
+create table uuid_optimize (id int, uuid_col uuid)
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_optimize values
+(1, cast('abcdefab-cdef-abcd-efab-cdefabcdefab' as uuid));
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+====
+---- QUERY
+insert into uuid_optimize values
+(2, cast('12345678-1234-5678-1234-567812345678' as uuid));
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+====
+---- QUERY
+# Two data files before OPTIMIZE.
+select count(*) from $DATABASE.uuid_optimize.`files`;
+---- RESULTS
+2
+---- TYPES
+BIGINT
+====
+---- QUERY
+# Pin OPTIMIZE to one writer, so the rewrite produces one file on multi-executor clusters.
+set num_nodes=1;
+optimize table uuid_optimize;
+select id, uuid_col from uuid_optimize order by id;
+---- RESULTS
+1,'abcdefab-cdef-abcd-efab-cdefabcdefab'
+2,'12345678-1234-5678-1234-567812345678'
+---- TYPES
+INT,UUID
+---- HS2_TYPES
+INT,STRING
+====
+---- QUERY
+set num_nodes=0;
+select count(*) from $DATABASE.uuid_optimize.`files`;
+---- RESULTS
+1
+---- TYPES
+BIGINT
+====
+---- QUERY
+# The bounds of the one data file are the smallest and the largest UUID.
+select readable_metrics.uuid_col.lower_bound, readable_metrics.uuid_col.upper_bound
+from $DATABASE.uuid_optimize.`files`;
+---- RESULTS
+'12345678-1234-5678-1234-567812345678','abcdefab-cdef-abcd-efab-cdefabcdefab'
+---- TYPES
+UUID,UUID
+---- HS2_TYPES
+STRING,STRING
+====
+---- QUERY
+# OPTIMIZE with a PARTITION clause on a bucket-partitioned UUID table that has a position
+# delete file. bucket(4, uuid_col) puts 12345678-... in bucket 1, and abcdefab-... and
+# ffffffff-... in bucket 2.
+create table uuid_optimize_bucket (id int, uuid_col uuid, name string)
+partitioned by spec (bucket(4, uuid_col))
+stored as iceberg;
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+# One data file per insert. Rows 2 and 5 are both in bucket 2, so bucket 2 has two data
+# files. Row 5 is deleted, which writes a position delete file for bucket 2 only.
+insert into uuid_optimize_bucket values
+(1, cast('12345678-1234-5678-1234-567812345678' as uuid), 'alice');
+insert into uuid_optimize_bucket values
+(2, cast('abcdefab-cdef-abcd-efab-cdefabcdefab' as uuid), 'bob');
+insert into uuid_optimize_bucket values
+(5, cast('ffffffff-ffff-ffff-ffff-ffffffffffff' as uuid), 'max');
+delete from uuid_optimize_bucket where id = 5;
+select `partition`.uuid_col_bucket, content, count(*)
+from $DATABASE.uuid_optimize_bucket.`files` group by 1, 2;
+---- RESULTS
+1,0,1
+2,0,2
+2,1,1
+---- TYPES
+INT,INT,BIGINT
+====
+---- QUERY
+# OPTIMIZE ... PARTITION on bucket 2 merges its delete file into the rewritten data file and
+# drops row 5. Bucket 2 is left with one data file and no delete file. Bucket 1 keeps its own
+# file.
+OPTIMIZE TABLE uuid_optimize_bucket PARTITION (bucket(4, uuid_col) = 2);
+select `partition`.uuid_col_bucket, content, count(*)
+from $DATABASE.uuid_optimize_bucket.`files` group by 1, 2;
+---- RESULTS
+1,0,1
+2,0,1
+---- TYPES
+INT,INT,BIGINT
+====
+---- QUERY
+select id, uuid_col, name from uuid_optimize_bucket order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','alice'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
 ====

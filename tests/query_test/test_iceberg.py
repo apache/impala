@@ -122,6 +122,8 @@ class TestIcebergTable(IcebergTestSuite):
     self.run_test_case('QueryTest/iceberg-uuid-type', vector, use_db=unique_database)
 
   def test_iceberg_uuid_write(self, vector, unique_database):
+    # Remove 'num_nodes' option so we can set it at .test file.
+    vector.unset_exec_option('num_nodes')
     self.run_test_case('QueryTest/iceberg-uuid-write', vector, use_db=unique_database)
 
   def test_iceberg_avro_trino_zstd(self, vector, unique_database):

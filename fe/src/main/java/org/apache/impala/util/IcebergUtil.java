@@ -1889,22 +1889,6 @@ public class IcebergUtil {
   }
 
   /**
-   * Rejects statements that rewrite data files of an Iceberg table (UPDATE, MERGE,
-   * OPTIMIZE) when a column is UUID. INSERT and CTAS are allowed by
-   * {@link #validateIcebergTableForInsert}.
-   */
-  public static void validateNoUuidColumnsForRewrite(FeIcebergTable iceTable)
-      throws AnalysisException {
-    for (Column c : iceTable.getColumns()) {
-      if (c.getType().containsUuid()) {
-        throw new AnalysisException(String.format("Impala does not support writing " +
-                "UUID columns. Table '%s' has column '%s' with type: %s",
-            iceTable.getFullName(), c.getName(), c.getType().toSql()));
-      }
-    }
-  }
-
-  /**
    * Returns the default expression for an unmentioned Iceberg column during DML.
    * If a write-default is defined in the Iceberg schema metadata, parses and returns it
    * as a LiteralExpr. Falls back to a typed NullLiteral if no write-default is available.

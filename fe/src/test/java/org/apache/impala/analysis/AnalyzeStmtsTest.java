@@ -5332,8 +5332,6 @@ public class AnalyzeStmtsTest extends AnalyzerTest {
   public void testIcebergUuidWrites() throws ImpalaException {
     String tableName = "functional_parquet.iceberg_uuid_test";
     String uuidLiteral = "'12345678-1234-5678-1234-567812345678'";
-    String rewriteError = "Impala does not support writing UUID columns. Table '" +
-        tableName + "' has column 'uuid_col' with type: UUID";
 
     // INSERT and CTAS are allowed on an unpartitioned Iceberg table with UUID columns.
     AnalyzesOk("insert into " + tableName + " values (10, 'test', " +
@@ -5357,11 +5355,13 @@ public class AnalyzeStmtsTest extends AnalyzerTest {
         "source expressions.\nExpression '" + uuidLiteral + "' (type: STRING) is not " +
         "compatible with column 'uuid_col' (type: UUID)");
 
-    // UPDATE, MERGE and OPTIMIZE rewrite data files, which is not supported yet.
-    AnalysisError("update " + tableName + " set name = 'x' where id = 2", rewriteError);
-    AnalysisError("merge into " + tableName + " target using (select 1 id) source on " +
-        "target.id = source.id when matched then delete", rewriteError);
-    AnalysisError("optimize table " + tableName, rewriteError);
+    // UPDATE, MERGE and OPTIMIZE rewrite data files, including UUID columns.
+    AnalyzesOk("update " + tableName + " set name = 'x' where id = 2");
+    AnalyzesOk("update " + tableName + " set uuid_col = cast(" + uuidLiteral +
+        " as uuid) where id = 2");
+    AnalyzesOk("merge into " + tableName + " target using (select 1 id) source on " +
+        "target.id = source.id when matched then delete");
+    AnalyzesOk("optimize table " + tableName);
 
     // DELETE only writes position delete files, so it is allowed.
     AnalyzesOk("delete from " + tableName + " where id = 2");

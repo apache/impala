@@ -2,7 +2,8 @@
 #
 # See iceberg-trino-interop-insert.test for the shared setup notes. Trino writes
 # Parquet, ORC, and Avro UUID columns; Impala reads them after INVALIDATE METADATA.
-# Impala writes Parquet UUID columns (INSERT and CTAS), and Trino reads them.
+# Impala writes Parquet UUID columns (INSERT, CTAS, UPDATE, MERGE and OPTIMIZE), and
+# Trino reads them. Trino writes UPDATE and MERGE deletes, and Impala reads them.
 ====
 ---- TRINO_QUERY
 # Trino creates a V3 Parquet table with a UUID column and inserts rows.
@@ -770,4 +771,143 @@ SELECT id FROM ti_uuid_append_bucket
 WHERE uuid_col = UUID 'ffffffff-ffff-ffff-ffff-ffffffffffff'
 ---- RESULTS
 5
+====
+---- TRINO_QUERY
+# Trino creates a V3 Parquet table with UUID columns and inserts rows. Impala rewrites them
+# next (UPDATE, MERGE, OPTIMIZE) and Trino reads the result.
+CREATE TABLE ti_uuid_dml (id integer, uuid_col uuid, name varchar)
+WITH (format_version=3, format='PARQUET');
+INSERT INTO ti_uuid_dml VALUES
+  (1, UUID '12345678-1234-5678-1234-567812345678', 'alice'),
+  (2, UUID 'abcdefab-cdef-abcd-efab-cdefabcdefab', 'bob'),
+  (3, NULL, 'null_uuid')
+====
+---- QUERY
+# Impala UPDATE of the UUID column. Impala writes the change as deletion vectors.
+INVALIDATE METADATA ti_uuid_dml;
+UPDATE ti_uuid_dml SET uuid_col = CAST('ffffffff-ffff-ffff-ffff-ffffffffffff' AS UUID)
+WHERE id = 2;
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+NumDeletedRows: 1
+====
+---- TRINO_QUERY
+# Trino reads the row that Impala updated.
+SELECT id, uuid_col, name FROM ti_uuid_dml ORDER BY id
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','alice'
+2,'ffffffff-ffff-ffff-ffff-ffffffffffff','bob'
+3,NULL,'null_uuid'
+====
+---- TRINO_QUERY
+# Trino UPDATE of the UUID column on a table that Impala updated.
+UPDATE ti_uuid_dml SET uuid_col = UUID '11111111-1111-1111-1111-111111111111' WHERE id = 1
+====
+---- QUERY
+# Impala reads the Trino UPDATE.
+INVALIDATE METADATA ti_uuid_dml;
+SELECT id, uuid_col, name FROM ti_uuid_dml ORDER BY id;
+---- RESULTS
+1,'11111111-1111-1111-1111-111111111111','alice'
+2,'ffffffff-ffff-ffff-ffff-ffffffffffff','bob'
+3,'NULL','null_uuid'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- QUERY
+# Impala MERGE with a UUID join key. The row with ffffffff-... gets a new UUID, and the
+# unmatched abcdefab-... source row is inserted.
+MERGE INTO ti_uuid_dml t USING (
+  SELECT CAST('ffffffff-ffff-ffff-ffff-ffffffffffff' AS UUID) AS uuid_key
+  UNION ALL
+  SELECT CAST('abcdefab-cdef-abcd-efab-cdefabcdefab' AS UUID)
+) s ON t.uuid_col = s.uuid_key
+WHEN MATCHED THEN UPDATE SET uuid_col = CAST('22222222-2222-2222-2222-222222222222' AS UUID)
+WHEN NOT MATCHED THEN INSERT (id, uuid_col, name) VALUES (4, s.uuid_key, 'merged');
+---- RUNTIME_PROFILE
+NumModifiedRows: 2
+NumDeletedRows: 1
+====
+---- TRINO_QUERY
+# Trino reads the MERGE result.
+SELECT id, uuid_col, name FROM ti_uuid_dml ORDER BY id
+---- RESULTS
+1,'11111111-1111-1111-1111-111111111111','alice'
+2,'22222222-2222-2222-2222-222222222222','bob'
+3,NULL,'null_uuid'
+4,'abcdefab-cdef-abcd-efab-cdefabcdefab','merged'
+====
+---- QUERY
+# Impala OPTIMIZE over the deletion vectors and files that Impala and Trino wrote. Trino
+# reads the same rows afterwards.
+INVALIDATE METADATA ti_uuid_dml;
+OPTIMIZE TABLE ti_uuid_dml;
+SELECT id, uuid_col, name FROM ti_uuid_dml ORDER BY id;
+---- RESULTS
+1,'11111111-1111-1111-1111-111111111111','alice'
+2,'22222222-2222-2222-2222-222222222222','bob'
+3,'NULL','null_uuid'
+4,'abcdefab-cdef-abcd-efab-cdefabcdefab','merged'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- TRINO_QUERY
+SELECT id, uuid_col, name FROM ti_uuid_dml ORDER BY id
+---- RESULTS
+1,'11111111-1111-1111-1111-111111111111','alice'
+2,'22222222-2222-2222-2222-222222222222','bob'
+3,NULL,'null_uuid'
+4,'abcdefab-cdef-abcd-efab-cdefabcdefab','merged'
+====
+---- TRINO_QUERY
+# Trino creates a V3 Parquet table with UUID columns and inserts the rows for a MERGE.
+CREATE TABLE ti_uuid_merge (id integer, uuid_col uuid, name varchar)
+WITH (format_version=3, format='PARQUET');
+INSERT INTO ti_uuid_merge VALUES
+  (1, UUID '12345678-1234-5678-1234-567812345678', 'alice'),
+  (2, UUID 'abcdefab-cdef-abcd-efab-cdefabcdefab', 'bob'),
+  (3, UUID '00000000-0000-0000-0000-000000000000', 'zeros'),
+  (4, NULL, 'null_uuid')
+====
+---- TRINO_QUERY
+# Trino MERGE with a UUID join key. The source row for 12345678-... updates row 1, the
+# source row for abcdefab-... deletes row 2 (its new_uuid is NULL), and the unmatched
+# source row for ffffffff-... inserts row 5.
+MERGE INTO ti_uuid_merge t
+USING (VALUES
+  (UUID '12345678-1234-5678-1234-567812345678', UUID '22222222-2222-2222-2222-222222222222'),
+  (UUID 'abcdefab-cdef-abcd-efab-cdefabcdefab', CAST(NULL AS UUID)),
+  (UUID 'ffffffff-ffff-ffff-ffff-ffffffffffff', UUID '33333333-3333-3333-3333-333333333333')
+) AS s(uuid_key, new_uuid)
+ON t.uuid_col = s.uuid_key
+WHEN MATCHED AND s.new_uuid IS NULL THEN DELETE
+WHEN MATCHED THEN UPDATE SET uuid_col = s.new_uuid
+WHEN NOT MATCHED THEN INSERT (id, uuid_col, name) VALUES (5, s.uuid_key, 'merged')
+====
+---- TRINO_QUERY
+# Trino reads the MERGE result.
+SELECT id, uuid_col, name FROM ti_uuid_merge ORDER BY id
+---- RESULTS
+1,'22222222-2222-2222-2222-222222222222','alice'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,NULL,'null_uuid'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','merged'
+====
+---- QUERY
+# Impala reads the Trino MERGE result. Row 2 is gone.
+INVALIDATE METADATA ti_uuid_merge;
+SELECT id, uuid_col, name FROM ti_uuid_merge ORDER BY id;
+---- RESULTS
+1,'22222222-2222-2222-2222-222222222222','alice'
+3,'00000000-0000-0000-0000-000000000000','zeros'
+4,'NULL','null_uuid'
+5,'ffffffff-ffff-ffff-ffff-ffffffffffff','merged'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
 ====

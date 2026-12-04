@@ -114,7 +114,6 @@ public class IcebergMergeImpl implements MergeImpl {
     FeTable table = targetTableRef_.getTable();
     Preconditions.checkState(table instanceof FeIcebergTable);
     icebergTable_ = (FeIcebergTable) table;
-    IcebergUtil.validateNoUuidColumnsForRewrite(icebergTable_);
     IcebergUtil.validateIcebergTableForInsert(icebergTable_);
     IcebergUtil.warnIfInvalidParquetBloomFilterProperties(icebergTable_, analyzer);
     int formatVersion = icebergTable_.getFormatVersion();
