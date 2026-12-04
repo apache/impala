@@ -776,6 +776,7 @@ class ImpalaTestSuite(BaseTestSuite):
         "ICEBERG_DEFAULT_FORMAT_VERSION"])
     repl.update({
         '$ERASURECODE_POLICY': os.getenv("ERASURECODE_POLICY", "NONE"),
+        '$DEFAULT_FS': os.getenv("DEFAULT_FS", ""),
         '$SECONDARY_FILESYSTEM': os.getenv("SECONDARY_FILESYSTEM", ""),
         '$WAREHOUSE_LOCATION_PREFIX': os.getenv("WAREHOUSE_LOCATION_PREFIX", ""),
         '$USER': getuser()})

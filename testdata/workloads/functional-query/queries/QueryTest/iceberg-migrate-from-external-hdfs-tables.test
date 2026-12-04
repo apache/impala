@@ -477,7 +477,8 @@ insert into migrated_locations partition (p=1) values (1);
 insert into migrated_locations partition (p=1) values (2);
 alter table migrated_locations convert to iceberg;
 alter table migrated_locations set tblproperties (
-    'write.data.path'='/test-warehouse/$DATABASE.db/migrated_locations');
+    'write.data.path'=
+    '$WAREHOUSE_LOCATION_PREFIX/test-warehouse/$DATABASE.db/migrated_locations');
 invalidate metadata migrated_locations;
 select count(*) from migrated_locations where p = 1 and id = 100;
 ---- TYPES
@@ -505,7 +506,7 @@ skipped-data-files: 2
 ---- QUERY
 # The root of a file system would match every data file, so it is ignored.
 alter table migrated_locations set tblproperties (
-    'write.object-storage.path'='$NAMENODE');
+    'write.object-storage.path'='$DEFAULT_FS');
 invalidate metadata migrated_locations;
 select count(*) from migrated_locations where p = 1 and id = 100;
 ---- TYPES
