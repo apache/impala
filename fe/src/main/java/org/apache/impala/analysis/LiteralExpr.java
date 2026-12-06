@@ -19,6 +19,7 @@ package org.apache.impala.analysis;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.regex.Pattern;
 
 import org.apache.impala.catalog.ScalarType;
 import org.apache.impala.catalog.Type;
@@ -43,6 +44,9 @@ import com.google.common.base.Preconditions;
 public abstract class LiteralExpr extends Expr implements Comparable<LiteralExpr> {
   private final static Logger LOG = LoggerFactory.getLogger(LiteralExpr.class);
   public static final int MAX_STRING_LITERAL_SIZE = 64 * 1024;
+  // Canonical UUID text, 8-4-4-4-12 hex digits.
+  private static final Pattern CANONICAL_UUID_PATTERN = Pattern.compile(
+      "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
   public LiteralExpr() {
     // Literals start analyzed: there is nothing more to check.
@@ -105,6 +109,13 @@ public abstract class LiteralExpr extends Expr implements Comparable<LiteralExpr
         break;
       case DATE:
         e = new DateLiteral(value);
+        break;
+      case UUID:
+        if (!CANONICAL_UUID_PATTERN.matcher(value).matches()) {
+          throw new AnalysisException(String.format(
+              "String to UUID parse failed. Invalid string val: '%s'", value));
+        }
+        e = new StringLiteral(value.toLowerCase(), type, false);
         break;
       case DATETIME:
       case TIMESTAMP:

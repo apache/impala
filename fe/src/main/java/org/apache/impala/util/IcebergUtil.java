@@ -1941,12 +1941,6 @@ public class IcebergUtil {
             "Iceberg write-default values for BINARY/FIXED types are not supported. " +
             "Please specify value for column '" + column.getName() + "' explicitly.");
       }
-      // Reject UUID
-      if (colType.isUuid()) {
-        throw new AnalysisException(
-            "Iceberg write-default values for UUID types are not supported. " +
-            "Please specify value for column '" + column.getName() + "' explicitly.");
-      }
       // Reject GEOMETRY
       if (colType.isGeometry()) {
         throw new AnalysisException(

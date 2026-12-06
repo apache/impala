@@ -574,20 +574,36 @@ public class AnalyzeDDLTest extends FrontendTestBase {
         "Default value '550e8400-e29b-41d4-a716-446655440000' (type: STRING) " +
         "is not compatible with column 'id' (type: UUID).");
 
-    // UUID-typed DEFAULT values are rejected on CREATE, ADD COLUMN and ALTER SET DEFAULT.
-    // Iceberg default literals cannot represent UUID yet.
-    AnalysisError("create table functional.ice_uuid_cast_default (id UUID " +
+    // UUID-typed DEFAULT values are accepted on CREATE, ADD COLUMN and ALTER SET DEFAULT.
+    AnalyzesOk("create table functional.ice_uuid_cast_default (id UUID " +
         "DEFAULT CAST('550e8400-e29b-41d4-a716-446655440000' AS UUID)) " +
-        "stored by iceberg tblproperties ('format-version'='3')",
-        "Default values are not supported for type: UUID");
-    AnalysisError("alter table functional_parquet.iceberg_uuid_test " +
+        "stored by iceberg tblproperties ('format-version'='3')");
+    AnalyzesOk("alter table functional_parquet.iceberg_uuid_test " +
         "add column uuid_default_col UUID " +
-        "DEFAULT CAST('550e8400-e29b-41d4-a716-446655440000' AS UUID)",
-        "Default values are not supported for type: UUID");
-    AnalysisError("alter table functional_parquet.iceberg_uuid_test " +
+        "DEFAULT CAST('550e8400-e29b-41d4-a716-446655440000' AS UUID)");
+    AnalyzesOk("alter table functional_parquet.iceberg_uuid_test " +
         "alter column uuid_col set default " +
-        "CAST('550e8400-e29b-41d4-a716-446655440000' AS UUID)",
-        "Default values are not supported for type: UUID");
+        "CAST('550e8400-e29b-41d4-a716-446655440000' AS UUID)");
+
+    // Malformed UUID DEFAULT values are rejected on CREATE, ADD COLUMN and ALTER SET
+    // DEFAULT. The default is a constant, but ColumnDef evaluates it in the backend and
+    // the CAST fails there with a UUID parse error and ColumnDef reports the generic
+    // exception message. TODO: IMPALA-16043: report the backend error in ColumnDef.
+    AnalysisError("create table functional.ice_uuid_bad_default (id UUID " +
+        "DEFAULT CAST('not-a-uuid' AS UUID)) stored by iceberg " +
+        "tblproperties ('format-version'='3')",
+        "Only constant values are allowed for default values");
+    AnalysisError("create table functional.ice_uuid_bad_default_hex (id UUID " +
+        "DEFAULT CAST('zzzzzzzz-1234-5678-1234-567812345678' AS UUID)) " +
+        "stored by iceberg tblproperties ('format-version'='3')",
+        "Only constant values are allowed for default values");
+    AnalysisError("alter table functional_parquet.iceberg_uuid_test " +
+        "add column uuid_bad_default_col UUID " +
+        "DEFAULT CAST('not-a-uuid' AS UUID)",
+        "Only constant values are allowed for default values");
+    AnalysisError("alter table functional_parquet.iceberg_uuid_test " +
+        "alter column uuid_col set default CAST('not-a-uuid' AS UUID)",
+        "Only constant values are allowed for default values");
 
     // ALTER TABLE ADD COLUMN(S): rejected on non-Iceberg tables.
     AnalysisError("alter table functional.alltypes add column hdfs_uuid_col UUID",

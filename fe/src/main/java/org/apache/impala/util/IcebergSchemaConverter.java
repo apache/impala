@@ -27,6 +27,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import com.google.common.collect.Lists;
 
@@ -239,8 +240,7 @@ public class IcebergSchemaConverter {
    */
   public static void validateIcebergDdlDefaultType(Type impalaType)
       throws AnalysisException {
-    if (impalaType.isComplexType() || impalaType.isUuid()
-        || impalaType.isBinary() || impalaType.isGeometry()) {
+    if (impalaType.isComplexType() || impalaType.isBinary() || impalaType.isGeometry()) {
       throw new AnalysisException(String.format(
           "Default values are not supported for type: %s", impalaType.toSql()));
     }
@@ -274,6 +274,8 @@ public class IcebergSchemaConverter {
           return Literal.of(((NumericLiteral) expr).getValue());
         case DATE:
           return Literal.of(((DateLiteral) expr).getValue());
+        case UUID:
+          return Literal.of(UUID.fromString(((StringLiteral) expr).unescapeIfNeeded()));
         case TIME:
         case TIMESTAMP:
           throw new ImpalaRuntimeException(

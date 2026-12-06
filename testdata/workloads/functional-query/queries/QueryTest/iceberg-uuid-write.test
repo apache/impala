@@ -10,9 +10,8 @@
 #   - Unsigned row-group statistics pruning and Iceberg bounds on UUID columns.
 #   - Identity, bucket and void partitions on a UUID column, including a table whose
 #     partition spec changed.
-#
-# Unsupported write paths, rejected during analysis:
-#   - DEFAULT values on UUID columns.
+#   - DEFAULT values on UUID columns, set by CREATE TABLE, ALTER TABLE ADD COLUMN and
+#     ALTER TABLE ALTER COLUMN ... SET DEFAULT.
 create table uuid_src (id int, name string, uuid_col uuid)
 stored as iceberg;
 ---- RESULTS
@@ -373,15 +372,95 @@ insert into uuid_part_void values
 NumModifiedRows: 1
 ====
 ---- QUERY
-# A DEFAULT on a UUID column is rejected at analysis time.
+# UUID default value tests.
 create table uuid_default (
   id int,
   uuid_col uuid default cast('12345678-1234-5678-1234-567812345678' as uuid)
 )
 stored as iceberg
 tblproperties('format-version'='3');
----- CATCH
-Default values are not supported for type: UUID
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_default (id) values (1);
+---- RUNTIME_PROFILE
+NumModifiedRows: 1
+====
+---- QUERY
+select id, uuid_col from uuid_default;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678'
+---- TYPES
+INT,UUID
+---- HS2_TYPES
+INT,STRING
+====
+---- QUERY
+# ADD COLUMN with a DEFAULT: the existing row reads the initial-default. An INSERT that
+# omits the column uses the write-default. SET DEFAULT changes only the write-default.
+alter table uuid_default add column uuid_col2 uuid
+default cast('abcdefab-cdef-abcd-efab-cdefabcdefab' as uuid);
+====
+---- QUERY
+insert into uuid_default (id) values (2);
+====
+---- QUERY
+alter table uuid_default alter column uuid_col2 set default
+cast('ffffffff-ffff-ffff-ffff-ffffffffffff' as uuid);
+====
+---- QUERY
+insert into uuid_default (id) values (3);
+====
+---- QUERY
+# DROP DEFAULT clears the write-default of uuid_col2, so an INSERT that omits it writes
+# NULL. SET DEFAULT NULL takes the same path. Existing rows keep their values, and
+# uuid_col keeps its write-default.
+alter table uuid_default alter column uuid_col2 drop default;
+====
+---- QUERY
+insert into uuid_default (id) values (4);
+====
+---- QUERY
+select id, uuid_col, uuid_col2 from uuid_default order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','abcdefab-cdef-abcd-efab-cdefabcdefab'
+2,'12345678-1234-5678-1234-567812345678','abcdefab-cdef-abcd-efab-cdefabcdefab'
+3,'12345678-1234-5678-1234-567812345678','ffffffff-ffff-ffff-ffff-ffffffffffff'
+4,'12345678-1234-5678-1234-567812345678','NULL'
+---- TYPES
+INT,UUID,UUID
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- QUERY
+# A UUID column with a DEFAULT is the bucket source. bucket(4, uuid_col) of the default
+# 12345678-... is 1, so an INSERT that omits uuid_col must be bucketed with the default.
+create table uuid_default_bucket (
+  id int,
+  uuid_col uuid default cast('12345678-1234-5678-1234-567812345678' as uuid)
+)
+partitioned by spec (bucket(4, uuid_col))
+stored as iceberg
+tblproperties('format-version'='3');
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+# The INSERT omits uuid_col, so the default is written and the row goes to bucket 1.
+insert into uuid_default_bucket (id) values (1);
+---- RUNTIME_PROFILE
+row_regex: .*Partition: uuid_col_bucket=1.*
+NumModifiedRows: 1
+====
+---- QUERY
+select id, uuid_col from uuid_default_bucket order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678'
+---- TYPES
+INT,UUID
+---- HS2_TYPES
+INT,STRING
 ====
 ---- QUERY
 # A STRING DEFAULT is rejected for a UUID column. The DEFAULT must be UUID-typed.
@@ -674,6 +753,49 @@ select id, uuid_col, name from uuid_merge_tgt order by id;
 4,'NULL','null_uuid'
 5,'ffffffff-ffff-ffff-ffff-ffffffffffff','max'
 100,'99999999-9999-9999-9999-999999999999','merged'
+---- TYPES
+INT,UUID,STRING
+---- HS2_TYPES
+INT,STRING,STRING
+====
+---- QUERY
+# MERGE with a UUID DEFAULT. The WHEN NOT MATCHED insert omits uuid_col, so the row gets
+# the write-default. The matched row keeps its UUID.
+create table uuid_merge_default (
+  id int,
+  uuid_col uuid default cast('dddddddd-dddd-dddd-dddd-dddddddddddd' as uuid),
+  name string
+)
+stored as iceberg
+tblproperties('format-version'='3');
+---- RESULTS
+'Table has been created.'
+====
+---- QUERY
+insert into uuid_merge_default values
+(1, cast('12345678-1234-5678-1234-567812345678' as uuid), 'alice'),
+(2, cast('abcdefab-cdef-abcd-efab-cdefabcdefab' as uuid), 'bob');
+---- RUNTIME_PROFILE
+NumModifiedRows: 2
+====
+---- QUERY
+merge into uuid_merge_default t
+using (select cast(1 as int) as id, 'carol' as name
+  union all
+  select cast(3 as int), 'dave') s
+on t.id = s.id
+when matched then update set name = s.name
+when not matched then insert (id, name) values (s.id, s.name);
+---- RUNTIME_PROFILE
+NumModifiedRows: 2
+NumDeletedRows: 1
+====
+---- QUERY
+select id, uuid_col, name from uuid_merge_default order by id;
+---- RESULTS
+1,'12345678-1234-5678-1234-567812345678','carol'
+2,'abcdefab-cdef-abcd-efab-cdefabcdefab','bob'
+3,'dddddddd-dddd-dddd-dddd-dddddddddddd','dave'
 ---- TYPES
 INT,UUID,STRING
 ---- HS2_TYPES
