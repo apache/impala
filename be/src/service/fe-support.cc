@@ -30,6 +30,7 @@
 #include "common/status-serialization.h"
 #include "common/thread-debug-info.h"
 #include "exec/catalog-op-executor.h"
+#include "exprs/hive-udf-call.h"
 #include "exprs/scalar-expr.h"
 #include "exprs/scalar-expr-evaluator.h"
 #include "gen-cpp/Data_types.h"
@@ -84,6 +85,8 @@ Java_org_apache_impala_service_FeSupport_NativeFeInit(
       .Release();
   THROW_IF_ERROR(
       LlvmCodeGen::InitializeLlvm(name, true), env, JniUtil::internal_exc_class());
+  // Needed to evaluate Java functions.
+  THROW_IF_ERROR(HiveUdfCall::InitEnv(), env, JniUtil::internal_exc_class());
   ExecEnv* exec_env = new ExecEnv(external_fe); // This also caches it from the process.
   THROW_IF_ERROR(exec_env->InitForFeSupport(), env, JniUtil::internal_exc_class());
 }
