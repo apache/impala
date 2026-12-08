@@ -548,11 +548,7 @@ add_custom_target(notests_independent_targets DEPENDS
   java cscope tarballs impala_python3 impala_shell_pypi
 )
 add_custom_target(notests_regular_targets DEPENDS
-  impalad
-  statestored
-  catalogd
-  admissiond
-  fesupport
+  daemons
   ImpalaUdf
   udasample
   udfsample

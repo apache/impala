@@ -110,8 +110,6 @@ ADD_CUSTOM_TARGET(statestored ALL DEPENDS ${STATESTORED_SYMLINK})
 ADD_CUSTOM_TARGET(catalogd ALL DEPENDS ${CATALOGD_SYMLINK})
 ADD_CUSTOM_TARGET(admissiond ALL DEPENDS ${ADMISSIOND_SYMLINK})
 
-ADD_CUSTOM_TARGET(daemons DEPENDS impalad statestored catalogd admissiond fesupport)
-
 # This permits libraries loaded by dlopen to link to the symbols in the program.
 set_target_properties(impalad PROPERTIES LINK_FLAGS -rdynamic)
 
@@ -125,8 +123,7 @@ target_link_libraries(impalad
 # evicted. Using gperftools with aggressive memory decommit helps here because
 # it returns unused memory immediately. When building against Google TCMalloc,
 # also build an impalad linked against gperftools. It is only used by the
-# statestored, catalogd, and admissiond Docker images, so it is not included
-# in the daemons target.
+# statestored, catalogd, and admissiond Docker images.
 if (USING_GOOGLE_TCMALLOC)
   add_executable(impalad_gperftools
     daemon-main.cc
@@ -148,6 +145,11 @@ else()
     DEPENDS impalad)
   add_custom_target(impalad_gperftools DEPENDS ${IMPALAD_GPERFTOOLS_SYMLINK})
 endif()
+
+# impalad_gperftools is included so that it is built for every build type. The Docker
+# build uses it, and it must be present for each build type that has images.
+ADD_CUSTOM_TARGET(daemons DEPENDS impalad impalad_gperftools statestored catalogd
+  admissiond fesupport)
 
 install(FILES ${STATESTORED_SYMLINK} DESTINATION ${IMPALA_INSTALLDIR}/sbin)
 install(FILES ${CATALOGD_SYMLINK} DESTINATION ${IMPALA_INSTALLDIR}/sbin)

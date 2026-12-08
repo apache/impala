@@ -86,7 +86,7 @@ if (NOT ${DISTRO_BASE_IMAGE} STREQUAL "UNSUPPORTED")
     add_custom_target(impala_base_build_context_${build_type}
       COMMAND ${CMAKE_SOURCE_DIR}/docker/setup_build_context.py ${build_context_args}
               --output-dir ${IMPALA_BASE_BUILD_CONTEXT_DIR}/${build_type}
-      DEPENDS daemons impalad_gperftools java
+      DEPENDS daemons java
               ${CMAKE_SOURCE_DIR}/docker/setup_build_context.py
       COMMENT "Creating impala base build context build_type=${build_type}."
       VERBATIM
