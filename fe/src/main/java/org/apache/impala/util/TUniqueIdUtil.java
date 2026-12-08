@@ -25,7 +25,7 @@ import com.google.common.primitives.UnsignedLong;
  */
 public class TUniqueIdUtil {
   public static String PrintId(TUniqueId id) {
-    return Long.toHexString(id.hi) + ":" + Long.toHexString(id.lo);
+    return String.format("%016x:%016x", id.hi, id.lo);
   }
 
   public static TUniqueId ParseId(String id) {

@@ -33,7 +33,7 @@ public class TUniqueIdUtilTest {
     String str = "feedbeeff00d7777:2020202020202020";
     assertEquals(str, PrintId(unique_id));
     unique_id.lo = 0x20L;
-    assertEquals("feedbeeff00d7777:20", PrintId(unique_id));
+    assertEquals("feedbeeff00d7777:0000000000000020", PrintId(unique_id));
   }
 
   @Test
@@ -74,5 +74,28 @@ public class TUniqueIdUtilTest {
     id = ParseId("cdabcdabcdabcd:abcdabcd5678");
     assertEquals(id.hi, 0xcdabcdabcdabcdL);
     assertEquals(id.lo, 0xabcdabcd5678L);
+  }
+
+  @Test
+  public void testPrintIdZeroPadding() {
+    TUniqueId idWithLeadingZeros =
+        new TUniqueId(0x0249c2a6225ec2aaL, 0x000042b700000001L);
+    assertEquals(
+        "0249c2a6225ec2aa:000042b700000001", TUniqueIdUtil.PrintId(idWithLeadingZeros));
+    TUniqueId id = ParseId("0249c2a6225ec2aa:000042b700000001");
+    assertEquals(0x249c2a6225ec2aaL, id.hi);
+    assertEquals(0x42b700000001L, id.lo);
+
+    TUniqueId zeroId = new TUniqueId(0L, 0L);
+    assertEquals("0000000000000000:0000000000000000", TUniqueIdUtil.PrintId(zeroId));
+    id = ParseId("0000000000000000:0000000000000000");
+    assertEquals(0L, id.hi);
+    assertEquals(0L, id.lo);
+
+    TUniqueId fullWidthId = new TUniqueId(0xf249c2a6225ec2aaL, 0x8f7c42b700000000L);
+    assertEquals("f249c2a6225ec2aa:8f7c42b700000000", TUniqueIdUtil.PrintId(fullWidthId));
+    id = ParseId("f249c2a6225ec2aa:8f7c42b700000000");
+    assertEquals(0xf249c2a6225ec2aaL, id.hi);
+    assertEquals(0x8f7c42b700000000L, id.lo);
   }
 }
