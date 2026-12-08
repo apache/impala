@@ -36,6 +36,7 @@ import math
 import os
 import prettytable
 import re
+import subprocess
 from collections import defaultdict
 from datetime import date
 from urllib.request import Request, urlopen
@@ -242,12 +243,21 @@ def all_query_results(grouped):
 
 
 def get_commit_date(commit_sha):
+  """Return the commit date (YYYY-MM-DD) of 'commit_sha', or '' if unknown. Look it up
+  in the local git repository first and fall back to the GitHub API."""
+  try:
+    date_str = subprocess.check_output(
+        ["git", "show", "-s", "--format=%cs", commit_sha], text=True,
+        cwd=os.environ['IMPALA_HOME'], stderr=subprocess.DEVNULL).strip()
+    if date_str:
+      return date_str
+  except Exception:
+    pass
   url = 'https://api.github.com/repos/apache/impala/commits/' + commit_sha
   try:
-    request = Request(url)
-    with urlopen(request).read() as response:
-      data = json.loads(response.decode('utf8'))
-      return data['commit']['committer']['date'][:10]
+    with urlopen(Request(url)) as resp:
+      data = json.loads(resp.read().decode('utf8'))
+    return data['commit']['committer']['date'][:10]
   except Exception:
     return ''
 
@@ -260,7 +270,9 @@ def get_impala_version(grouped):
   version = match.group(1)
   commit_sha = match.group(2)
   commit_date = get_commit_date(commit_sha)
-  return '{0} ({1})'.format(version, commit_date)
+  if commit_date:
+    return '{0} ({1} {2})'.format(version, commit_sha[:10], commit_date)
+  return '{0} ({1})'.format(version, commit_sha[:10])
 
 
 def calculate_time_stats(grouped):
