@@ -867,7 +867,14 @@ public class CatalogOpExecutor {
       }
       LOG.debug("EventId: {} Removing table {}.{} since its create event id is {}",
           eventId, dbName, tblName, tblToBeRemoved.getCreateEventId());
+      DebugUtils.executeDebugAction(BackendConfig.INSTANCE.debugActions(),
+          DebugUtils.REMOVE_TABLE_IF_NOT_ADDED_LATER_DELAY);
       Table removedTbl = db.removeTable(tblToBeRemoved.getName());
+      if (removedTbl == null) {
+        LOG.debug("EventId: {} Table {}.{} was already removed by a concurrent operation",
+            eventId, dbName, tblName);
+        return false;
+      }
       removedTbl.setCatalogVersion(catalog_.incrementAndGetCatalogVersion());
       catalog_.getDeleteLog().addRemovedObject(removedTbl.toMinimalTCatalogObject());
       return true;

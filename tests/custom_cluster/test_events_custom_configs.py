@@ -1659,6 +1659,88 @@ class TestEventProcessingCustomConfigs(TestEventProcessingCustomConfigsBase):
     assert int(self.execute_scalar("select count(*) from {}".format(t1))) == 1
 
   @CustomClusterTestSuite.with_args(
+    catalogd_args="--hms_event_polling_interval_s=0.2 "
+                  "--enable_hierarchical_event_processing=true "
+                  "--num_db_event_executors=1 "
+                  "--num_table_event_executors_per_db_event_executor=1 "
+                  "-v=1 "
+                  "--debug_actions="
+                  "catalogd_remove_table_if_not_added_later_delay:SLEEP@5000",
+    disable_log_buffering=True)
+  def test_concurrent_rename_ddl_and_drop_event(self, unique_database):
+    """Regression test for the race between a self rename DDL and the hierarchical rename
+    pseudo drop table event, both of which remove the old table. The rename DDL removes
+    it under the table write lock and the catalog version lock; the pseudo drop removes
+    it in removeTableIfNotAddedLater() under the metastore ddl lock only. These are not
+    serialized, so if the DDL removes the table first, the pseudo drop gets null from
+    db.removeTable().
+
+    The two debug actions force the interleaving:
+      1. The rename DDL sleeps 3s (catalogd_table_rename_delay) after the HMS alter_table
+         RPC that generates the event, but before removing the old table.
+      2. The pseudo drop table event parks 5s
+         (catalogd_remove_table_if_not_added_later_delay) in removeTableIfNotAddedLater()
+         between its lookup and db.removeTable(), long enough for the DDL to remove the
+         table underneath it."""
+    t1 = unique_database + ".t1"
+    t2 = unique_database + ".t2"
+    self.execute_query("create table {} (i int)".format(t1))
+    self.execute_query("insert into table {} values (1)".format(t1))
+    self.execute_query("alter table {} rename to {}".format(t1, t2),
+        {"debug_action": "catalogd_table_rename_delay:SLEEP@3000"})
+    EventProcessorUtils.wait_for_event_processing(self)
+    # Confirm the race happened (db.removeTable() returned null).
+    self.assert_catalogd_log_contains('INFO',
+        r"Table {} was already removed by a concurrent operation".format(t1))
+    # Before the fix the event processor is stuck in ERROR due to the NPE.
+    assert EventProcessorUtils.get_event_processor_status() == "ACTIVE"
+    assert int(self.execute_scalar("select count(*) from {}".format(t2))) == 1
+
+  def _run_concurrent_drop_event_and_invalidate(self, unique_database):
+    """Regression test for the race between a DROP_TABLE event and INVALIDATE METADATA
+    removing the same table, which makes db.removeTable() in removeTableIfNotAddedLater()
+    return null. This race is independent of hierarchical event processing.
+
+    catalogd_remove_table_if_not_added_later_delay parks the drop table event in
+    removeTableIfNotAddedLater() between its lookup and db.removeTable(); while it is
+    parked, the test runs INVALIDATE METADATA to remove the table."""
+    tbl = unique_database + ".t1"
+    self.execute_query("create table {} (i int)".format(tbl))
+    self.execute_query("describe {}".format(tbl))
+    EventProcessorUtils.wait_for_event_processing(self)
+    self.run_stmt_in_hive("drop table {}".format(tbl))
+    # Wait until the drop table event is parked in removeTableIfNotAddedLater().
+    self.assert_catalogd_log_contains('INFO',
+        r"Removing table {} since its create event id".format(tbl))
+    self.execute_query("invalidate metadata {}".format(tbl))
+    EventProcessorUtils.wait_for_event_processing(self)
+    # Confirm the race happened (db.removeTable() returned null).
+    self.assert_catalogd_log_contains('INFO',
+        r"Table {} was already removed by a concurrent operation".format(tbl))
+    # Before the fix the event processor is stuck in ERROR due to the NPE.
+    assert EventProcessorUtils.get_event_processor_status() == "ACTIVE"
+
+  @CustomClusterTestSuite.with_args(
+    catalogd_args="--hms_event_polling_interval_s=0.2 "
+                  "--enable_hierarchical_event_processing=true "
+                  "-v=1 "
+                  "--debug_actions="
+                  "catalogd_remove_table_if_not_added_later_delay:SLEEP@5000",
+    disable_log_buffering=True)
+  def test_concurrent_drop_event_and_invalidate_hierarchical(self, unique_database):
+    self._run_concurrent_drop_event_and_invalidate(unique_database)
+
+  @CustomClusterTestSuite.with_args(
+    catalogd_args="--hms_event_polling_interval_s=1 "
+                  "--enable_hierarchical_event_processing=false "
+                  "-v=1 "
+                  "--debug_actions="
+                  "catalogd_remove_table_if_not_added_later_delay:SLEEP@5000",
+    disable_log_buffering=True)
+  def test_concurrent_drop_event_and_invalidate_non_hierarchical(self, unique_database):
+    self._run_concurrent_drop_event_and_invalidate(unique_database)
+
+  @CustomClusterTestSuite.with_args(
     catalogd_args="--hms_event_polling_interval_s=0.2"
                   " --enable_hierarchical_event_processing=true"
                   " --num_db_event_executors=2"

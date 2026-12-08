@@ -107,6 +107,11 @@ public class DebugUtils {
   // debug action label for introducing delay in HMS alter_table rename RPC.
   public static final String TABLE_RENAME_DELAY = "catalogd_table_rename_delay";
 
+  // debug action label to inject a delay in removeTableIfNotAddedLater() between the
+  // table lookup and the removal.
+  public static final String REMOVE_TABLE_IF_NOT_ADDED_LATER_DELAY =
+      "catalogd_remove_table_if_not_added_later_delay";
+
   // debug action to enable eventProcessor
   public static final String ENABLE_EVENT_PROCESSOR = "enable_event_processor";
 
