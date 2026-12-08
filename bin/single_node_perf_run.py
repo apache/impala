@@ -114,6 +114,7 @@ from tempfile import mkdtemp
 import argparse
 import os
 import pipes
+import shlex
 import shutil
 import subprocess
 import textwrap
@@ -134,7 +135,12 @@ def configured_call(cmd):
   # complicated interactions. For example, this script runs with impala-python3,
   # which sets LD_LIBRARY_PATH to use the toolchain libstdc++. On newer OSes, this
   # can cause issues for system binaries that need to use a newer libstdc++.
-  return subprocess.check_call(["bash", "-c", cmd], env={})
+  # PATH is still passed through. With an empty environment, bash on Ubuntu falls back
+  # to a default PATH, but bash on RedHat does not. Without a PATH, bin/impala-config.sh
+  # can't find javac, and the subsequent commands fail.
+  pathonlyenv = {}
+  pathonlyenv["PATH"] = os.environ["PATH"]
+  return subprocess.check_call(["bash", "-c", cmd], env=pathonlyenv)
 
 
 def run_git(args):
@@ -147,16 +153,27 @@ def get_git_output(args):
   return subprocess.check_output(["git"] + args, text=True, env={})
 
 
-def load_data(db_to_load, table_formats, scale):
+def load_data(workload, table_formats, scale, options):
   """Loads a database with a particular scale factor."""
-  all_formats = ("text/none," + table_formats if "text/none" not in table_formats
-                 else table_formats)
-  configured_call(["{0}/bin/load-data.py".format(IMPALA_HOME),
-                   "--workloads", db_to_load, "--scale_factor", str(scale),
-                   "--table_formats", all_formats])
+  if options.custom_dataload_script:
+    dataload_script = options.custom_dataload_script
+    # This doesn't add text/none to the list when using the custom dataload
+    # script, because it may not be necessary and the custom dataload script
+    # needs to handle any dependencies itself. Arguably, bin/load-data.py
+    # should do the same.
+    all_formats = table_formats
+  else:
+    dataload_script = "{0}/bin/load-data.py".format(IMPALA_HOME)
+    all_formats = ("text/none," + table_formats if "text/none" not in table_formats
+                   else table_formats)
+
+  configured_call([dataload_script, "--workloads", workload,
+                   "--scale_factor", str(scale), "--table_formats", all_formats])
+  # We could require the custom dataload script to do this itself, but for now
+  # it seems basically fine to compute stats.
   for table_format in table_formats.split(","):
     suffix = TableFormatInfo.create_from_string(None, table_format).db_suffix()
-    db_name = db_to_load + scale + suffix
+    db_name = workload + scale + suffix
     configured_call(["{0}/tests/util/compute_table_stats.py".format(IMPALA_HOME),
                      "--stop_on_error", "--db_names", db_name,
                      "--parallelism", "1"])
@@ -252,6 +269,8 @@ def start_impala(options):
     available_cpus, _ = options.cpu_pinning
     cmd += ["--cpu_threads_per_impalad={0}".format(options.cpu_threads_per_impalad),
             "--available_cpus={0}".format(available_cpus)]
+  for arg in options.start_impala_cluster_args:
+    cmd.extend(shlex.split(arg))
   configured_call(
       cmd + ["--impalad_args={0}".format(arg) for arg in options.impalad_args])
 
@@ -414,7 +433,7 @@ def perf_ab_test(options, args):
   if options.start_minicluster:
     start_minicluster(options)
 
-  if options.load:
+  if options.load or options.custom_dataload_script:
     start_impala(options)
     workloads = options.workloads.split(",")
     WORKLOAD_TO_DATASET = {
@@ -425,11 +444,12 @@ def perf_ab_test(options, args):
       "tpcds_partitioned": "tpcds_partitioned"
     }
     datasets = [WORKLOAD_TO_DATASET[workload] for workload in workloads]
-    if "tpcds_partitioned" in datasets and "tpcds" not in datasets:
+    if "tpcds_partitioned" in datasets and "tpcds" not in datasets and \
+       not options.custom_dataload_script:
       # "tpcds_partitioned" require the text "tpcds" database.
-      load_data("tpcds", "text/none", options.scale)
+      load_data("tpcds", "text/none", options.scale, options)
     for dataset in datasets:
-      load_data(dataset, options.table_formats, options.scale)
+      load_data(dataset, options.table_formats, options.scale, options)
 
   # Restart the Impala cluster before the first workload run (and optionally drop
   # caches, etc)
@@ -545,6 +565,14 @@ def parse_options():
                       help="Only used with --cpu_threads_per_impalad. List of CPUs that "
                       "may be used, in the format used by taskset (e.g. '0-7,16'). "
                       "Defaults to the CPUs this process is allowed to run on.")
+  parser.add_argument("--start_impala_cluster_args", default=[], action="append",
+                      help="Additional arguments to pass to bin/start-impala-cluster.py. "
+                      "--impalad_args takes precedence and can override this.")
+  parser.add_argument("--custom_dataload_script",
+                      help="Custom dataload script to use rather than bin/load-data.py. "
+                      "Called with the same arguments as bin/load-data.py "
+                      "(workloads,scale_factor,table_formats specified as "
+                      "--key value commandline arguments).")
 
   options = parser.parse_args()
 
