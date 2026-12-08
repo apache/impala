@@ -20,18 +20,14 @@ package org.apache.impala.analysis;
 import com.google.common.base.Joiner;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Iterables;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
-import org.apache.commons.collections.CollectionUtils;
 
 import org.apache.impala.authorization.Privilege;
 import org.apache.impala.catalog.Column;
@@ -835,7 +831,8 @@ public class InsertStmt extends DmlStatementBase {
    * 1. Checks type compatibility between all expressions and their targets
    *
    * 2. Populates partitionKeyExprs with type-compatible expressions, in Hive
-   * partition-column order, for all partition columns
+   * partition-column order (Iceberg partition field order for Iceberg tables), for all
+   * partition columns
    *
    * 3. Populates resultExprs_ with type-compatible expressions, in Hive column order,
    * for all expressions in the select-list. Unmentioned columns are assigned NULL literal
@@ -916,10 +913,33 @@ public class InsertStmt extends DmlStatementBase {
     }
 
     if (isIcebergTarget()) {
+      // Partition source columns missing from the column list get their write-default
+      // or NULL, so the partition transforms are applied to them as well.
+      List<Column> partSrcCols = new ArrayList<>(selectExprTargetColumns);
+      List<Expr> partSrcExprs = new ArrayList<>(selectListExprs);
+      List<Expr> widestExprs =
+          widestTypeExprList == null ? null : new ArrayList<>(widestTypeExprList);
+      Set<String> targetColNames = new HashSet<>();
+      for (Column c : selectExprTargetColumns) targetColNames.add(c.getName());
+      for (Column c : table_.getColumnsInHiveOrder()) {
+        if (targetColNames.contains(c.getName())) continue;
+        if (!IcebergUtil.isPartitionColumn((IcebergColumn) c, icebergPartSpec)) continue;
+        Expr defaultExpr = getDefaultExpr(c);
+        if (Expr.IS_NULL_LITERAL.apply(defaultExpr)) {
+          // NULL literals of any type are equal, and they lose their type when the
+          // partition keys are substituted and re-analyzed for the pre-insert sort. Use
+          // CAST(NULL AS <type>) so the transform keeps its argument type.
+          defaultExpr =
+              CastExpr.createExplicit(new TypeDef(c.getType()), new NullLiteral());
+          defaultExpr.analyze(analyzer);
+        }
+        partSrcCols.add(c);
+        partSrcExprs.add(defaultExpr);
+        if (widestExprs != null) widestExprs.add(null);
+      }
       // Add partition key expressions in the order of the Iceberg partition fields.
-      IcebergUtil.populatePartitionExprs(
-          analyzer, widestTypeExprList, selectExprTargetColumns, selectListExprs,
-          (FeIcebergTable)table_, partitionKeyExprs_, partitionColPos_);
+      IcebergUtil.populatePartitionExprs(analyzer, widestExprs, partSrcCols,
+          partSrcExprs, (FeIcebergTable) table_, partitionKeyExprs_, partitionColPos_);
     } else {
       // Reorder the partition key exprs and names to be consistent with the target table
       // declaration, and store their column positions.  We need those exprs in the
@@ -949,9 +969,7 @@ public class InsertStmt extends DmlStatementBase {
           ++parts;
         }
       }
-      if (CollectionUtils.isEmpty(columnPermutation_)) {
-        Preconditions.checkState(partitionKeyExprs_.size() == parts);
-      }
+      Preconditions.checkState(partitionKeyExprs_.size() == parts);
     }
     else if (isKuduTable) {
       Preconditions.checkState(
@@ -1001,19 +1019,7 @@ public class InsertStmt extends DmlStatementBase {
             // Unmentioned non-clustering columns get NULL literals with the appropriate
             // target type because Parquet cannot handle NULL_TYPE (IMPALA-617).
             // For Iceberg tables, use write-default if available.
-            Expr defaultExpr = getDefaultExpr(tblColumn);
-            resultExprs_.add(defaultExpr);
-            // In the case of INSERT INTO iceberg_tbl (col_a, col_b, ...), if the
-            // partition columns are not in the columnPermutation_, we should fill it
-            // with default value or NullLiteral to partitionKeyExprs_ (IMPALA-11408).
-            if (isIcebergTarget() && !CollectionUtils.isEmpty(columnPermutation_)
-                && icebergPartSpec != null) {
-              IcebergColumn targetColumn = (IcebergColumn) tblColumn;
-              if (IcebergUtil.isPartitionColumn(targetColumn, icebergPartSpec)) {
-                partitionKeyExprs_.add(defaultExpr);
-                partitionColPos_.add(targetColumn.getPosition());
-              }
-            }
+            resultExprs_.add(getDefaultExpr(tblColumn));
           }
         }
       }
@@ -1023,23 +1029,6 @@ public class InsertStmt extends DmlStatementBase {
         if (kuduTable.getPrimaryKeyColumnNames().contains(tblColumn.getName())) {
           primaryKeyExprs_.add(Iterables.getLast(resultExprs_));
         }
-      }
-    }
-
-    // In the case of INSERT INTO iceberg_tbl (col_a, col_b, ...), to ensure that data is
-    // written to the correct partition, we need to make sure that the partitionKeyExprs_
-    // is in ascending order according to the column position of the Iceberg tables.
-    if (isIcebergTarget() && !CollectionUtils.isEmpty(columnPermutation_)) {
-      List<Pair<Integer, Expr>> exprPairs = Lists.newArrayList();
-      for (int i = 0; i < partitionColPos_.size(); i++) {
-        exprPairs.add(Pair.create(partitionColPos_.get(i), partitionKeyExprs_.get(i)));
-      }
-      exprPairs.sort(Comparator.comparingInt(p -> p.first));
-      partitionColPos_.clear();
-      partitionKeyExprs_.clear();
-      for (Pair<Integer, Expr> exprPair : exprPairs) {
-        partitionColPos_.add(exprPair.first);
-        partitionKeyExprs_.add(exprPair.second);
       }
     }
 

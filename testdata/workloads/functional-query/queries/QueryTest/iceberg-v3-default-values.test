@@ -845,3 +845,100 @@ SELECT * FROM merge_wd_multi ORDER BY id;
 ---- TYPES
 INT,INT,BIGINT,BOOLEAN,FLOAT,DOUBLE,DECIMAL,STRING,DATE
 ====
+---- QUERY
+# INSERT omitting a bucket partition column with a non-NULL write-default. The partition
+# value must be the bucket of the default (5). An explicit 5 must land in the same bucket.
+CREATE TABLE wd_part_bucket_int (id INT, b INT DEFAULT 5)
+PARTITIONED BY SPEC (bucket(4, b))
+STORED AS ICEBERG
+TBLPROPERTIES ('format-version'='3');
+INSERT INTO wd_part_bucket_int (id) VALUES (1);
+INSERT INTO wd_part_bucket_int VALUES (2, 5);
+SELECT id, b FROM wd_part_bucket_int ORDER BY id;
+---- RESULTS
+1,5
+2,5
+---- TYPES
+INT,INT
+====
+---- QUERY
+# Both rows are in one bucket partition, and that partition value is a valid bucket of 4.
+SELECT COUNT(DISTINCT `partition`.b_bucket),
+       SUM(IF(`partition`.b_bucket BETWEEN 0 AND 3, 1, 0))
+FROM $DATABASE.wd_part_bucket_int.`files`;
+---- RESULTS
+1,2
+---- TYPES
+BIGINT,BIGINT
+====
+---- QUERY
+# Filtering on the bucketed column with the write-default value returns the rows
+# written with the default and the explicit value.
+SELECT id, b FROM wd_part_bucket_int WHERE b = 5 ORDER BY id;
+---- RESULTS
+1,5
+2,5
+---- TYPES
+INT,INT
+====
+---- QUERY
+# INSERT omitting a truncate partition column with a non-NULL write-default.
+CREATE TABLE wd_part_truncate_str (id INT, s STRING DEFAULT 'hello')
+PARTITIONED BY SPEC (truncate(2, s))
+STORED AS ICEBERG
+TBLPROPERTIES ('format-version'='3');
+INSERT INTO wd_part_truncate_str (id) VALUES (1);
+SELECT id, s FROM wd_part_truncate_str;
+---- RESULTS
+1,'hello'
+---- TYPES
+INT,STRING
+====
+---- QUERY
+SELECT `partition`.s_trunc FROM $DATABASE.wd_part_truncate_str.`files`;
+---- RESULTS
+'he'
+---- TYPES
+STRING
+====
+---- QUERY
+# Identity partition k is given explicitly, the bucket partition column b is omitted
+# and takes its write-default. The partition spec order differs from the column order
+# (IMPALA-14088). An explicit (1, 7) must land in the same partition.
+CREATE TABLE wd_part_mixed (k INT, b INT DEFAULT 7)
+PARTITIONED BY SPEC (bucket(4, b), k)
+STORED AS ICEBERG
+TBLPROPERTIES ('format-version'='3');
+INSERT INTO wd_part_mixed (k) VALUES (1);
+INSERT INTO wd_part_mixed VALUES (1, 7);
+SELECT k, b FROM wd_part_mixed;
+---- RESULTS
+1,7
+1,7
+---- TYPES
+INT,INT
+====
+---- QUERY
+SELECT COUNT(DISTINCT `partition`.b_bucket), MIN(`partition`.k), MAX(`partition`.k),
+       COUNT(*)
+FROM $DATABASE.wd_part_mixed.`files`;
+---- RESULTS
+1,1,1,2
+---- TYPES
+BIGINT,INT,INT,BIGINT
+====
+---- QUERY
+# A NULL write-default on an omitted partition column goes through the partition
+# transforms too. b is the source of two partition fields, both get NULL.
+CREATE TABLE wd_part_bucket_null (id INT, b INT DEFAULT NULL)
+PARTITIONED BY SPEC (bucket(4, b), truncate(10, b))
+STORED AS ICEBERG
+TBLPROPERTIES ('format-version'='3');
+INSERT INTO wd_part_bucket_null (id) VALUES (1);
+SELECT COUNT(*) FROM $DATABASE.wd_part_bucket_null.`files`
+WHERE `partition`.b_bucket IS NULL AND `partition`.b_trunc IS NULL;
+---- RESULTS
+1
+---- TYPES
+BIGINT
+====

@@ -831,3 +831,44 @@ show partitions special_char_partitions;
 ---- TYPES
 STRING,BIGINT,BIGINT
 ====
+---- QUERY
+# IMPALA-14088: INSERT with a column list into a table whose partition spec order
+# differs from the column order. 'name' is the source of two partition fields.
+create table spec_order (id int, name string, dt date)
+partitioned by spec (day(dt), id, truncate(2, name), bucket(3, name))
+stored as iceberg;
+insert into spec_order (id, name, dt) values (1, 'text1', '2025-01-01');
+insert into spec_order (dt, name, id) values ('2025-01-02', 'text2', 2);
+insert into spec_order (id, dt) values (3, '2025-01-03');
+insert into spec_order (name) values ('text4');
+select * from spec_order order by id;
+---- RESULTS
+1,'text1',2025-01-01
+2,'text2',2025-01-02
+3,'NULL',2025-01-03
+NULL,'text4',NULL
+---- TYPES
+INT, STRING, DATE
+====
+---- QUERY
+show files in spec_order;
+---- LABELS
+Path,Size,Partition,EC Policy
+---- RESULTS
+row_regex:'$NAMENODE/test-warehouse/$DATABASE.db/spec_order/data/dt_day=2025-01-01/id=1/name_trunc=te/name_bucket=[0-2]/.*parq','.*','','$ERASURECODE_POLICY'
+row_regex:'$NAMENODE/test-warehouse/$DATABASE.db/spec_order/data/dt_day=2025-01-02/id=2/name_trunc=te/name_bucket=[0-2]/.*parq','.*','','$ERASURECODE_POLICY'
+row_regex:'$NAMENODE/test-warehouse/$DATABASE.db/spec_order/data/dt_day=2025-01-03/id=3/name_trunc=__HIVE_DEFAULT_PARTITION__/name_bucket=__HIVE_DEFAULT_PARTITION__/.*parq','.*','','$ERASURECODE_POLICY'
+row_regex:'$NAMENODE/test-warehouse/$DATABASE.db/spec_order/data/dt_day=__HIVE_DEFAULT_PARTITION__/id=__HIVE_DEFAULT_PARTITION__/name_trunc=te/name_bucket=[0-2]/.*parq','.*','','$ERASURECODE_POLICY'
+---- TYPES
+STRING, STRING, STRING, STRING
+====
+---- QUERY
+# Partition pruning finds the rows written with a column list.
+select * from spec_order where dt = '2025-01-02';
+---- RESULTS
+2,'text2',2025-01-02
+---- TYPES
+INT, STRING, DATE
+---- RUNTIME_PROFILE
+aggregation(SUM, RowsRead): 1
+====
