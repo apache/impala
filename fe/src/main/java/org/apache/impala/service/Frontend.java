@@ -2222,6 +2222,9 @@ public class Frontend {
       result.setProfile(FrontendProfile.getCurrent().emitAsThrift());
       result.setProfile_children(FrontendProfile.getCurrent().emitChildrenAsThrift());
       return result;
+    } catch (Throwable t) {
+      abortOpenTransaction(planCtx);
+      throw t;
     } finally {
       // In normal processing, the Otel tracing gets updated immediately after the
       // parsing statement. In cases where it fails because of parsing, it gets set
@@ -3884,6 +3887,34 @@ public class Frontend {
       IMetaStoreClient hmsClient = client.getHiveClient();
       transactionKeepalive_.deleteTransaction(txnId);
       MetastoreShim.abortTransaction(hmsClient, txnId);
+    }
+  }
+
+  /**
+   * Aborts the transaction that doCreateExecRequest() opened if the request fails after
+   * it, e.g. when the query is cancelled during a plan retry. The backend only takes
+   * over the transaction from a returned request.
+   */
+  private void abortOpenTransaction(PlanCtx planCtx) {
+    TQueryCtx queryCtx = planCtx.getQueryContext();
+    try {
+      if (queryCtx.isSetTransaction_id()) {
+        // Transactions are only opened after compilationState_ is initialized.
+        Preconditions.checkNotNull(planCtx.compilationState_);
+        if (planCtx.compilationState_.getWriteId() != -1) {
+          planCtx.compilationState_.setWriteId(-1);
+          abortTransaction(queryCtx.getTransaction_id());
+        }
+      } else if (queryCtx.isIs_kudu_transactional()) {
+        // Transactions are only opened after compilationState_ is initialized.
+        Preconditions.checkNotNull(planCtx.compilationState_);
+        if (planCtx.compilationState_.getKuduTransactionToken() != null) {
+          planCtx.compilationState_.setKuduTransactionToken(null);
+          abortKuduTransaction(queryCtx.getQuery_id());
+        }
+      }
+    } catch (TransactionException te) {
+      LOG.error("Could not abort transaction because: " + te.getMessage());
     }
   }
 

@@ -430,6 +430,21 @@ class TestAcid(ImpalaTestSuite):
     self.client.execute("CREATE TABLE {0}.tbl (i int)".format(unique_database))
     self.client.execute("DESCRIBE {0}.tbl".format(unique_database))
 
+  @SkipIfHive2.acid
+  def test_txn_abort_on_late_planning_error(self, unique_database):
+    """A planning error after the transaction is opened must abort it. Otherwise its
+    exclusive lock blocks the next INSERT OVERWRITE."""
+    tbl = "{0}.insert_only_table".format(unique_database)
+    self.client.execute("""CREATE TABLE {0} (i int)
+        TBLPROPERTIES('transactional'='true', 'transactional_properties'='insert_only')
+        """.format(tbl))
+    self.execute_query_expect_failure(
+        self.client, "INSERT OVERWRITE {0} VALUES (1)".format(tbl),
+        {"debug_action": "plan_create:EXCEPTION@validationexception@late_error"})
+    self.execute_query("INSERT OVERWRITE {0} VALUES (2)".format(tbl),
+        {"lock_max_wait_time_s": 5})
+    assert self.execute_query("SELECT i FROM {0}".format(tbl)).data == ["2"]
+
   def test_insert_overwrite_base_detection(self, unique_database):
     """"Regression test for IMPALA-13759. Checks that the base directory created by
     INSERT OVERWRITE is detected correctly even if there is an earlier open writeId
