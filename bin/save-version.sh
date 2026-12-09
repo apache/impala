@@ -22,7 +22,7 @@
 # "-INTERNAL" appended. Parts of the code will look for this to distinguish
 # between released and internal versions.
 VERSION=${IMPALA_VERSION}
-GIT_HASH=$(git rev-parse HEAD 2> /dev/null)
+GIT_HASH=c25e6780fe9e9f39f0b26948f594ed0b49cebef7
 if [ -z $GIT_HASH ]
 then
   GIT_HASH="Could not obtain git hash"
