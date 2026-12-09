@@ -39,16 +39,24 @@ github:
     - RANGER
     - HBASE
     - MAPREDUCE
+  # Only the copy of this file on the default branch takes effect.
+  # Release branches are protected once their release passes the vote, so
+  # the branch of an upcoming release can still be rebased or recreated.
+  # Once a release passes the vote, add its branch here or widen the pattern
+  # of its release line, e.g. "branch-4.5.[0-3]" to "branch-4.5.[0-4]".
   rulesets:
     - name: "Default Branch Protection"
       type: branch
       branches:
         includes:
           - "~DEFAULT_BRANCH"
-          - "branch-*.*.*"
           - "asf-site"
           - "2.x"
           - "3.x"
+          - "branch-2.*.*"
+          - "branch-3.*.*"
+          - "branch-4.[0-4].*"
+          - "branch-4.5.[0-3]"
         excludes: []
       bypass_teams:
         - root
