@@ -697,7 +697,6 @@ class TestObservability(ImpalaTestSuite):
     else:
       load_event_regexes = [
         r'Frontend:',
-        r'Referenced Tables:',
         r'Original Table Versions:',
         r'Catalog Service ID:',
         r'CatalogFetch.ColumnStats.Hits',

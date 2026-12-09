@@ -3147,13 +3147,6 @@ public class Frontend {
             DebugUtils.LOAD_TABLES_DELAY);
     }
 
-    // Add referenced tables to frontend profile
-    FrontendProfile.getCurrent().addInfoString("Referenced Tables",
-        stmtTableCache.tables.keySet()
-            .stream()
-            .map(TableName::toString)
-            .collect(Collectors.joining(", ")));
-
     // Add the catalog versions and loaded timestamps.
     FrontendProfile.getCurrent().addInfoString("Original Table Versions",
         stmtTableCache.tables.values().stream()

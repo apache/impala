@@ -540,7 +540,7 @@ class TestImpalaShell(ImpalaTestSuite):
 
     args = base_args + ['create table %s.shell_profile_test (id int)' % db]
     create = run_impala_shell_cmd(vector, args)
-    assert "Referenced Tables: \n" in create.stdout
+    assert "Tables Queried:" not in create.stdout
     assert "Original Table Versions: \n" in create.stdout
 
     TABLE_VERSION = re.compile(
@@ -548,7 +548,7 @@ class TestImpalaShell(ImpalaTestSuite):
     for statement in statements:
       args = base_args + [statement]
       result = run_impala_shell_cmd(vector, args)
-      assert "Referenced Tables: %s.shell_profile_test" % unique_database in result.stdout
+      assert "Tables Queried: %s.shell_profile_test" % unique_database in result.stdout
       m = TABLE_VERSION.search(result.stdout)
       assert m, "Original Table Versions not found in profile:\n" + result.stdout
       assert m.group(1) == unique_database + ".shell_profile_test"
@@ -561,7 +561,7 @@ class TestImpalaShell(ImpalaTestSuite):
       pytest.skip("Runtime profile is not supported in strict hs2 mode.")
 
     def get_referenced_tables(profile):
-      return re.findall(r'Referenced Tables: (.*)', profile)[0].split(', ')
+      return re.findall(r'Tables Queried: (.*)', profile)[0].split(',')
 
     db = unique_database
     base_args = ['-p', '-q']
