@@ -1312,9 +1312,11 @@ sq_callback_result_t Webserver::HandleSpnego(const char* authz_header,
   string authn_princ;
   kudu::Status s = RunSpnegoStep(authz_header, response_headers, &authn_princ);
   if (s.IsIncomplete()) {
+    // Count the failure before responding, so that it is visible to the client once it
+    // gets the response.
+    total_negotiate_auth_failure_->Increment(1);
     SendResponse(connection, "401 Authentication Required", "text/plain",
         "Must authenticate with SPNEGO.", *response_headers);
-    total_negotiate_auth_failure_->Increment(1);
     return SQ_HANDLED_OK;
   }
   if (s.ok() && authn_princ.empty()) {
@@ -1333,8 +1335,8 @@ sq_callback_result_t Webserver::HandleSpnego(const char* authz_header,
     const char* http_status = s.IsNotAuthorized() ? "401 Authentication Required" :
         "500 Internal Server Error";
 
-    SendResponse(connection, http_status, "text/plain", s.ToString(), *response_headers);
     total_negotiate_auth_failure_->Increment(1);
+    SendResponse(connection, http_status, "text/plain", s.ToString(), *response_headers);
     return SQ_HANDLED_OK;
   }
 
