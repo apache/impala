@@ -17,15 +17,20 @@
 
 # Use an official Trino image as the base. Pin to a specific version rather than
 # 'latest' so the interop tests are reproducible and not broken by Trino releases.
-FROM trinodb/trino:482
+FROM trinodb/trino:484
 
 # Use the developer username, so Trino will have write access to HDFS
 ARG USERNAME
+
+# The Trino image has no sed and no package manager. Copy in the statically linked
+# busybox binary under the name sed; busybox runs its sed applet based on argv[0].
+COPY --from=busybox:1.36 /bin/busybox /usr/local/bin/sed
 
 RUN \
     sed -i '/^http-server\.http\.port=/d' /etc/trino/config.properties && \
     echo "http-server.http.port=9091" >> /etc/trino/config.properties && \
     sed -i 's/localhost:8080/localhost:9091/g' /etc/trino/config.properties && \
+    sed -i '/^node\.id=/d' /etc/trino/node.properties && \
     echo "node.id=impala-minicluster-trino" >> /etc/trino/node.properties && \
     sed -i 's/-XX:InitialRAMPercentage=[0-9.]*/-XX:InitialRAMPercentage=10/' /etc/trino/jvm.config && \
     sed -i 's/-XX:MaxRAMPercentage=[0-9.]*/-XX:MaxRAMPercentage=30/' /etc/trino/jvm.config && \
