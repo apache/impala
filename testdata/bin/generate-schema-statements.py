@@ -57,6 +57,9 @@
 #       tables or views that Impala does not support. There is one for each
 #       file format. They take the form:
 #       load-${workload_exploration}-hive-generated-${file_format_suffix}.sql
+#       Those with slow statements are split into chunks that run in parallel. From
+#       the second chunk on, they take the form:
+#       load-${workload_exploration}-hive-generated-${file_format_suffix}-chunk<N>.sql
 #
 #    C. HBase creation script runs through the hbase commandline to create
 #       HBase tables. (Only generated if loading HBase table.) It takes the form:
@@ -707,6 +710,33 @@ def get_hdfs_subdirs_with_data(path):
   return set([line[line.rfind('/') + 1:].strip() for line in tmp_file.readlines()])
 
 
+# Hive statements that take long, waiting for the compactor. Hive load files that contain
+# them are split into chunks (see Statements.split_into_chunks()). Not materialized views:
+# functional's materialized_view must come after the statements before it, which create
+# the managed directory of its database.
+SLOW_HIVE_STATEMENT_RE = re.compile(r"\bAND\s+WAIT\b", re.IGNORECASE)
+# The session options that each Hive insert sets for itself (see build_insert()), so that
+# no statement depends on an earlier statement of the file having set them.
+PER_INSERT_HIVE_OPTIONS = frozenset([
+    'hive.exec.compress.output', 'mapred.output.compression.type',
+    'mapred.output.compression.codec', 'avro.output.codec',
+    'hive.exec.dynamic.partition', 'hive.exec.dynamic.partition.mode',
+    'hive.exec.max.dynamic.partitions', 'hive.exec.max.dynamic.partitions.pernode',
+    'mapred.max.split.size', 'hive.input.format', 'hive.auto.convert.join',
+    'hive.hbase.bulk'])
+HIVE_SET_OPTION_RE = re.compile(r"^\s*SET\s+([\w.]+)\s*=", re.IGNORECASE | re.MULTILINE)
+MAX_HIVE_LOAD_CHUNKS = 4
+
+
+def hive_table_reference(name):
+  """Matches a table name with optional backticks around each identifier."""
+  identifiers = [
+      r"(?:`%s`|%s)" % (re.escape(part.replace("`", "``")), re.escape(part))
+      for part in name.split(".")]
+  return re.compile(r"(?<![\w`])%s(?![\w`])" % r"\s*\.\s*".join(identifiers),
+      re.IGNORECASE)
+
+
 class Statements(object):
   """Simple container object for storing SQL statements to be output to a
   file. Useful for ordering the statements correctly."""
@@ -714,6 +744,15 @@ class Statements(object):
     self.create = list()
     self.load = list()
     self.load_base = list()
+    # (table name, index of its first create, load_base and load statement) of each
+    # table, in order, if mark_table() was called.
+    self.tables = list()
+
+  def mark_table(self, qualified_table_name):
+    """Marks the statements added from now on as those of the given table, until the
+    next call."""
+    self.tables.append((qualified_table_name, len(self.create), len(self.load_base),
+        len(self.load)))
 
   def write_to_file(self, filename):
     # If there is no content to write, skip
@@ -721,6 +760,75 @@ class Statements(object):
     output = self.create + self.load_base + self.load
     with io.open(filename, 'w', encoding='utf-8') as f:
       f.write('\n\n'.join(output))
+
+  def write_chunks_to_file(self, filename):
+    """Writes the chunks of split_into_chunks() to 'filename' and, for the second chunk
+    on, to 'filename' with '-chunk<N>' before its extension."""
+    base, ext = os.path.splitext(filename)
+    for i, chunk in enumerate(self.split_into_chunks()):
+      chunk.write_to_file(filename if i == 0 else '%s-chunk%d%s' % (base, i + 1, ext))
+
+  def split_into_chunks(self):
+    """Returns these statements as one or more Statements that can run at the same
+    time, in separate sessions. Each group of tables whose statements refer to each
+    other and include a slow statement (see SLOW_HIVE_STATEMENT_RE) gets its own chunk,
+    up to MAX_HIVE_LOAD_CHUNKS, so that the slow statements don't run one after another.
+    The other tables stay in the first chunk. Each chunk keeps the statements in their
+    original order. Returns [self] if the tables were not marked or the statements set
+    session options that later statements could depend on."""
+    if not self.tables or self.tables[0][1:] != (0, 0, 0): return [self]
+    ends = [t[1:] for t in self.tables[1:]] + [
+        (len(self.create), len(self.load_base), len(self.load))]
+    tables = []
+    for (name, c, b, l), (end_c, end_b, end_l) in zip(self.tables, ends):
+      stmts = (self.create[c:end_c], self.load_base[b:end_b], self.load[l:end_l])
+      if any(stmts): tables.append((name, stmts, '\n'.join(sum(stmts, []))))
+    if len(tables) < 2: return [self]
+    for _, _, text in tables:
+      for option in HIVE_SET_OPTION_RE.findall(text):
+        if option.lower() not in PER_INSERT_HIVE_OPTIONS: return [self]
+
+    # Group the tables that refer to each other, by qualified name or, after a USE
+    # statement, by name.
+    group_of = list(range(len(tables)))
+
+    def find(i):
+      while group_of[i] != i: i = group_of[i]
+      return i
+    references = [(hive_table_reference(name),
+        hive_table_reference(name.rsplit('.', 1)[-1])) for name, _, _ in tables]
+    for i, (_, _, text) in enumerate(tables):
+      uses_db = re.search(r"^\s*USE\s", text, re.IGNORECASE | re.MULTILINE)
+      for j, (qualified, unqualified) in enumerate(references):
+        if i != j and (qualified.search(text) or (uses_db and unqualified.search(text))):
+          group_of[find(i)] = find(j)
+    groups = {}
+    for i in range(len(tables)): groups.setdefault(find(i), []).append(i)
+    slow = [g for g in groups.values()
+        if any(SLOW_HIVE_STATEMENT_RE.search(tables[i][2]) for i in g)]
+    if not slow: return [self]
+
+    # The first chunk has the other tables. Spread the slow groups over the others,
+    # starting with the slowest.
+    num_chunks = min(MAX_HIVE_LOAD_CHUNKS, len(slow) + 1)
+    chunks = [[i for g in groups.values() if g not in slow for i in g]] + [
+        [] for _ in range(num_chunks - 1)]
+
+    def num_slow(g):
+      return sum(len(SLOW_HIVE_STATEMENT_RE.findall(tables[i][2])) for i in g)
+    for g in sorted(slow, key=num_slow, reverse=True):
+      min(chunks[1:], key=lambda c: sum(num_slow([i]) for i in c)).extend(g)
+    result = []
+    for chunk in chunks:
+      if not chunk: continue
+      statements = Statements()
+      for i in sorted(chunk):
+        create, load_base, load = tables[i][1]
+        statements.create += create
+        statements.load_base += load_base
+        statements.load += load
+      result.append(statements)
+    return result
 
   def __bool__(self):
     return bool(self.create or self.load or self.load_base)
@@ -874,6 +982,7 @@ def generate_statements(output_name, test_vectors, sections,
     impala_create.create.append(create_db_stmt)
     for section in sections:
       table_name = section['BASE_TABLE_NAME'].strip()
+      hive_output.mark_table('{0}.{1}'.format(db, table_name))
 
       if fails_only_constraint(table_name.lower(), table_format):
         print(f"Skipping table: {db}.{table_name}, 'only' constraint for format did not "
@@ -1078,8 +1187,14 @@ def generate_statements(output_name, test_vectors, sections,
 
     impala_create.write_to_file("create-%s-impala-generated-%s-%s-%s.sql" %
         (output_name, file_format, codec, compression_type))
-    hive_output.write_to_file("load-%s-hive-generated-%s-%s-%s.sql" %
-        (output_name, file_format, codec, compression_type))
+    hive_load_file = "load-%s-hive-generated-%s-%s-%s.sql" % (
+        output_name, file_format, codec, compression_type)
+    # load-data.py runs the Hive load files of uncompressed text and of ORC in steps of
+    # their own, before the others (see IMPALA-9923 for ORC), so only split the others.
+    if table_format in ('text/none/none', 'orc/def/block'):
+      hive_output.write_to_file(hive_load_file)
+    else:
+      hive_output.write_chunks_to_file(hive_load_file)
     impala_load.write_to_file("load-%s-impala-generated-%s-%s-%s.sql" %
         (output_name, file_format, codec, compression_type))
     impala_invalidate.write_to_file("invalidate-%s-impala-generated-%s-%s-%s.sql" %

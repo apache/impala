@@ -37,8 +37,13 @@ def _get_yarn_nm_ram_mb():
   # Fit into the following envelope:
   # - need 4GB at a bare minimum
   # - leave at least 20G for other services
-  # - don't need more than 48G
-  ret = min(max(available_ram_gb * 1024 - 20 * 1024, 4096), 48 * 1024)
+  # - up to 48G, or more on machines with more than 80G, leaving 32G for other services.
+  #   The parallel Hive steps of dataload run a Tez application master per Hive session,
+  #   and the capacity scheduler lets those use 30% of this memory, so with 48G at most
+  #   8 Hive statements ran at a time and up to 18 more waited for minutes.
+  ret = max(available_ram_gb * 1024 - 20 * 1024, 4096)
+  if ret > 48 * 1024:
+    ret = max(48 * 1024, available_ram_gb * 1024 - 32 * 1024)
   print("Configuring Yarn NM to use {0}MB RAM".format(ret), file=sys.stderr)
   return ret
 
@@ -65,9 +70,7 @@ CONFIG = {
   # fail with vmem limit errors otherwise.
   'yarn.nodemanager.vmem-check-enabled': 'false',
 
-  # Limit memory used by the NM to 8GB.
-  # TODO(todd): auto-configure this based on the memory available on the machine
-  # to speed up data-loading.
+  # Size the memory of the NM to the machine (see _get_yarn_nm_ram_mb()).
   'yarn.nodemanager.resource.memory-mb': _get_yarn_nm_ram_mb(),
 
   # Allow YARN to run with at least 3GB disk free. Otherwise it hangs completely.

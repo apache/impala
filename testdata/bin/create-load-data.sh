@@ -43,6 +43,10 @@ setup_report_build_error
 : ${REMOTE_LOAD=}
 : ${CM_HOST=}
 : ${IMPALA_SERIAL_DATALOAD=}
+# Restart the minicluster after loading, as a check that restarting it works. Set to
+# false to skip that check, which takes about 3 minutes, e.g. in test jobs whose tests
+# start Impala themselves.
+: ${RESTART_MINICLUSTER_AFTER_LOAD:=true}
 # We don't expect dataload to take more than 2.5 hours.
 : ${TIMEOUT_FOR_CREATE_LOAD_DATA_MINS:= 150}
 
@@ -176,6 +180,19 @@ function start-impala {
   START_CLUSTER_ARGS_INT+=("${START_CLUSTER_ARGS}")
   ${IMPALA_HOME}/bin/start-impala-cluster.py --log_dir=${IMPALA_DATA_LOADING_LOGS_DIR} \
     ${START_CLUSTER_ARGS_INT[@]}
+}
+
+# Computes the table stats, then creates the TPC-DS testcase data, which includes them.
+function compute-stats-and-tpcds-testcase {
+  # TODO: Investigate why all stats are not preserved. Theoretically, we only need to
+  # recompute stats for HBase.
+  run-step "Computing table stats" compute-table-stats.log \
+      ${IMPALA_HOME}/testdata/bin/compute-table-stats.sh || return 1
+  # IMPALA-8346: this step only applies if the cluster is the local minicluster
+  if [[ -z "$REMOTE_LOAD" ]]; then
+    run-step "Creating tpcds testcase data" create-tpcds-testcase-data.log \
+        ${IMPALA_HOME}/testdata/bin/create-tpcds-testcase-files.sh || return 1
+  fi
 }
 
 function restart-cluster {
@@ -625,13 +642,11 @@ if [ $SKIP_METADATA_LOAD -eq 0 ]; then
       load-data "functional-query" "exhaustive"
   run-step-backgroundable "Loading TPC-H and nested data" load-tpch.log load-tpch-data
   run-step-backgroundable "Loading TPC-DS data" load-tpcds.log load-tpcds-data
+  # Doesn't use Hive or Impala.
+  run-step-backgroundable "Loading Hive UDFs" build-and-copy-hive-udfs.log \
+      build-and-copy-hive-udfs
   run-step-wait-all
   run-step "Loading auxiliary workloads" load-aux-workloads.log load-aux-workloads
-  run-step "Loading dependent tables" copy-and-load-dependent-tables.log \
-      copy-and-load-dependent-tables
-  run-step "Loading custom data" load-custom-data.log load-custom-data
-  run-step "Creating many block table" create-table-many-blocks.log \
-      ${IMPALA_HOME}/testdata/bin/create-table-many-blocks.sh -p 1234 -b 1
 elif [ "${TARGET_FILESYSTEM}" = "hdfs" ];  then
   echo "Skipped loading the metadata."
   run-step "Loading HBase data only" load-hbase-only.log \
@@ -646,43 +661,50 @@ if [[ $SKIP_METADATA_LOAD -eq 1 ]]; then
         load-data "functional-query" "core" "kudu/none/none" force
   run-step-backgroundable "Loading Kudu TPCH" load-kudu-tpch.log \
         load-data "tpch" "core" "kudu/none/none" force
+  run-step-backgroundable "Loading Hive UDFs" build-and-copy-hive-udfs.log \
+      build-and-copy-hive-udfs
+  # The table stats below include those of the Kudu tables.
+  run-step-wait-all
 fi
-run-step-backgroundable "Loading Hive UDFs" build-and-copy-hive-udfs.log \
-    build-and-copy-hive-udfs
-run-step-wait-all
-run-step "Running custom post-load steps" custom-post-load-steps.log \
-    custom-post-load-steps
 
 if [ "${TARGET_FILESYSTEM}" = "hdfs" ]; then
   # Caching tables in s3 returns an IllegalArgumentException, see IMPALA-1714
+  # Before the table stats below, which compute stats of the same tables.
   run-step "Caching test tables" cache-test-tables.log cache-test-tables
-
-  run-step "Creating internal HBase table" create-internal-hbase-table.log \
-      create-internal-hbase-table
-
-  run-step "Checking HDFS health" check-hdfs-health.log check-hdfs-health
-
-  # Saving the list of created files can help in debugging missing files.
-  run-step "Logging created files" created-files.log hdfs dfs -ls -R /test-warehouse
 fi
 
+# The following steps don't depend on each other, so run them at the same time. They
+# create and change different tables and files, and the table stats are only computed
+# for tables loaded above.
+if [ $SKIP_METADATA_LOAD -eq 0 ]; then
+  run-step-backgroundable "Loading dependent tables" copy-and-load-dependent-tables.log \
+      copy-and-load-dependent-tables
+  run-step-backgroundable "Loading custom data" load-custom-data.log load-custom-data
+  run-step-backgroundable "Creating many block table" create-table-many-blocks.log \
+      ${IMPALA_HOME}/testdata/bin/create-table-many-blocks.sh -p 1234 -b 1
+fi
+run-step-backgroundable "Running custom post-load steps" custom-post-load-steps.log \
+    custom-post-load-steps
+if [ "${TARGET_FILESYSTEM}" = "hdfs" ]; then
+  run-step-backgroundable "Creating internal HBase table" \
+      create-internal-hbase-table.log create-internal-hbase-table
+fi
 if [[ "${TARGET_FILESYSTEM}" = "hdfs" || "${TARGET_FILESYSTEM}" = "ozone" || \
       "${TARGET_FILESYSTEM}" = "s3" ]]; then
   # TODO: Modify the .sql file that creates the table to take an alternative location into
   # account.
-  run-step "Loading external data sources" load-ext-data-source.log \
+  run-step-backgroundable "Loading external data sources" load-ext-data-source.log \
       copy-and-load-ext-data-source
 fi
+run-step-backgroundable "Computing table stats and TPC-DS testcase data" \
+    compute-stats-and-tpcds-testcase.log compute-stats-and-tpcds-testcase
+run-step-wait-all
 
-# TODO: Investigate why all stats are not preserved. Theoretically, we only need to
-# recompute stats for HBase.
-run-step "Computing table stats" compute-table-stats.log \
-    ${IMPALA_HOME}/testdata/bin/compute-table-stats.sh
+if [ "${TARGET_FILESYSTEM}" = "hdfs" ]; then
+  run-step "Checking HDFS health" check-hdfs-health.log check-hdfs-health
 
-# IMPALA-8346: this step only applies if the cluster is the local minicluster
-if [[ -z "$REMOTE_LOAD" ]]; then
-  run-step "Creating tpcds testcase data" create-tpcds-testcase-data.log \
-      ${IMPALA_HOME}/testdata/bin/create-tpcds-testcase-files.sh
+  # Saving the list of created files can help in debugging missing files.
+  run-step "Logging created files" created-files.log hdfs dfs -ls -R /test-warehouse
 fi
 
 if [[ $SKIP_RANGER -eq 0 ]]; then
@@ -693,7 +715,9 @@ fi
 # Restart the minicluster. This is strictly to provide a sanity check that
 # restarting the minicluster works and doesn't impact the tests. This is a common
 # operation for developers, so it is nice to test it.
-restart-cluster
+if [[ "${RESTART_MINICLUSTER_AFTER_LOAD}" != false ]]; then
+  restart-cluster
+fi
 
 # Kill the spawned timeout process and its child sleep process.
 # There may not be a sleep process, so ignore failure. The timeout process may also

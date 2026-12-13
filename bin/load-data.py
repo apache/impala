@@ -388,6 +388,9 @@ def main():
     #       tables or views that Impala does not support. There is one for each
     #       file format. They take the form:
     #       load-${workload_exploration}-hive-generated-${file_format_suffix}.sql
+    #       Those with slow statements are split into chunks that run in parallel. From
+    #       the second chunk on, they take the form:
+    #       load-${workload_exploration}-hive-generated-${file_format_suffix}-chunk<N>.sql
     #
     #    C. HBase creation script runs through the hbase commandline to create
     #       HBase tables. (Only generated if loading HBase table.) It takes the form:
