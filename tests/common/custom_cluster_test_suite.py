@@ -628,10 +628,10 @@ class CustomClusterTestSuite(ImpalaTestSuite):
   @classmethod
   def _stop_impala_cluster(cls):
     # TODO: Figure out a better way to handle case where processes are just starting
-    # / cleaning up so that sleeps are not needed.
-    sleep(2)
+    # / cleaning up so that the sleep is not needed. No sleep is needed afterwards:
+    # --kill_only waits for the processes to exit.
+    sleep(0.5)
     check_call([os.path.join(IMPALA_HOME, 'bin/start-impala-cluster.py'), '--kill_only'])
-    sleep(2)
 
   @staticmethod
   def _restart_kudu_service(kudu_args=None):
@@ -869,11 +869,13 @@ class CustomClusterTestSuite(ImpalaTestSuite):
         expected_subscribers -= 1
 
     if wait_for_backends:
+      # Poll faster than the default of 1s; this runs for every cluster (re)start.
+      poll_interval_s = 0.2
       statestored.service.wait_for_live_subscribers(expected_subscribers,
-                                                    timeout=statestored_timeout_s)
+          timeout=statestored_timeout_s, interval=poll_interval_s)
       for impalad in cls.cluster.impalads:
         impalad.service.wait_for_num_known_live_backends(expected_num_impalads,
-                                                         timeout=impalad_timeout_s)
+            timeout=impalad_timeout_s, interval=poll_interval_s)
 
   @classmethod
   def create_impala_service(cls):

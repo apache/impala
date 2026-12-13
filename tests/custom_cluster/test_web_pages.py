@@ -328,30 +328,26 @@ class TestWebPage(CustomClusterTestSuite):
     # Integer.MAX_VALUE. Run hundreds of commands and see whether they are all in the
     # operation log.
     tbl = unique_database + ".tbl"
+    initial_operation_count = len(self._get_finished_catalog_operations())
     self.execute_query("create table {0} (id int)".format(tbl))
     num = 500
     for i in range(num):
       self.execute_query("invalidate metadata " + tbl)
     finished_operations = self._get_finished_catalog_operations()
-    # Verify all operations are in the history. There are one DROP_DATABASE, one
-    # CREATE_DATABASE, one CREATE_TABLE and 'num' INVALIDATEs in the list.
-    assert len(finished_operations) == 3 + num
+    # The test adds one CREATE_TABLE and 'num' INVALIDATEs to the initial history.
+    assert len(finished_operations) == initial_operation_count + 1 + num
     for i in range(num):
       op = finished_operations[i]
       assert op["status"] == "FINISHED"
       assert op["catalog_op_name"] == "INVALIDATE_METADATA"
       assert op["target_name"] == tbl
-    op = finished_operations[-3]
+    op = finished_operations[num]
     assert op["status"] == "FINISHED"
     assert op["catalog_op_name"] == "CREATE_TABLE"
     assert op["target_name"] == tbl
-    op = finished_operations[-2]
+    op = finished_operations[num + 1]
     assert op["status"] == "FINISHED"
     assert op["catalog_op_name"] == "CREATE_DATABASE"
-    assert op["target_name"] == unique_database
-    op = finished_operations[-1]
-    assert op["status"] == "FINISHED"
-    assert op["catalog_op_name"] == "DROP_DATABASE"
     assert op["target_name"] == unique_database
 
   @CustomClusterTestSuite.with_args(

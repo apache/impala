@@ -533,6 +533,9 @@ class TestQueryLogTableHS2(WorkloadManagementTestSuite):
     """Asserts the values written to the query log table match the values from the
        query profile for a query that insert selects."""
     tbl_name = "{0}.{1}".format(unique_database, unique_name)
+    impalad = self.cluster.get_first_impalad().service
+    initial_written_queries = impalad.get_metric_value(
+        "impala-server.completed-queries.written")
     client = self.get_client(vector.get_value('protocol'))
 
     # Create the destination test table.
@@ -545,9 +548,8 @@ class TestQueryLogTableHS2(WorkloadManagementTestSuite):
         fetch_profile_after_close=True)
     assert res.success, "could not insert select"
 
-    # Include the two queries run by the unique_database fixture setup.
-    self.cluster.get_first_impalad().service.wait_for_metric_value(
-        "impala-server.completed-queries.written", 4, 60)
+    impalad.wait_for_metric_value(
+        "impala-server.completed-queries.written", initial_written_queries + 2, 60)
 
     client2 = self.create_client_for_nth_impalad(2, vector.get_value('protocol'))
     try:
@@ -658,14 +660,16 @@ class TestQueryLogTableAll(WorkloadManagementTestSuite):
        query profile for a DDL query."""
     create_tbl_sql = "create table {0}.{1} (id INT, product_name STRING) " \
         "partitioned by (category INT)".format(unique_database, unique_name)
+    impalad = self.cluster.get_first_impalad().service
+    initial_written_queries = impalad.get_metric_value(
+        "impala-server.completed-queries.written")
     client = self.get_client(vector.get_value('protocol'))
 
     res = client.execute(create_tbl_sql, fetch_profile_after_close=True)
     assert res.success
 
-    # Include the two queries run by the unique_database fixture setup.
-    self.cluster.get_first_impalad().service.wait_for_metric_value(
-        "impala-server.completed-queries.written", 3, 60)
+    impalad.wait_for_metric_value(
+        "impala-server.completed-queries.written", initial_written_queries + 1, 60)
 
     client2 = self.create_client_for_nth_impalad(2, vector.get_value('protocol'))
     try:
@@ -681,6 +685,9 @@ class TestQueryLogTableAll(WorkloadManagementTestSuite):
     """Asserts the values written to the query log table match the values from the
        query profile for a DML query."""
     tbl_name = "{0}.{1}".format(unique_database, unique_name)
+    impalad = self.cluster.get_first_impalad().service
+    initial_written_queries = impalad.get_metric_value(
+        "impala-server.completed-queries.written")
     client = self.get_client(vector.get_value('protocol'))
 
     # Create the test table.
@@ -694,9 +701,8 @@ class TestQueryLogTableAll(WorkloadManagementTestSuite):
     res = client.execute(insert_sql, fetch_profile_after_close=True)
     assert res.success
 
-    # Include the two queries run by the unique_database fixture setup.
-    self.cluster.get_first_impalad().service.wait_for_metric_value(
-        "impala-server.completed-queries.written", 4, 60)
+    impalad.wait_for_metric_value(
+        "impala-server.completed-queries.written", initial_written_queries + 2, 60)
 
     client2 = self.create_client_for_nth_impalad(2, vector.get_value('protocol'))
     try:

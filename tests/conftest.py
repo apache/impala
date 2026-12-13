@@ -405,12 +405,28 @@ def unique_database(request, testid_checksum):
 
   request.addfinalizer(cleanup)
 
+  def create_database(client, db_name):
+    result = client.execute('CREATE DATABASE `{0}`'.format(db_name))
+    assert result.success
+
   with request.instance.create_impala_client(protocol=HS2) as client:
     client.set_configuration({'sync_ddl': sync_ddl})
     for db_name in db_names:
-      cleanup_database(client, db_name, False)
-      result = client.execute('CREATE DATABASE `{0}`'.format(db_name))
-      assert result.success
+      # The database rarely exists, so create it first instead of dropping it with
+      # IF EXISTS: when there is nothing to drop, the coordinator gets no catalog
+      # update in the response and waits for the next statestore update, which took
+      # about 4s per test while other tests ran.
+      request.instance.filesystem_client.delete_file_dir(
+          "{0}/{1}.db".format(WAREHOUSE, db_name), recursive=True)
+      try:
+        create_database(client, db_name)
+      except Exception as e:
+        if "already exists" not in str(e).lower():
+          raise
+        LOG.info('Recreating database "{0}", left over from an earlier run'.format(
+          db_name))
+        cleanup_database(client, db_name, False)
+        create_database(client, db_name)
       LOG.info('Created database "{0}" for test ID "{1}"'.format(
         db_name, str(request.node.nodeid)))
   return first_db_name

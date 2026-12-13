@@ -268,18 +268,21 @@ class ImpalaCluster(object):
           early_abort_fn=check_processes_still_running)
     LOG.info("Total wait: {:.2f}s".format(time.time() - start_time))
 
-  def wait_for_num_impalads(self, num_impalads, retries=10):
+  def wait_for_num_impalads(self, num_impalads, timeout_in_seconds=10):
     """Checks that at least 'num_impalads' impalad processes are running, along with
     the statestored and catalogd.
 
     Refresh until the number running impalad processes reaches the expected
-    number based on num_impalads, or the retry limit is hit. Failing this, raise a
-    RuntimeError.
+    number based on num_impalads, or 'timeout_in_seconds' seconds have passed.
+    Failing this, raise a RuntimeError.
     """
-    for i in range(retries):
-      if len(self.impalads) < num_impalads or not self.statestored or not self.catalogd:
-        sleep(1)
-        self.refresh()
+    deadline = time.time() + timeout_in_seconds
+    while (len(self.impalads) < num_impalads or not self.statestored
+           or (self.deploy_catalogd and not self.catalogd)):
+      if time.time() >= deadline:
+        break
+      sleep(0.1)
+      self.refresh(silent=True)
     msg = ""
     if len(self.impalads) < num_impalads:
       msg += "Expected {expected_num} impalad(s), only {actual_num} found\n".format(

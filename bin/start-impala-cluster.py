@@ -28,7 +28,7 @@ import os
 import psutil
 import shlex
 import sys
-from time import sleep
+from time import sleep, time
 from optparse import OptionParser, SUPPRESS_HELP
 from subprocess import call, check_call, check_output
 from tests.common.environ import build_flavor_timeout, ENABLE_BEESWAX, IMPALA_MALLOC_IMPL
@@ -268,17 +268,21 @@ DISCONNECTED_SESSION_TIMEOUT = 60 * 60 * 6
 CERT_DIR = "{}/be/src/testutil".format(os.environ['IMPALA_HOME'])
 
 
-def check_process_exists(binary, attempts=1):
-  """Checks if a process exists given the binary name. The `attempts` count allows us to
-  control the time a process needs to settle until it becomes available. After each try
-  the script will sleep for one second and retry. Returns True if it exists and False
-  otherwise.
+def check_process_exists(binary, timeout_in_seconds=1):
+  """Checks if a process exists given the binary name. `timeout_in_seconds` is the
+  maximum time to wait for a just-launched process to become visible: it is started
+  through wrapper scripts, so its command line only matches 'binary' once they exec it.
+  Polls every 0.1s, so a cluster start does not stall for a full second per daemon.
+  Returns True if it exists and False otherwise.
   """
-  for _ in range(attempts):
+  poll_interval_s = 0.1
+  deadline = time() + timeout_in_seconds
+  while True:
     for _ in find_user_processes([binary]):
       return True
-    sleep(1)
-  return False
+    if time() >= deadline:
+      return False
+    sleep(poll_interval_s)
 
 
 def print_actual_log_file(log_symlink, timeout=5):
@@ -1353,8 +1357,6 @@ if __name__ == "__main__":
         cluster_ops.start_admissiond()
       cluster_ops.start_impalads(options.cluster_size, options.num_coordinators,
                                  options.use_exclusive_coordinators)
-    # Sleep briefly to reduce log spam: the cluster takes some time to start up.
-    sleep(2)
 
     impala_cluster = cluster_ops.get_cluster()
     expected_catalog_delays = 0
