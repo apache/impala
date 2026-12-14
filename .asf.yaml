@@ -44,6 +44,8 @@ github:
   # the branch of an upcoming release can still be rebased or recreated.
   # Once a release passes the vote, add its branch here or widen the pattern
   # of its release line, e.g. "branch-4.5.[0-3]" to "branch-4.5.[0-4]".
+  # Do not add "bypass_teams": asfyaml can no longer look up teams by name,
+  # and a failed lookup skips the whole update.
   rulesets:
     - name: "Default Branch Protection"
       type: branch
@@ -58,7 +60,5 @@ github:
           - "branch-4.[0-4].*"
           - "branch-4.5.[0-3]"
         excludes: []
-      bypass_teams:
-        - root
       restrict_deletion: true
       restrict_force_push: true
