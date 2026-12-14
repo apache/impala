@@ -105,12 +105,14 @@ class TestSessionExpiration(CustomClusterTestSuite):
         "impala-server.num-sessions-expired")
 
   def _get_fast_timeout_cursor_from_hs2_client(self, connection, idle_session_timeout=3):
-    """Get a fast timing out HiveServer2Cursor from a HiveServer2Connection."""
+    """Get a HiveServer2Cursor from a HiveServer2Connection. Each cursor has its own
+    session. If 'idle_session_timeout' is None, the session has no idle timeout."""
     cursor = connection.cursor()
     # Set disable the trivial query otherwise "select 1" would be admitted as a
     # trivial query.
     cursor.execute('set enable_trivial_query_for_admission=false')
-    cursor.execute('set idle_session_timeout={}'.format(idle_session_timeout))
+    if idle_session_timeout is not None:
+      cursor.execute('set idle_session_timeout={}'.format(idle_session_timeout))
     return cursor
 
   @pytest.mark.execute_serially
@@ -124,15 +126,22 @@ class TestSessionExpiration(CustomClusterTestSuite):
     impalad = self.cluster.get_any_impalad()
     with connect(port=impalad.service.hs2_port) as conn:
       timeout = 3
-      debug_cursor = self._get_fast_timeout_cursor_from_hs2_client(conn, timeout)
+      # Only the queued query's session expires. If the running query's session expired
+      # too, cancelling the running query could free its admission slot and the queued
+      # query could be admitted before it is cancelled.
+      debug_cursor = self._get_fast_timeout_cursor_from_hs2_client(conn, None)
       queued_cursor = self._get_fast_timeout_cursor_from_hs2_client(conn, timeout)
-      debug_cursor.execute_async("select sleep(10000)")
+      debug_cursor.execute_async("select sleep(30000)")
       queued_cursor.execute_async("select 1")
       impalad.service.wait_for_metric_value(
           "admission-controller.local-num-queued.default-pool", 1)
       sleep(timeout)
       impalad.service.wait_for_metric_value(
           "admission-controller.local-num-queued.default-pool", 0)
+      # The running query still holds the only admission slot.
+      assert 1 == impalad.service.get_metric_value(
+          "admission-controller.local-num-admitted-running.default-pool")
+      debug_cursor.close()
       impalad.service.wait_for_metric_value(
           "admission-controller.agg-num-running.default-pool", 0)
       queued_query_id = op_handle_to_query_id(queued_cursor._last_operation.handle)
