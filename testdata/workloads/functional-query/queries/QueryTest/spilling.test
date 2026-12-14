@@ -441,12 +441,15 @@ aggregation(SUM, InMemoryHeapsEvicted)> 0
 ====
 ---- QUERY
 # Test spilling an agg with a LIMIT; see IMPALA-2581
+# The 10 values of c2 are hash partitioned over the 3 instances of the aggregations, with
+# a seed that changes with the query id. One instance always gets at least 4 of them, so
+# with a limit of 4 it always stops early (IMPALA-15289).
 set buffer_pool_limit=136m;
 select c.c2 from
 (select distinct (a.id*10000 + b.id) c1, a.int_col c2
 from functional.alltypes a, functional.alltypes b limit 3500000) c join /* +SHUFFLE */ functional.alltypes d on c.c2 = d.int_col
 group by c.c2
-limit 5
+limit 4
 ---- TYPES
 BIGINT
 ---- RUNTIME_PROFILE
