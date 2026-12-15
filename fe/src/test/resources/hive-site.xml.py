@@ -87,8 +87,10 @@ elif VARIANT == 'ranger_auth':
 elif VARIANT == 'events_cleanup':
   # HMS configs needed for regression test for IMPALA-11028
   CONFIG.update({
-    'hive.metastore.event.db.listener.timetolive': '60s',
-    'hive.metastore.event.db.listener.clean.interval': '10s'
+    'hive.metastore.event.db.listener.timetolive': '15s',
+    'hive.metastore.event.db.listener.clean.interval': '2s',
+    # The cleaner waits this long after HMS starts (default 1 day) before its first run.
+    'hive.metastore.event.db.listener.clean.startup.wait.interval': '1s'
   })
 elif VARIANT == 'housekeeping_on':
   # HMS configs needed for regression test for IMPALA-12827
