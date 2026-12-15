@@ -1092,12 +1092,14 @@ sq_callback_result_t Webserver::BeginRequestCallback(struct sq_connection* conne
             response->headers[h.substr(0, pos)] = h.substr(pos + 2);
           }
         }
-        returnWrappedResponse(connection, *response);
+        // Count the attempt before responding, so that a client that has the response
+        // also sees the metric.
         total_saml_auth_success_->Increment(1);
+        returnWrappedResponse(connection, *response);
         return SQ_HANDLED_OK;
       } else {
-        returnWrappedResponse(connection, *response);
         total_saml_auth_failure_->Increment(1);
+        returnWrappedResponse(connection, *response);
         return SQ_HANDLED_CLOSE_CONNECTION;
       }
     }
