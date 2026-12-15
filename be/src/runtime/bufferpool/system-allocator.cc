@@ -20,7 +20,9 @@
 #include <sys/mman.h>
 
 #include "gutil/strings/substitute.h"
+#include "kudu/util/logging.h"
 #include "util/bit-util.h"
+#include "util/error-util.h"
 #include "util/malloc-util.h"
 
 #include "common/names.h"
@@ -42,6 +44,25 @@ namespace impala {
 /// get this, but it is unlikely to change unless we port to a different architecture.
 static int64_t SMALL_PAGE_SIZE = 4LL * 1024;
 static int64_t HUGE_PAGE_SIZE = 2LL * 1024 * 1024;
+
+#ifdef MADV_HUGEPAGE
+/// Calls madvise() with a huge page hint ('advice' is MADV_HUGEPAGE or MADV_NOHUGEPAGE).
+/// These are only hints, so failures are logged and otherwise ignored. In particular,
+/// this does not retry on EAGAIN. The kernel returns EAGAIN when it fails to split or
+/// merge VMAs, which in practice means the process has reached vm.max_map_count. That
+/// condition is not transient, so retrying would spin forever on the mmap lock
+/// (IMPALA-15860).
+static void MadviseHugePageHint(void* mem, int64_t len, int advice,
+    const char* advice_name) {
+  if (LIKELY(madvise(mem, len, advice) == 0)) return;
+  int err = errno;
+  DCHECK_EQ(err, EAGAIN) << "madvise(" << advice_name << ") shouldn't fail: "
+                         << GetStrErrMsg(err);
+  KLOG_EVERY_N_SECS(WARNING, 60) << "madvise(" << advice_name << ") failed, "
+      << "continuing without it: " << GetStrErrMsg(err) << ". This may indicate that "
+      << "the process is near the vm.max_map_count limit.";
+}
+#endif
 
 SystemAllocator::SystemAllocator(int64_t min_buffer_len)
   : min_buffer_len_(min_buffer_len),
@@ -110,12 +131,7 @@ Status SystemAllocator::AllocateViaMMap(int64_t len, uint8_t** buffer_mem) {
     // enabled. MADV_HUGEPAGE was introduced in 2.6.38, so we similarly need to skip this
     // code if we are compiling against an older kernel.
 #ifdef MADV_HUGEPAGE
-    int rc;
-    // According to madvise() docs it may return EAGAIN to signal that we should retry.
-    do {
-      rc = madvise(mem, len, MADV_HUGEPAGE);
-    } while (rc == -1 && errno == EAGAIN);
-    DCHECK(rc == 0) << "madvise(MADV_HUGEPAGE) shouldn't fail" << errno;
+    MadviseHugePageHint(mem, len, MADV_HUGEPAGE, "MADV_HUGEPAGE");
 #endif
   }
   *buffer_mem = mem;
@@ -141,11 +157,7 @@ Status SystemAllocator::AllocateViaMalloc(int64_t len, uint8_t** buffer_mem) {
   if (use_huge_pages &&
       malloc_huge_page_support_ == MallocUtil::HugePageSupport::MADVISE_COMPATIBLE) {
 #ifdef MADV_HUGEPAGE
-    // According to madvise() docs it may return EAGAIN to signal that we should retry.
-    do {
-      rc = madvise(*buffer_mem, len, MADV_HUGEPAGE);
-    } while (rc == -1 && errno == EAGAIN);
-    DCHECK(rc == 0) << "madvise(MADV_HUGEPAGE) shouldn't fail" << errno;
+    MadviseHugePageHint(*buffer_mem, len, MADV_HUGEPAGE, "MADV_HUGEPAGE");
 #endif
   }
   return Status::OK();
@@ -173,12 +185,8 @@ void SystemAllocator::Free(BufferPool::BufferHandle&& buffer,
       // which may not actually release the physical memory, causing Impala physical
       // memory usage to exceed the process limit.
 #ifdef MADV_NOHUGEPAGE
-      // According to madvise() docs it may return EAGAIN to signal that we should retry.
-      int rc;
-      do {
-        rc = madvise(buffer.data(), buffer.len(), MADV_NOHUGEPAGE);
-      } while (rc == -1 && errno == EAGAIN);
-      DCHECK(rc == 0) << "madvise(MADV_NOHUGEPAGE) shouldn't fail" << errno;
+      MadviseHugePageHint(buffer.data(), buffer.len(), MADV_NOHUGEPAGE,
+          "MADV_NOHUGEPAGE");
 #endif
     }
     free(buffer.data());
