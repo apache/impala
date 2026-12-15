@@ -17,6 +17,7 @@
 
 package org.apache.impala.util;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.impala.thrift.TEventSequence;
@@ -54,7 +55,7 @@ public class EventSequence {
    * Saves an event at the current time with the given label.
    * It returns the duration in nano seconds between the last and the current event.
    */
-  public long markEvent(String label) {
+  public synchronized long markEvent(String label) {
     // Timestamps should be in ns resolution
     long currentTime = System.nanoTime();
     long durationNs = currentTime - lastTime_;
@@ -65,12 +66,19 @@ public class EventSequence {
   }
 
   // For testing
-  public int getNumEvents() { return labels_.size(); }
+  public synchronized int getNumEvents() { return labels_.size(); }
 
-  public TEventSequence toThrift() {
+  /**
+   * Returns a snapshot of the events marked so far. The lists are copied under the
+   * lock because other threads (e.g. the catalogd web UI serializing in-flight
+   * operations) may call this while the operation thread is still marking events.
+   * Sharing the live lists would cause ConcurrentModificationException when the
+   * result is serialized.
+   */
+  public synchronized TEventSequence toThrift() {
     TEventSequence ret = new TEventSequence();
-    ret.timestamps = timestamps_;
-    ret.labels = labels_;
+    ret.timestamps = new ArrayList<>(timestamps_);
+    ret.labels = new ArrayList<>(labels_);
     ret.name = name_;
     return ret;
   }
