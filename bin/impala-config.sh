@@ -1256,13 +1256,17 @@ export USER="${USER-`id -un`}"
 # Enable if you suspect a JNI issue
 # TODO: figure out how to turn this off only the stuff that can't run with it.
 #LIBHDFS_OPTS="-Xcheck:jni -Xcheck:nabounds"
-export LIBHDFS_OPTS="${LIBHDFS_OPTS:-} -Djava.library.path=${HADOOP_LIB_DIR}/native/"
-LIBHDFS_OPTS+=" -XX:ErrorFile=${IMPALA_LOGS_DIR}/hs_err_pid%p.log"
-
-
-# IMPALA-5080: Our use of PermGen space sometimes exceeds the default maximum while
-# running tests that load UDF jars.
-LIBHDFS_OPTS="${LIBHDFS_OPTS} -XX:MaxPermSize=128m"
+# This file is sourced several times per environment (by scripts that source it
+# themselves), so only add an option that is not there yet. Otherwise every JVM gets the
+# options of the other sourcings too.
+export LIBHDFS_OPTS="${LIBHDFS_OPTS:-}"
+for libhdfs_opt in "-Djava.library.path=${HADOOP_LIB_DIR}/native/" \
+    "-XX:ErrorFile=${IMPALA_LOGS_DIR}/hs_err_pid%p.log"; do
+  if [[ " ${LIBHDFS_OPTS} " != *" ${libhdfs_opt} "* ]]; then
+    LIBHDFS_OPTS+=" ${libhdfs_opt}"
+  fi
+done
+unset libhdfs_opt
 
 export CLASSPATH="$IMPALA_FE_DIR/target/dependency:${CLASSPATH:+:${CLASSPATH}}"
 CLASSPATH="$IMPALA_FE_DIR/target/classes:$CLASSPATH"
