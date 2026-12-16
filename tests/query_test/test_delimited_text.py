@@ -19,6 +19,8 @@
 # and escape characters.
 #
 
+import os
+import tempfile
 from subprocess import check_call
 from tests.common.impala_test_suite import ImpalaTestSuite
 from tests.common.test_dimensions import (
@@ -88,11 +90,15 @@ class TestDelimitedText(ImpalaTestSuite):
     tbl = unique_database + ".tbl"
     self.execute_query("create table {}(i int) stored as textfile".format(tbl))
     table_loc = self._get_table_location(tbl, vector)
-    # Generate a 3GB data file that has full of '\x00' (the default field delimiter)
-    with open("data.txt", "wb") as f:
-      long_str = b"\x00" * 1024 * 1024 * 3
-      [f.write(long_str) for i in range(1024)]
-    check_call(["hdfs", "dfs", "-put", "data.txt", table_loc])
+    # Generate a 3GB data file that has full of '\x00' (the default field delimiter).
+    # Write it to a temporary directory so that it is removed when the test finishes and
+    # concurrent runs don't overwrite each other's file.
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      data_file = os.path.join(tmp_dir, "data.txt")
+      with open(data_file, "wb") as f:
+        long_str = b"\x00" * 1024 * 1024 * 3
+        [f.write(long_str) for i in range(1024)]
+      check_call(["hdfs", "dfs", "-put", data_file, table_loc])
     self.execute_query("refresh " + tbl)
     res = self.execute_query("select count(*) from " + tbl)
     assert res.data == ["1"]
