@@ -39,8 +39,9 @@ import org.junit.Test;
 /**
  * Tests a cluster exposing the default executor group alongside custom executor groups.
  * The default group arrives as a group set with an empty name prefix, so it names no
- * request pool: it must stay usable for pool-less queries without becoming a candidate
- * for queries that name a pool.
+ * request pool: it must stay usable for pool-less queries, and for queries that name a
+ * pool without a matching group set, without becoming a candidate for queries that name
+ * a pool with one.
  *
  * REQUEST_POOL is unset by setting it to the empty string, so there is no
  * "REQUEST_POOL=default" case.
@@ -132,25 +133,29 @@ public class ExecutorGroupSetSelectionTest {
   }
 
   /**
-   * A mistyped pool must still be rejected, not silently planned for the default
-   * executors.
+   * A pool without a matching group set uses the default group set, as on a default-only
+   * cluster. Admission control rejects the query if the pool cannot be resolved.
    */
   @Test
-  public void testUnknownPoolRejectedWithDefaultGroup() throws Exception {
-    assertUnknownPoolRejected(defaultAndCustomGroupSets());
+  public void testUnmatchedPoolFallsBackToDefaultGroup() throws Exception {
+    List<TExecutorGroupSet> sets = defaultAndCustomGroupSets();
+    sets.get(0).setNum_cores_per_executor(16);
+    List<TExecutorGroupSet> result = select(sets, "bar");
+    assertEquals(Arrays.asList(DEFAULT_PREFIX), prefixesOf(result));
+    assertEquals(1, result.get(0).getCurr_num_executors());
+    assertEquals(Long.MAX_VALUE, result.get(0).getMax_mem_limit());
+    assertEquals(16, result.get(0).getNum_cores_per_executor());
+    // An unset prefix on the default group set is handled like an empty one.
+    sets.get(0).unsetExec_group_name_prefix();
+    assertEquals(Arrays.asList(DEFAULT_PREFIX), prefixesOf(select(sets, "bar")));
   }
 
-  /** Unchanged without default executors. */
+  /** Unchanged without default executors: there is no group set to fall back to. */
   @Test
-  public void testUnknownPoolRejectedWithoutDefaultGroup() throws Exception {
-    assertUnknownPoolRejected(customOnlyGroupSets());
-  }
-
-  private static void assertUnknownPoolRejected(List<TExecutorGroupSet> sets)
-      throws Exception {
+  public void testUnmatchedPoolRejectedWithoutDefaultGroup() throws Exception {
     try {
-      List<TExecutorGroupSet> result = select(sets, "no-such-pool");
-      fail("expected an unknown request pool to be rejected, got " + result);
+      List<TExecutorGroupSet> result = select(customOnlyGroupSets(), "no-such-pool");
+      fail("expected an unmatched request pool to be rejected, got " + result);
     } catch (AnalysisException e) {
       assertTrue(e.getMessage(),
           e.getMessage().contains("does not map to any known executor group set"));
@@ -195,10 +200,15 @@ public class ExecutorGroupSetSelectionTest {
 
   private static void callSetGroupNamePrefix(TExecRequest req,
       TExecutorGroupSet groupSet) throws Exception {
+    callSetGroupNamePrefix(req, groupSet, /*clientSetRequestPool*/ false);
+  }
+
+  private static void callSetGroupNamePrefix(TExecRequest req,
+      TExecutorGroupSet groupSet, boolean clientSetRequestPool) throws Exception {
     Method m = Frontend.class.getDeclaredMethod("setGroupNamePrefix", boolean.class,
         boolean.class, TExecRequest.class, TExecutorGroupSet.class);
     m.setAccessible(true);
-    m.invoke(null, /*default_executor_group*/ false, /*clientSetRequestPool*/ false, req,
+    m.invoke(null, /*default_executor_group*/ false, clientSetRequestPool, req,
         groupSet);
   }
 
@@ -215,6 +225,23 @@ public class ExecutorGroupSetSelectionTest {
         req.getQuery_options().isSetRequest_pool());
     assertFalse(req.isRequest_pool_set_by_frontend());
     assertFalse(req.getQuery_exec_request().getQuery_ctx().isSetRequest_pool());
+  }
+
+  /**
+   * If the default group set is used for a pool without a matching group set, the pool
+   * of the client is kept, so admission control applies its limits.
+   */
+  @Test
+  public void testDefaultGroupSetKeepsClientRequestPool() throws Exception {
+    TExecRequest req = newExecRequest();
+    req.getQuery_options().setRequest_pool("root.bar");
+    req.getQuery_exec_request().getQuery_ctx().setRequest_pool("root.bar");
+    callSetGroupNamePrefix(req, groupSet(1, DEFAULT_PREFIX),
+        /*clientSetRequestPool*/ true);
+    assertEquals("root.bar", req.getQuery_options().getRequest_pool());
+    assertFalse(req.isRequest_pool_set_by_frontend());
+    assertEquals(
+        "root.bar", req.getQuery_exec_request().getQuery_ctx().getRequest_pool());
   }
 
   /** A custom group set must still stamp its prefix. */

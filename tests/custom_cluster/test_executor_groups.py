@@ -16,7 +16,8 @@
 # under the License.
 
 from tests.common.custom_cluster_test_suite import CustomClusterTestSuite
-from tests.common.cluster_config import impalad_admission_ctrl_config_args
+from tests.common.cluster_config import (
+    RESOURCES_DIR, impalad_admission_ctrl_config_args)
 from tests.common.environ import IS_CALCITE_PLANNER
 from tests.common.impala_connection import FINISHED, RUNNING
 from tests.common.parametrize import UniqueDatabase
@@ -1014,9 +1015,6 @@ class TestExecutorGroups(CustomClusterTestSuite):
     # A long running query that runs on every executor
     LONG_QUERY = "select * from functional_parquet.alltypes \
                  where month < 3 and id + random() < sleep(100);"
-    # The path to resources directory which contains the admission control config files.
-    RESOURCES_DIR = os.path.join(os.environ['IMPALA_HOME'], "fe", "src", "test",
-                                 "resources")
     fs_allocation_path = os.path.join(RESOURCES_DIR, "fair-scheduler-allocation.xml")
     llama_site_path = os.path.join(RESOURCES_DIR, "llama-site-empty.xml")
     # Start with a regular admission config with multiple pools and no resource limits.
@@ -1096,9 +1094,6 @@ class TestExecutorGroups(CustomClusterTestSuite):
     # A large query with estimated memory per host of 132MB that can only run on
     # the large executor group.
     LARGE_QUERY = "select * from tpcds_parquet.store_sales where ss_item_sk = 1 limit 50;"
-    # The path to resources directory which contains the admission control config files.
-    RESOURCES_DIR = os.path.join(os.environ['IMPALA_HOME'], "fe", "src", "test",
-                                 "resources")
     # Define three group sets: tiny, small and large
     fs_allocation_path = os.path.join(RESOURCES_DIR, "fair-scheduler-3-groups.xml")
     # Define the min-query-mem-limit, max-query-mem-limit,
@@ -1148,10 +1143,39 @@ class TestExecutorGroups(CustomClusterTestSuite):
 
     self.client.close()
 
+  @pytest.mark.execute_serially
+  def test_pool_without_group_set_uses_default_group(self):
+    """Tests a cluster with default executors and a named executor group set. A query in
+    a pool with a matching group set runs on its group. A query in a pool without one
+    runs on the default executors with the limits of its pool. A query in a pool that
+    does not exist is rejected, since the placement policy of the test rejects it."""
+    # Only pool 'small' has an executor group set.
+    self._restart_coordinators(num_coordinators=1,
+        extra_args=impalad_admission_ctrl_config_args(
+            "fair-scheduler-3-groups.xml", "llama-site-3-groups.xml",
+            additional_args="-expected_executor_group_sets=root.small:1"))
+    self.create_impala_clients()
+    self._add_executor_group("group", 1, resource_pool="root.small")
+    # Executors without -executor_groups are in the default group.
+    self._add_executor_group("", 1)
+    assert self._get_num_executor_groups(only_healthy=True) == 2
+
+    self.client.set_configuration({'request_pool': 'small'})
+    result = self.execute_query_expect_success(self.client, TEST_QUERY)
+    assert "Executor Group: root.small-group" in str(result.runtime_profile)
+
+    self.client.set_configuration({'request_pool': 'large'})
+    result = self.execute_query_expect_success(self.client, TEST_QUERY)
+    profile = str(result.runtime_profile)
+    assert "Executor Group: default" in profile
+    assert "Request Pool: root.large" in profile
+
+    self.client.set_configuration({'request_pool': 'no-such-pool'})
+    result = self.execute_query_expect_failure(self.client, TEST_QUERY)
+    assert "denied access to assigned pool" in str(result)
+    self.client.close()
+
   def _setup_three_exec_group_cluster(self, coordinator_test_args):
-    # The path to resources directory which contains the admission control config files.
-    RESOURCES_DIR = os.path.join(os.environ['IMPALA_HOME'], "fe", "src", "test",
-                                 "resources")
     # Define three group sets: tiny, small and large
     fs_allocation_path = os.path.join(RESOURCES_DIR, "fair-scheduler-3-groups.xml")
     # Define the min-query-mem-limit, max-query-mem-limit,
@@ -1940,8 +1964,6 @@ class TestExecutorGroups(CustomClusterTestSuite):
   def _setup_two_coordinator_two_exec_group_cluster(self, coordinator_test_args):
     """Start a cluster with two coordinators and two executor groups that mapped to
     the same request pool 'root.queue1'."""
-    RESOURCES_DIR = os.path.join(os.environ['IMPALA_HOME'], "fe", "src", "test",
-                                 "resources")
     fs_allocation_path = os.path.join(RESOURCES_DIR, "fair-scheduler-allocation.xml")
     llama_site_path = os.path.join(RESOURCES_DIR, "llama-site-empty.xml")
     # Start with a regular admission config with multiple pools and no resource limits.
@@ -2013,9 +2035,6 @@ class TestExecutorGroups(CustomClusterTestSuite):
     and start the last executor after query is planned.
     """
     coordinator_test_args = ''
-    # The path to resources directory which contains the admission control config files.
-    RESOURCES_DIR = os.path.join(os.environ['IMPALA_HOME'], "fe", "src", "test",
-                                 "resources")
 
     # Reuse cluster configuration from _setup_three_exec_group_cluster, but only start
     # root.large executor groups.
@@ -2089,9 +2108,6 @@ class TestExecutorGroups(CustomClusterTestSuite):
     assert "Request Pool: default-pool" in profile, profile
 
     coordinator_test_args = ''
-    # The path to resources directory which contains the admission control config files.
-    RESOURCES_DIR = os.path.join(os.environ['IMPALA_HOME'], "fe", "src", "test",
-                                 "resources")
 
     # Reuse cluster configuration from _setup_three_exec_group_cluster, but only start
     # root.large executor groups.

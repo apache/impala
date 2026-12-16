@@ -2253,6 +2253,11 @@ public class Frontend {
    * name is not a suffix of 'request_pool'. The max_mem_limit is set to the
    * max_query_mem_limit from the pool service for the surviving group sets.
    *
+   * The default executor group set is a candidate for queries without 'request_pool'.
+   * If 'request_pool' is set and no other group set matches it, only the default
+   * executor group set is returned, as in a cluster that only has default executors. If
+   * there is no default executor group set either, an AnalysisException is thrown.
+   *
    * Also imposes the artificial two-executor groups for testing when needed.
    */
   public static List<TExecutorGroupSet> setupThresholdsForExecutorGroupSets(
@@ -2312,21 +2317,21 @@ public class Frontend {
 
     // Executor groups exist in the cluster. Identify those that can be used.
     RequestPoolService poolService = RequestPoolService.getInstance();
+    TExecutorGroupSet default_entry = null;
     for (TExecutorGroupSet e : executorGroupSets) {
       // Handle the default executor group (which has an empty prefix).
       // If the query doesn't specify a pool, keep the default group as an
       // unrestricted candidate.
-      // If the query specifies a pool, skip the default group so unknown pools
-      // get rejected.
+      // If the query specifies a pool, the default group is only used if no other
+      // group set matches the pool.
       if (StringUtils.isEmpty(e.getExec_group_name_prefix())) {
-        if (StringUtils.isNotEmpty(request_pool)) continue;
-        TExecutorGroupSet default_entry = new TExecutorGroupSet(e);
+        default_entry = new TExecutorGroupSet(e);
         // The prefix may be unset; the sort below compares prefixes.
         default_entry.setExec_group_name_prefix("");
         default_entry.setMax_mem_limit(Long.MAX_VALUE);
         // As for a default-only cluster, keep the reported core count.
         default_entry.setNum_cores_per_executor(reportedCoresOrMax(e));
-        result.add(default_entry);
+        if (StringUtils.isEmpty(request_pool)) result.add(default_entry);
         continue;
       }
       // If defined, request_pool can be a suffix of the group name prefix. For example
@@ -2357,6 +2362,15 @@ public class Frontend {
     }
     if (executorGroupSets.size() > 0 && result.size() == 0
         && StringUtils.isNotEmpty(request_pool)) {
+      // No group set matches the pool. Use the default group as in a cluster that only
+      // has default executors. Admission control still applies the limits of the pool,
+      // and the pool placement policy still decides what happens to an unknown pool.
+      if (default_entry != null) {
+        LOG.debug("Request pool {} does not map to any known executor group set, using "
+            + "the default executor group.", request_pool);
+        result.add(default_entry);
+        return result;
+      }
       throw new AnalysisException("Request pool: " + request_pool
           + " does not map to any known executor group set.");
     }
@@ -2855,7 +2869,9 @@ public class Frontend {
 
       boolean matchFound = false;
       if (clientSetRequestPool) {
-        if (!default_executor_group) {
+        // The default group is used if no other group set matches the pool.
+        if (!default_executor_group
+            && StringUtils.isNotEmpty(group_set.getExec_group_name_prefix())) {
           Preconditions.checkState(group_set.getExec_group_name_prefix().endsWith(
               queryOptions.getRequest_pool()));
         }
