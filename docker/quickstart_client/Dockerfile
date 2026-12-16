@@ -46,7 +46,10 @@ RUN pip install impala-shell
 
 # Use a non-privileged impala user to run the daemons in the container.
 # That user should own everything in the /opt/impala and /var/lib/impala subdirectories
-RUN groupadd -r impala -g 1000 && useradd --no-log-init -r -u 1000 -g 1000 impala && \
+# The ubuntu:24.04 image ships an 'ubuntu' user/group at 1000:1000. Remove it (a no-op
+# on other bases) so that the impala user can take that uid/gid.
+RUN (userdel -r ubuntu || true) && \
+    groupadd -r impala -g 1000 && useradd --no-log-init -r -u 1000 -g 1000 impala && \
     mkdir -p /opt/impala && chown impala /opt/impala
 USER impala
 

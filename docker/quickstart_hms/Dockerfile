@@ -39,7 +39,10 @@ RUN apt-get update && \
 # That user should own everything in the /opt/hive and /var/lib/hive subdirectories
 # We use uid/gid 1000 to match the impala user in other containers so that it has
 # ownership over any files/directories in docker volumes.
-RUN groupadd -r hive -g 1000 && useradd --no-log-init -r -u 1000 -g 1000 hive && \
+# The ubuntu:24.04 image ships an 'ubuntu' user/group at 1000:1000. Remove it (a no-op
+# on other bases) so that the hive user can take that uid/gid.
+RUN (userdel -r ubuntu || true) && \
+    groupadd -r hive -g 1000 && useradd --no-log-init -r -u 1000 -g 1000 hive && \
     mkdir -p /opt/hive && chown hive /opt/hive && \
     mkdir -p /var/lib/hive && chown hive /var/lib/hive && \
     chmod ugo+w /etc/passwd
