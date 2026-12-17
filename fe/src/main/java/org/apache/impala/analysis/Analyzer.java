@@ -1867,6 +1867,12 @@ public class Analyzer {
     }
 
     SlotDescriptor result = createAndRegisterRawSlotDesc(slotPath, true);
+    // TODO(IMPALA-16001): Support it. The Kudu scanner only fills the ARRAY item.
+    if (result.isArrayPosRef() && slotPath.getRootTable() instanceof FeKuduTable) {
+      throw new AnalysisException(String.format("Referencing the position of a Kudu " +
+          "ARRAY element is not supported: '%s'.",
+          Joiner.on(".").join(slotPath.getFullyQualifiedRawPath())));
+    }
     if (slotPath.destType().isStructType()) {
       createStructTuplesAndSlotDescs(result);
     } else if (slotPath.destType().isVariantType()) {

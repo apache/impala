@@ -2225,3 +2225,23 @@ class TestKuduArray(KuduTestSuite):
         "AnalysisException: "
         "Referencing a Kudu collection column as a table is not supported."
     ) in exc
+
+  def test_array_pos_not_supported(self, unique_database):
+    """Referencing the position of an array element is rejected during analysis."""
+    # TODO(IMPALA-16001): Support it. The Kudu scanner only materializes the item.
+    tbl = unique_database + ".kudu_array_pos"
+    self.execute_query(
+        "CREATE TABLE {0} (id INT PRIMARY KEY, a ARRAY<INT>) STORED AS KUDU".format(tbl))
+    for sql, pos_path in [
+        ("SELECT t.id, a.pos, a.item FROM {0} t, t.a a", "a.pos"),
+        ("SELECT t.id, a.pos FROM {0} t, t.a a", "a.pos"),
+        ("SELECT a.item FROM {0} t, t.a a ORDER BY a.pos", "a.pos"),
+        # The array comes through an inline view.
+        ("SELECT x.pos FROM (SELECT id, a FROM {0}) v, v.a x", tbl + ".a.pos"),
+    ]:
+      exc = str(self.execute_query_expect_failure(self.client, sql.format(tbl)))
+      assert ("AnalysisException: Referencing the position of a Kudu ARRAY element "
+          "is not supported: '{0}'.".format(pos_path)) in exc
+    # Selecting only the item still works.
+    assert self.execute_query(
+        "SELECT a.item FROM {0} t, t.a a".format(tbl)).data == []
