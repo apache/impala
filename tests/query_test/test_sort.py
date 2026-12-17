@@ -163,10 +163,14 @@ class TestQueryFullSort(ImpalaTestSuite):
 
     exec_option = copy(vector.get_value('exec_option'))
     exec_option['disable_outermost_topn'] = 1
-    # With max_sort_run_size=2 (2 pages per run) the varlen data is more fragmented and
-    # requires a higher limit to maintain "TotalMergesPerformed: 1" assertion.
+    # With max_sort_run_size=2 (2 pages per run) the sorter grows its reservation
+    # incrementally, so how many miniruns it can merge in memory before spilling depends
+    # on how much reservation other operators (e.g. the probe-side scan) hold at that
+    # moment. In the worst case each of the ~42 miniruns spills separately, and the final
+    # merge needs 2 pages per run (~168MB). 224m (reservation limit 0.8 * 224m = 179MB)
+    # is enough for that to be a single merge while the sort still spills.
     if exec_option['max_sort_run_size'] == 2:
-      exec_option['mem_limit'] = "144m"
+      exec_option['mem_limit'] = "224m"
     else:
       exec_option['mem_limit'] = "134m"
     table_format = vector.get_value('table_format')
