@@ -272,8 +272,8 @@ public class PuffinStatsLoader {
 
       String colName = fieldIdToColName(fieldId);
       LOG.warn(String.format(
-            "Invalid NDV property in the statistics metadata for column %s: '%s'"),
-            colName, ndvProperty);
+            "Invalid NDV property in the statistics metadata for column %s: '%s'",
+            colName, ndvProperty));
       return -1;
     }
   }
