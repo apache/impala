@@ -534,6 +534,8 @@ class TestQueryLogTableHS2(WorkloadManagementTestSuite):
        query profile for a query that insert selects."""
     tbl_name = "{0}.{1}".format(unique_database, unique_name)
     impalad = self.cluster.get_first_impalad().service
+    # Let queries from fixture setup (e.g. unique_database) be written first.
+    impalad.wait_for_metric_value("impala-server.completed-queries.queued", 0, 60)
     initial_written_queries = impalad.get_metric_value(
         "impala-server.completed-queries.written")
     client = self.get_client(vector.get_value('protocol'))
@@ -661,6 +663,8 @@ class TestQueryLogTableAll(WorkloadManagementTestSuite):
     create_tbl_sql = "create table {0}.{1} (id INT, product_name STRING) " \
         "partitioned by (category INT)".format(unique_database, unique_name)
     impalad = self.cluster.get_first_impalad().service
+    # Let queries from fixture setup (e.g. unique_database) be written first.
+    impalad.wait_for_metric_value("impala-server.completed-queries.queued", 0, 60)
     initial_written_queries = impalad.get_metric_value(
         "impala-server.completed-queries.written")
     client = self.get_client(vector.get_value('protocol'))
@@ -686,6 +690,8 @@ class TestQueryLogTableAll(WorkloadManagementTestSuite):
        query profile for a DML query."""
     tbl_name = "{0}.{1}".format(unique_database, unique_name)
     impalad = self.cluster.get_first_impalad().service
+    # Let queries from fixture setup (e.g. unique_database) be written first.
+    impalad.wait_for_metric_value("impala-server.completed-queries.queued", 0, 60)
     initial_written_queries = impalad.get_metric_value(
         "impala-server.completed-queries.written")
     client = self.get_client(vector.get_value('protocol'))
