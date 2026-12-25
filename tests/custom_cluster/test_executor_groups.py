@@ -293,11 +293,18 @@ class TestExecutorGroups(CustomClusterTestSuite):
     return self.coordinator.service.get_metric_value(
       METRIC_PREFIX.format(self._group_name(DEFAULT_RESOURCE_POOL, group_name_prefix)))
 
-  def _assert_eventually_in_profile(self, query_handle, expected_str):
+  def _assert_eventually_in_profile(self, query_handle, expected_str, is_regex=False):
     """Assert with a timeout of 60 sec and a polling interval of 1 sec that the
-    expected_str exists in the query profile."""
-    self.assert_eventually(
-      60, 1, lambda: expected_str in self.client.get_runtime_profile(query_handle))
+    expected_str exists in the query profile. If 'is_regex' is True, 'expected_str' is
+    treated as a regular expression to search for in the profile."""
+    if is_regex:
+      def condition():
+        return re.search(expected_str,
+                         self.client.get_runtime_profile(query_handle)) is not None
+    else:
+      def condition():
+        return expected_str in self.client.get_runtime_profile(query_handle)
+    self.assert_eventually(60, 1, condition)
 
   @pytest.mark.execute_serially
   @CustomClusterTestSuite.with_args(impalad_args="-queue_wait_timeout_ms=1000")
@@ -626,13 +633,18 @@ class TestExecutorGroups(CustomClusterTestSuite):
     self._add_executor_group("group1", 2, admission_control_slots=1)
     # Query that runs on every executor
     QUERY = "select * from functional_parquet.alltypestiny \
-             where month < 3 and id + random() < sleep(500);"
+             where month < 3 and id + random() < sleep(1000);"
     client = self.client
     q1 = client.execute_async(QUERY)
     client.wait_for_admission_control(q1)
     q2 = client.execute_async(QUERY)
-    self._assert_eventually_in_profile(q2, "Initial admission queue reason: Not enough "
-                                           "admission control slots available on host")
+    # The admission controller rewrites the initial queue reason to
+    # "waited <N> ms, reason: <reason>" once q2 is dequeued. q2 is only queued until
+    # q1's executor fragments finish (~1s), which can be shorter than the polling
+    # interval, so match both forms.
+    self._assert_eventually_in_profile(q2,
+        r"Initial admission queue reason: (waited \d+ ms, reason: )?"
+        r"Not enough admission control slots available on host", is_regex=True)
     client.cancel(q1)
     client.cancel(q2)
 
