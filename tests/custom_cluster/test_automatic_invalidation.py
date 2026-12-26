@@ -43,7 +43,9 @@ class TestAutomaticCatalogInvalidation(CustomClusterTestSuite):
   timeout = 20 if ImpalaTestClusterProperties.get_instance().runs_slowly() or\
                (not IS_HDFS and not IS_LOCAL) else 10
   timeout_flag = "--invalidate_tables_timeout_s=" + str(timeout)
-  metrics_test_ttl_s = 1
+  # Must comfortably exceed the time to load the tables plus a metric poll interval,
+  # otherwise tables can be invalidated before num-loaded-tables is observed.
+  metrics_test_ttl_s = 5
   metrics_test_timeout_flag = ("--invalidate_tables_timeout_s=" + str(metrics_test_ttl_s))
 
   def _get_catalog_object(self):
