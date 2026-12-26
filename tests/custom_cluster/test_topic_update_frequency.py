@@ -88,9 +88,10 @@ class TestTopicUpdateFrequency(CustomClusterTestSuite):
       "invalidate metadata functional.alltypessmall",
     ]
     # make sure that the blocking query metadata is loaded in catalogd since table lock
-    # is only acquired on loaded tables.
+    # is only acquired on loaded tables. Also scans functional.alltypes so that the
+    # subquery of COMPUTE STATS won't pay the time for filesystem client initialization.
     self.client.execute("refresh tpcds.store_sales")
-    self.client.execute("refresh functional.alltypes")
+    self.client.execute("select count(*) from functional.alltypes")
     # add the debug actions so that blocking queries take long time to complete while
     # holding the table lock. These debug actions are tuned such that each of the blocking
     # queries below take little more than 10 seconds (much slower than fast queries).
@@ -154,9 +155,10 @@ class TestTopicUpdateFrequency(CustomClusterTestSuite):
     ]
 
     # make sure that the blocking query metadata is loaded in catalogd since table lock
-    # is only acquired on loaded tables.
+    # is only acquired on loaded tables. Also scans functional.alltypes so that the
+    # subquery of COMPUTE STATS won't pay the time for filesystem client initialization.
     self.client.execute("refresh tpcds.store_sales")
-    self.client.execute("refresh functional.alltypes")
+    self.client.execute("select count(*) from functional.alltypes")
     debug_action = (
       "catalogd_refresh_hdfs_listing_delay:SLEEP@12|"
       "catalogd_table_recover_delay:SLEEP@4000|"
