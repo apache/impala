@@ -337,6 +337,7 @@ class TestScanMemLimit(ImpalaTestSuite):
     cls.ImpalaTestMatrix.add_dimension(create_single_exec_option_dimension())
     cls.ImpalaTestMatrix.add_dimension(create_avro_snappy_dimension(cls.get_workload()))
 
+  @SkipIfFS.hive
   def test_wide_avro_mem_usage(self, unique_database):
     """Create a wide avro table with large strings and test scans that can cause OOM."""
     if self.exploration_strategy() != 'exhaustive':
