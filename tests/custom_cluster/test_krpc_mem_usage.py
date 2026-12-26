@@ -74,6 +74,9 @@ class TestKrpcMemUsage(CustomClusterTestSuite):
     """Executes a simple query. The cluster is started with delayed receiver creation to
     trigger RPC queueing.
     """
+    # Warmup since the first remote read (e.g. on Ozone) can take longer than
+    # stress_datastream_recvr_delay_ms
+    self.client.execute(self.TEST_QUERY)
     self.execute_query_verify_mem_usage(self.TEST_QUERY, ALL_METRICS)
 
   @SkipIfBuildType.not_dev_build
