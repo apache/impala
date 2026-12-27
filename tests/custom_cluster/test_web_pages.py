@@ -30,6 +30,7 @@ from tests.common.environ import ImpalaTestClusterProperties
 from tests.common.impala_connection import IMPALA_CONNECTION_EXCEPTION
 from tests.common.skip import SkipIfFS, SkipIfDockerizedCluster
 from tests.shell.util import run_impala_shell_cmd
+from tests.util.filesystem_utils import IS_HDFS
 
 SMALL_QUERY_LOG_SIZE_IN_BYTES = 40 * 1024
 CATALOG_URL = "http://localhost:25020/catalog"
@@ -537,8 +538,11 @@ class TestWebPage(CustomClusterTestSuite):
     impalad_args="--use_local_catalog=false")
   def test_catalog_tables_stats_legacy_catalog(self):
     self._test_catalog_tables_stats_after_describe("functional.alltypes", 24)
-    self._test_catalog_tables_stats_after_describe(
-        "functional_parquet.iceberg_lineitem_sixblocks", 2)
+    # Iceberg delete files hardcode full URIs (see SkipIf.hardcoded_uris), so the
+    # snapshot-loaded delete file can't be matched to its data file on other FSs.
+    if IS_HDFS:
+      self._test_catalog_tables_stats_after_describe(
+          "functional_parquet.iceberg_lineitem_sixblocks", 2)
 
   @pytest.mark.execute_serially
   @CustomClusterTestSuite.with_args(
@@ -546,8 +550,11 @@ class TestWebPage(CustomClusterTestSuite):
     impalad_args="--use_local_catalog=true")
   def test_catalog_tables_stats_local_catalog(self):
     self._test_catalog_tables_stats_after_describe("functional.alltypes", 24)
-    self._test_catalog_tables_stats_after_describe(
-        "functional_parquet.iceberg_lineitem_sixblocks", 2)
+    # Iceberg delete files hardcode full URIs (see SkipIf.hardcoded_uris), so the
+    # snapshot-loaded delete file can't be matched to its data file on other FSs.
+    if IS_HDFS:
+      self._test_catalog_tables_stats_after_describe(
+          "functional_parquet.iceberg_lineitem_sixblocks", 2)
 
 
 class TestWebPageAndCloseSession(CustomClusterTestSuite):
