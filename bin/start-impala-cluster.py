@@ -123,6 +123,11 @@ parser.add_option("--ignore_pid_on_log_rotation", dest="ignore_pid_on_log_rotati
                         "log file name."))
 parser.add_option("--jvm_args", dest="jvm_args", default="",
                   help="Additional arguments to pass to the JVM(s) during startup.")
+parser.add_option("--impalad_max_heap", dest="impalad_max_heap", default="4g",
+                  help="Maximum JVM heap size (-Xmx) of each impalad. Without it, the "
+                  "JVM uses a quarter of physical memory, and the local catalog cache "
+                  "uses 60% of that by default. Empty to use the JVM default. An -Xmx in "
+                  "--jvm_args takes precedence.")
 parser.add_option("--env_vars", dest="env_vars", default="",
                   help="Additional environment variables for Impala to run with")
 parser.add_option("--kudu_master_hosts", default=KUDU_MASTER_HOSTS,
@@ -342,10 +347,10 @@ def print_actual_log_file(log_symlink, timeout=5):
 
 
 def run_daemon_with_options(daemon_binary, args, output_file, jvm_debug_port=None,
-    cpu_list=None):
+    jvm_max_heap=None, cpu_list=None):
   """Wrapper around run_daemon() with options determined from command-line options.
   'cpu_list' optionally pins the daemon to the given CPUs."""
-  env_vars = {"JAVA_TOOL_OPTIONS": build_java_tool_options(jvm_debug_port)}
+  env_vars = {"JAVA_TOOL_OPTIONS": build_java_tool_options(jvm_debug_port, jvm_max_heap)}
   if options.env_vars is not None:
     for kv in options.env_vars.split():
       k, v = kv.split('=')
@@ -368,9 +373,10 @@ def other_daemon_cpus():
   return CPU_ASSIGNMENT.other_cpus
 
 
-def build_java_tool_options(jvm_debug_port=None):
+def build_java_tool_options(jvm_debug_port=None, jvm_max_heap=None):
   """Construct the value of the JAVA_TOOL_OPTIONS environment variable to pass to
-  daemons."""
+  daemons. 'jvm_max_heap' is the -Xmx value; it goes before --jvm_args so that an -Xmx
+  there takes precedence (the JVM uses the last one)."""
   java_tool_options = ""
   # In a Docker container the Java error file location is always fixed.
   if options.docker_network is not None:
@@ -378,6 +384,8 @@ def build_java_tool_options(jvm_debug_port=None):
   if jvm_debug_port is not None:
     java_tool_options = ("-agentlib:jdwp=transport=dt_socket,address={debug_port},"
         "server=y,suspend=n ").format(debug_port=jvm_debug_port) + java_tool_options
+  if jvm_max_heap:
+    java_tool_options += " -Xmx" + jvm_max_heap
   if options.jvm_args is not None:
     java_tool_options += " " + options.jvm_args
   return java_tool_options
@@ -1053,7 +1061,7 @@ class MiniClusterOperations(object):
           options.log_dir, "{service_name}-out.log".format(service_name=service_name))
       run_daemon_with_options("impalad", impalad_arg_lists[i - start_idx],
           jvm_debug_port=DEFAULT_IMPALAD_JVM_DEBUG_PORT + i, output_file=output_file,
-          cpu_list=impalad_cpus(i))
+          jvm_max_heap=options.impalad_max_heap, cpu_list=impalad_cpus(i))
       self.log_symlinks.append(log_symlink)
 
 

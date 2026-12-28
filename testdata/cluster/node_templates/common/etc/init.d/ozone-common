@@ -16,3 +16,9 @@
 # under the License.
 
 export OZONE_LOG_DIR="$LOG_DIR/hadoop-ozone"
+
+# Without a limit, each Ozone JVM may grow its heap to a quarter of physical memory, and
+# rarely gives it back, so the daemons of a long test run can use most of the machine's
+# memory between them. Use the same limits as the HDFS daemons (see hdfs-common).
+export OZONE_HEAPSIZE_MIN=512m
+export OZONE_HEAPSIZE_MAX=2g
