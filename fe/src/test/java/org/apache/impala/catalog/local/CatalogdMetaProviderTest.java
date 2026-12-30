@@ -274,6 +274,16 @@ public class CatalogdMetaProviderTest {
     assertTrue("Actual weigh: " + weigh, weigh < 5000 / 16);
   }
 
+  /**
+   * Regression test for IMPALA-16053: capacities of 2048 MB and above overflowed int32.
+   */
+  @Test
+  public void testCacheSizeBytesOverflow() {
+    assertEquals(2147483648L, CatalogdMetaProvider.getCacheSizeBytes(2048));
+    assertEquals(4294967296L, CatalogdMetaProvider.getCacheSizeBytes(4096));
+    assertEquals(42949672960L, CatalogdMetaProvider.getCacheSizeBytes(40960));
+  }
+
   @Test
   public void testCacheAndEvictDatabase() throws Exception {
     // Load a database.

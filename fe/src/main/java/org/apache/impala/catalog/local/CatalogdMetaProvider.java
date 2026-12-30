@@ -376,14 +376,7 @@ public class CatalogdMetaProvider implements MetaProvider {
     Preconditions.checkArgument(flags.isSetLocal_catalog_cache_expiration_s());
     Preconditions.checkArgument(flags.isSetLocal_catalog_cache_mb());
 
-    long cacheSizeBytes;
-    if (flags.local_catalog_cache_mb < 0) {
-      long maxHeapBytes = ManagementFactory.getMemoryMXBean()
-          .getHeapMemoryUsage().getMax();
-      cacheSizeBytes = (long)(maxHeapBytes * 0.6);
-    } else {
-      cacheSizeBytes = flags.local_catalog_cache_mb * 1024 * 1024;
-    }
+    long cacheSizeBytes = getCacheSizeBytes(flags.local_catalog_cache_mb);
     int expirationSecs = flags.local_catalog_cache_expiration_s;
     int concurrencyLevel = flags.local_catalog_cache_concurrency_level;
     if (concurrencyLevel <= 0) {
@@ -403,6 +396,21 @@ public class CatalogdMetaProvider implements MetaProvider {
         .weigher(new SizeOfWeigher(cacheEntrySize_))
         .recordStats()
         .build();
+  }
+
+  /**
+   * Returns the cache capacity in bytes for the given value of the
+   * --local_catalog_cache_mb flag. A negative value means 60% of the max heap size.
+   */
+  @VisibleForTesting
+  static long getCacheSizeBytes(int cacheSizeMb) {
+    if (cacheSizeMb < 0) {
+      long maxHeapBytes = ManagementFactory.getMemoryMXBean()
+          .getHeapMemoryUsage().getMax();
+      return (long)(maxHeapBytes * 0.6);
+    }
+    // Multiply as long, the result doesn't fit into an int from 2048 MB.
+    return cacheSizeMb * 1024L * 1024L;
   }
 
   public String getURI() {
